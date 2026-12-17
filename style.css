@@ -2499,7 +2499,7 @@ width: 100%;
 ================================= */
 
 #menu.galaxy-menu {
-    overflow: hidden;
+    overflow: visible;
 }
 
 /* MÉTÉORITES */
