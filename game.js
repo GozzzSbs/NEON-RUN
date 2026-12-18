@@ -4731,8 +4731,19 @@ const SHOP_CATALOG = {
         currency: "diamonds",
         color: 0xffd700,
         description: "Cape dorée exclusive avec le logo RS."
-    }
-]
+        }
+],
+
+    accessories: [
+        {
+            id: "royal_crown",
+            name: "COURONNE ROYALE",
+            price: 2500,
+            currency: "coins",
+            model: "crown.glb",
+            description: "Une magnifique couronne royale en 3D."
+        }
+    ]
 };
 
 // ======================================================
