@@ -5944,7 +5944,6 @@ const capeMaterial = new THREE.MeshStandardMaterial({
 
 if (equippedCape === "rs_gold") {
     new THREE.TextureLoader().load("cape_rs.webp", texture => {
-        texture.flipY = false;
         capeMaterial.map = texture;
         capeMaterial.needsUpdate = true;
     });
