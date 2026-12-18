@@ -1466,7 +1466,23 @@ function createGLBCharacter(fileName, skinKey) {
 
             player.add(model);
 
-            console.log(skinKey + " GLB CHARGÉ !");
+// SYSTEME D'ANIMATIONS 3D
+const mixer = new THREE.AnimationMixer(model);
+const actions = {};
+
+gltf.animations.forEach(function (clip) {
+    actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
+});
+
+player.userData.activeMixer = mixer;
+player.userData.activeActions = actions;
+
+// ANIMATION DE REPOS AU CHARGEMENT
+if (actions.idle) {
+    actions.idle.play();
+}
+
+console.log(skinKey + " GLB CHARGÉ !");
         },
 
         undefined,
