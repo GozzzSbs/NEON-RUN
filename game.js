@@ -6853,7 +6853,7 @@ function applyShopAccessory() {
                 -center.z
             );
 
-            const targetWidth = 0.48;
+            const targetWidth = 0.36;
 
             const scale = targetWidth / size.x;
 
