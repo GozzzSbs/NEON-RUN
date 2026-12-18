@@ -296,10 +296,10 @@ const LAVA_PLATFORM_TOP = 0.42;
 const normalTrackMeshes = [];
 
 const DIFFICULTY_SETTINGS = {
-    facile:    { base: 0.45, start: 1,   max: 1.4 },
-    normal:    { base: 0.50, start: 1.1, max: 1.6 },
-    difficile: { base: 0.55, start: 1.2, max: 1.8 },
-    extreme:   { base: 0.65, start: 1.3, max: 2.0 }
+    facile:    { base: 0.36, start: 0.9,  max: 1.4 },
+    normal:    { base: 0.40, start: 0.95, max: 1.6 },
+    difficile: { base: 0.44, start: 1.0,  max: 1.8 },
+    extreme:   { base: 0.48, start: 1.05, max: 2.0 }
 };
 
 function applyDifficultySettings(reset = true) {
