@@ -1860,8 +1860,13 @@ function createTrain(laneIndex, z) {
     const bodyMaterial = mat(style.body, style.neon, 0.7);
     const roofMaterial = mat(style.roof, style.neon, 0.5);
     const neonMaterial = mat(style.neon, style.neon, 2);
-    const windowMaterial = mat(style.windows, style.windows, 1.7);
-
+    const windowMaterial = new THREE.MeshStandardMaterial({
+    color: 0x172b3b,
+    emissive: style.neon,
+    emissiveIntensity: 0.2,
+    metalness: 0.35,
+    roughness: 0.22
+});
     // CORPS PRINCIPAL : dimensions conservées
     box(2.55, 3.4, 13, bodyMaterial, 0, 2, 0, train);
 
@@ -1880,9 +1885,27 @@ function createTrain(laneIndex, z) {
             0, 3.81, zPos, train);
     }
 
-    // AVANT LUMINEUX
-    box(2.4, 1.1, 0.2, neonMaterial, 0, 3, 6.55, train);
-    box(1.7, 0.85, 0.12, windowMaterial, 0, 2.8, 6.68, train);
+    // AVANT DU TRAIN
+box(2.4, 1.45, 0.2, mat(0x131a24), 0, 2.9, 6.55, train);
+
+// GRAND PARE-BRISE
+box(1.9, 0.82, 0.08, windowMaterial, 0, 3.05, 6.68, train);
+
+// SÉPARATION DU PARE-BRISE
+box(0.07, 0.82, 0.06, mat(0x8795a3), 0, 3.05, 6.73, train);
+
+// PHARES AVANT
+for (const side of [-1, 1]) {
+    box(
+        0.32, 0.22, 0.08,
+        style.windows,
+        side * 0.9, 2.1, 6.68,
+        train
+    );
+}
+
+// BANDE LUMINEUSE AVANT
+box(1.5, 0.12, 0.08, neonMaterial, 0, 1.45, 6.68, train);
 
     // FENÊTRES LATÉRALES
     for (let zPos = -5; zPos <= 4; zPos += 3) {
