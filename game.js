@@ -4068,7 +4068,45 @@ function animate() {
     requestAnimationFrame(animate);
 
     if (!running || paused || gameEnded) return;
+const animationDelta = Math.min(animationClock.getDelta(), 0.05);
 
+if (player && player.userData && player.userData.activeMixer) {
+    player.userData.activeMixer.update(animationDelta);
+}
+    // GESTION DES ANIMATIONS DU PERSONNAGE
+if (player && player.userData.activeActions) {
+    const actions = player.userData.activeActions;
+
+    const nextAnimation = jumping && actions.jump
+        ? "jump"
+        : (actions.run ? "run" : "idle");
+
+    if (player.userData.currentAnimation !== nextAnimation) {
+        const previousName = player.userData.currentAnimation;
+        const previousAction = actions[previousName];
+        const nextAction = actions[nextAnimation];
+
+        if (nextAction) {
+            nextAction.reset();
+
+            if (nextAnimation === "jump") {
+                nextAction.setLoop(THREE.LoopOnce, 1);
+                nextAction.clampWhenFinished = true;
+            } else {
+                nextAction.setLoop(THREE.LoopRepeat, Infinity);
+                nextAction.clampWhenFinished = false;
+            }
+
+            nextAction.fadeIn(0.15).play();
+
+            if (previousAction) {
+                previousAction.fadeOut(0.15);
+            }
+
+            player.userData.currentAnimation = nextAnimation;
+        }
+    }
+}
     frame++;
 
     score++;
