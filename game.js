@@ -5908,7 +5908,7 @@ for (let y = 0; y <= heightSegments; y++) {
     -0.05 - v * 0.43
 );
 
-uvs.push(u, 1 - v);
+uvs.push(1 - u, 1 - v);
 
         if (x < widthSegments && y < heightSegments) {
             const a = y * (widthSegments + 1) + x;
