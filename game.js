@@ -4810,7 +4810,10 @@ let ownedCapes = readSavedArray(
     "neonOwnedCapes",
     []
 );
-
+let ownedAccessories = readSavedArray(
+    "neonOwnedAccessories",
+    []
+);
 
 
 // JACKO est le skin de départ.
