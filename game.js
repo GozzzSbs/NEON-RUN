@@ -239,6 +239,7 @@ let equippedSkin = localStorage.getItem("neonEquippedSkin") || "default";
 let equippedCape = localStorage.getItem("neonEquippedCape") || "";
 let equippedAccessory = localStorage.getItem("neonEquippedAccessory") || "";
 let shopAccessoryObject = null;
+let shopAccessoryLoadToken = 0;
 let shopCapeObject = null;
 let score = 0;
 let coins = Number(localStorage.getItem("neonCoins") || 0);
