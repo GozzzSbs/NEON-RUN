@@ -4039,9 +4039,14 @@ if (ridingTrain) {
     camera.position.x +=
         (player.position.x * 0.35 - camera.position.x) * 0.08;
 
-    camera.position.y = 5 + player.position.y * 0.3;
+    camera.position.y = 4.7 + player.position.y * 0.3;
+camera.position.z = 8.5;
 
-    camera.lookAt(player.position.x * 0.25, 1.5, -20);
+camera.lookAt(
+    player.position.x * 0.25,
+    1.65,
+    -12
+);
 
     updateHUD();
     renderer.render(scene, camera);
