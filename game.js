@@ -4377,6 +4377,7 @@ if (metroActive) {
 
     jumping = false;
     ridingTrain = null;
+    rampClimbingTrain = null;
     sliding = false;
 
     jumpVelocity = 0;
