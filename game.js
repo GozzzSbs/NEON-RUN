@@ -4880,6 +4880,15 @@ function saveShop() {
 
     localStorage.setItem("neonEquippedSkin", equippedSkin);
     localStorage.setItem("neonEquippedCape", equippedCape);
+    localStorage.setItem(
+    "neonOwnedAccessories",
+    JSON.stringify(ownedAccessories)
+);
+
+localStorage.setItem(
+    "neonEquippedAccessory",
+    equippedAccessory
+);
 }
 
 function updateShopWallet() {
