@@ -6110,8 +6110,8 @@ const equipped = equippedId === item.id;
 
         if (!unavailable) {
             card.querySelector("button").onclick = () => {
-                handleShopItem(item, isSkin);
-            };
+    handleShopItem(item, currentShopTab);
+};
         }
 
                 container.appendChild(card);
