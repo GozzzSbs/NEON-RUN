@@ -5442,6 +5442,10 @@ function createShop() {
                     id="shopCapesTab">
                     🦸 CAPES
                 </button>
+                <button class="neon-shop-tab"
+    id="shopAccessoriesTab">
+    👑 ACCESSOIRES
+</button>
             </div>
 
             <div class="neon-shop-grid" id="shopItems"></div>
@@ -5464,7 +5468,9 @@ console.log("BOUTIQUE AJOUTÉE");
     document.getElementById("shopCapesTab").onclick = () => {
         changeShopTab("capes");
     };
-
+document.getElementById("shopAccessoriesTab").onclick = () => {
+    changeShopTab("accessories");
+};
     document.getElementById("closeNeonShop").onclick = closeShop;
 
     shopElement.addEventListener("click", event => {
