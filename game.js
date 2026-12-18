@@ -5148,7 +5148,7 @@ for (let row = 0; row <= rows; row++) {
             + 0.025 * Math.sin(u * Math.PI * 4 + v * Math.PI * 3) * v;
 
         vertices.push(x, y, z);
-        uvs.push(u, 1 - v);
+        uvs.push(1 - u, 1 - v);
     }
 }
 
