@@ -6861,16 +6861,14 @@ function applyShopAccessory() {
 
             disposeAccessoryModel(gltf.scene);
 
-            const material = new THREE.MeshBasicMaterial({
-                color: 0xffd700,
-                side: THREE.DoubleSide,
-                toneMapped: false
-            });
+            const originalMaterial = Array.isArray(sourceMesh.material)
+    ? sourceMesh.material.map(mat => mat.clone())
+    : sourceMesh.material.clone();
 
-            const crown = new THREE.Mesh(
-                geometry,
-                material
-            );
+const crown = new THREE.Mesh(
+    geometry,
+    originalMaterial
+);
 
             let headBone = null;
 
