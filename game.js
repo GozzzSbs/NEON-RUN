@@ -3833,14 +3833,7 @@ function moveObstacles() {
     obstacle.object.position.z += speed;
 }
 
-            // Légères vibrations du train
-            obstacle.object.position.y =
-                Math.sin(frame * 0.25 + obstacle.object.userData.shake) * 0.025;
-
-        } else {
-
-            obstacle.object.position.z += speed;
-        }
+            
     });
 
     obstacles = obstacles.filter(obstacle => {
