@@ -5497,6 +5497,11 @@ function changeShopTab(tab) {
         tab === "capes"
     );
 
+    document.getElementById("shopAccessoriesTab").classList.toggle(
+        "active",
+        tab === "accessories"
+    );
+
     renderShop();
 }
 
