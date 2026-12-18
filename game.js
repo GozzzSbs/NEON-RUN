@@ -2867,31 +2867,20 @@ else {
 const difficultyLevel = Math.min(1, Math.max(0, (score - 5000) / 45000));
 
 const patterns = [
-    "single", "single",
+    "single", "single", "single",
+    "single", "single", "single",
 
-    "double", "double", "double",
-
-    "slalom", "slalom",
-
-    "sequence", "sequence",
-
-    "mixed", "mixed",
-
-    "jumps", "jumps",
-
-    "slides", "slides",
-
+    "double",
+    "slalom",
+    "sequence",
+    "mixed",
+    "jumps",
+    "slides",
     "arc",
-
     "coinZigzag",
 
-    ...Array(Math.round(difficultyLevel * 4)).fill("complex"),
-
-    ...Array(Math.round(difficultyLevel * 3)).fill("rare"),
-
-    ...Array(Math.round(difficultyLevel * 3)).fill("fakePassage"),
-
-    ...Array(Math.round(difficultyLevel * 3)).fill("longSequence")
+    ...Array(Math.round(difficultyLevel * 1)).fill("complex"),
+    ...Array(Math.round(difficultyLevel * 1)).fill("rare")
 ];
 const pattern = patterns[Math.floor(Math.random() * patterns.length)];
 // AJOUT DE PIÈCES DANS LES PARCOURS SANS PIÈCES
