@@ -1823,40 +1823,78 @@ createPlayer();
 // TRAINS SPATIAUX
 // ======================================================
 function createBarrier(laneIndex, z) {
-
     const barrier = new THREE.Group();
 
     const variant = Math.floor(Math.random() * 3);
 
-    const red = mat(0xff2222, 0xff0000, 1.5);
-    const blue = mat(0x0033ff, 0x0088ff, 1.5);
-    const metal = mat(0x333344, 0x555577, 0.5);
+    const metal = mat(0x303943);
+    const yellow = mat(0xffc928, 0x664400, 0.2);
+    const black = mat(0x171b20);
+
+    // BARRE AVEC BANDES DE SIGNALISATION
+    function addWarningPanel(width, height, y) {
+        box(
+            width, height, 0.28,
+            metal, 0, y, 0, barrier
+        );
+
+        const stripeCount = 8;
+        const stripeWidth = width / stripeCount;
+
+        for (let i = 0; i < stripeCount; i++) {
+            box(
+                stripeWidth * 0.48,
+                height * 0.72,
+                0.04,
+                i % 2 === 0 ? yellow : black,
+                -width / 2 + stripeWidth * (i + 0.5),
+                y,
+                0.17,
+                barrier
+            );
+        }
+    }
 
     if (variant === 0) {
 
-        // GRANDE BARRIÈRE SUSPENDUE
-box(2.1, 2.0, 0.35, red, 0, 3.0, 0, barrier);
+        // BARRIÈRE HAUTE À FRANCHIR EN GLISSANT
+        addWarningPanel(2.1, 2.0, 3.0);
 
-for (const side of [-1, 1]) {
-    box(0.12, 3.4, 0.25, metal, side * 1.05, 1.7, 0, barrier);
-}
+        for (const side of [-1, 1]) {
+            box(
+                0.12, 3.4, 0.25,
+                metal,
+                side * 1.05, 1.7, 0,
+                barrier
+            );
+        }
 
     } else if (variant === 1) {
 
-        // BARRIÈRE À SAUTER
-box(2.1, 0.65, 0.35, red, 0, 0.65, 0, barrier);
+        // PETITE BARRIÈRE À SAUTER
+        addWarningPanel(2.1, 0.65, 0.65);
 
-for (const side of [-1, 1]) {
-    box(0.12, 0.9, 0.25, metal, side * 1.05, 0.45, 0, barrier);
-}
+        for (const side of [-1, 1]) {
+            box(
+                0.12, 0.9, 0.25,
+                metal,
+                side * 1.05, 0.45, 0,
+                barrier
+            );
+        }
 
     } else {
 
         // GRANDE BARRIÈRE À SAUTER
-box(2.1, 1.6, 0.35, red, 0, 1.3, 0, barrier);
+        addWarningPanel(2.1, 1.6, 1.3);
 
         for (const side of [-1, 1]) {
-            box(0.12, 1.6, 0.25, metal, side * 1.05, 0.8, 0, barrier);
+            box(
+                0.12, 1.6, 0.25,
+                metal,
+                side * 1.05, 0.8, 0,
+                barrier
+            );
         }
     }
 
