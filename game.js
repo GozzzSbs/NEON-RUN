@@ -1401,6 +1401,7 @@ for (const side of [-1, 1]) {
 // PERSONNAGE 3D - STYLE CARTOON RÉALISTE
 // ======================================================
 function createGLBCharacter(fileName, skinKey) {
+    player.userData.characterReady = false;
     player = new THREE.Group();
 
     playerParts = {
