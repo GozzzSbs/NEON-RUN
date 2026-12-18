@@ -6133,28 +6133,38 @@ if (currentShopTab === "skins") {
 // ACHETER OU ÉQUIPER
 // ======================================================
 
-function handleShopItem(item, isSkin) {
-    const ownedList = isSkin ? ownedSkins : ownedCapes;
-    const equipped = isSkin ? equippedSkin : equippedCape;
+function handleShopItem(item, category) {
+    const isSkin = category === "skins";
+    const isCape = category === "capes";
+
+    const ownedList = isSkin
+        ? ownedSkins
+        : isCape
+            ? ownedCapes
+            : ownedAccessories;
+
+    const equipped = isSkin
+        ? equippedSkin
+        : isCape
+            ? equippedCape
+            : equippedAccessory;
 
     const message = document.getElementById("shopMessage");
 
     if (equipped === item.id) return;
 
-    // Achat
+    // ACHAT
     if (!ownedList.includes(item.id)) {
         if (item.currency === "diamonds") {
             if (shopDiamonds < item.price) {
-                message.textContent =
-                    "❌ Il te faut " + item.price + " diamants pour acheter cet article !";
+                message.textContent = "❌ Pas assez de diamants !";
                 return;
             }
 
             shopDiamonds -= item.price;
         } else {
             if (shopWallet < item.price) {
-                message.textContent =
-                    "❌ Tu n'as pas assez de pièces !";
+                message.textContent = "❌ Pas assez de pièces !";
                 return;
             }
 
@@ -6162,25 +6172,24 @@ function handleShopItem(item, isSkin) {
         }
 
         ownedList.push(item.id);
-
-        message.textContent =
-            "🎉 " + item.name + " acheté !";
+        message.textContent = "🎉 " + item.name + " acheté !";
     }
 
-    // Équipement
+    // ÉQUIPEMENT
     if (isSkin) {
         equippedSkin = item.id;
         applyShopSkin();
-    } else {
+    } else if (isCape) {
         equippedCape = item.id;
         applyShopCape();
+    } else {
+        equippedAccessory = item.id;
+        applyShopAccessory();
     }
 
     saveShop();
     renderShop();
 }
-
-window.handleShopItem = handleShopItem;
 
 // ======================================================
 // APPLIQUER LE SKIN
