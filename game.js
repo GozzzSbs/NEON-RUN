@@ -3035,7 +3035,7 @@ if (pattern === "double") {
     const blockedLanes = [0, 1, 2].filter(l => l !== freeLane);
 
     createRandomObstacle(blockedLanes[0], -105);
-    createRandomObstacle(blockedLanes[1], -105);
+createRandomObstacle(blockedLanes[1], -205);
 
     for (let i = 0; i < 5; i++) {
         createCoin(freeLane, -65 - i * 3);
