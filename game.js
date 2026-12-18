@@ -4818,6 +4818,13 @@ let ownedAccessories = readSavedArray(
     []
 );
 
+if (
+    !SHOP_CATALOG.accessories.some(item => item.id === equippedAccessory) ||
+    !ownedAccessories.includes(equippedAccessory)
+) {
+    equippedAccessory = "";
+}
+
 
 // JACKO est le skin de départ.
 if (!ownedSkins.includes("default")) {
