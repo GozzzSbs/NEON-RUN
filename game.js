@@ -4225,7 +4225,7 @@ function startGame() {
 // ACTIVATION DU DÉCOR MÉTRO
 // =====================================
 
-const metroActive = selectedMode !== "lava";
+const metroActive = selectedMode === "metro";
 
 if (metroActive && metroDecor.length === 0) {
     createMetroDecor();
