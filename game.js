@@ -2150,6 +2150,7 @@ for (const side of [-1, 1]) {
 
     // DONNÉES D'ANIMATION
     train.userData.wheels = wheels;
+    train.userData.hasRamp = hasRamp;
     train.userData.shake = Math.random() * Math.PI * 2;
     train.userData.style = style.name;
 
