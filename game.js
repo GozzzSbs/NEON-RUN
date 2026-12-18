@@ -6889,7 +6889,7 @@ const crown = new THREE.Mesh(
 
             headBone.add(crown);
 
-            crown.position.set(0, 0.15, 0);
+            crown.position.set(0, 0.30, 0);
             crown.rotation.set(0, 0, 0);
 
             crown.castShadow = true;
