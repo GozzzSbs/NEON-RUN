@@ -3194,9 +3194,8 @@ if (pattern === "sequence") {
     const firstLane = Math.floor(Math.random() * 3);
     const secondLane = (firstLane + 1) % 3;
 
-    createRandomObstacle(firstLane, -105);
-    createRandomObstacle(secondLane, -175);
-    createRandomObstacle(firstLane, -245);
+    createRandomObstacle(firstLane, -135);
+    createRandomObstacle(secondLane, -270);
 
     return;
 }
@@ -3223,8 +3222,8 @@ if (pattern === "mixed") {
     const firstLane = Math.floor(Math.random() * 3);
     const secondLane = (firstLane + 2) % 3;
 
-    createTrain(firstLane, -115);
-    createBarrier(secondLane, -185);
+    createTrain(firstLane, -135);
+    createBarrier(secondLane, -270);
 
     return;
 }
