@@ -4007,7 +4007,26 @@ if (metroActive && metroDecor.length === 0) {
 metroDecor.forEach(object => {
     object.visible = metroActive;
 });
+// MASQUER LES DÉCORS EXTÉRIEURS DANS LE MÉTRO
+const cityDecorVisible = !metroActive && selectedMap === "city";
 
+streetWalls.forEach(wall => {
+    wall.visible = cityDecorVisible;
+});
+
+movingStreetLamps.forEach(lamp => {
+    lamp.visible = cityDecorVisible;
+});
+
+movingBuildings.forEach(building => {
+    building.visible = cityDecorVisible;
+});
+
+movingGraffiti.forEach(graffiti => {
+    graffiti.visible = cityDecorVisible;
+});
+
+desertDecor.visible = !metroActive && selectedMap === "desert";
 // Masquer le ciel et les éléments extérieurs
 skyDome.visible = !metroActive;
 sun.visible = !metroActive;
