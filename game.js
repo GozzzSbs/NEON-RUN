@@ -1414,6 +1414,10 @@ function createGLBCharacter(fileName, skinKey) {
 
         function (gltf) {
             const model = gltf.scene;
+            console.log(
+    "ANIMATIONS " + skinKey + " :",
+    gltf.animations.map(animation => animation.name)
+);
             if (skinKey === "jacko") {
     model.traverse(function (child) {
         if (child.isBone && child.name === "head") {
