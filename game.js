@@ -5892,7 +5892,7 @@ const geometry = new THREE.BufferGeometry();
 
 const vertices = [];
 const indices = [];
-
+const uvs = [];
 for (let y = 0; y <= heightSegments; y++) {
     const v = y / heightSegments;
 
@@ -5903,10 +5903,12 @@ for (let y = 0; y <= heightSegments; y++) {
         const bottomX = -0.62 + u * 1.24;
 
         vertices.push(
-            THREE.MathUtils.lerp(topX, bottomX, v),
-            2.25 - v * 2,
-            -0.05 - v * 0.43
-        );
+    THREE.MathUtils.lerp(topX, bottomX, v),
+    2.25 - v * 2,
+    -0.05 - v * 0.43
+);
+
+uvs.push(u, 1 - v);
 
         if (x < widthSegments && y < heightSegments) {
             const a = y * (widthSegments + 1) + x;
@@ -5924,7 +5926,10 @@ geometry.setAttribute(
     "position",
     new THREE.Float32BufferAttribute(vertices, 3)
 );
-
+geometry.setAttribute(
+    "uv",
+    new THREE.Float32BufferAttribute(uvs, 2)
+);
 geometry.setIndex(indices);
 geometry.computeVertexNormals();
 
