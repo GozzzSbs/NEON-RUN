@@ -3119,11 +3119,9 @@ if (pattern === "coinZigzag") {
 if (pattern === "complex") {
     const firstLane = Math.floor(Math.random() * 3);
     const secondLane = (firstLane + 1) % 3;
-    const thirdLane = (firstLane + 2) % 3;
 
-    createTrain(firstLane, -115);
-    createBarrier(secondLane, -175);
-    createTrain(thirdLane, -235);
+    createTrain(firstLane, -135);
+    createBarrier(secondLane, -245);
 
     return;
 }
