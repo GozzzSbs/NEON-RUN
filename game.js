@@ -602,7 +602,63 @@ function createMetroDecor() {
         0, 10, -80
     );
     metroDecor.push(ceiling);
+// =====================================
+// PORTIQUES MÉTALLIQUES DU TUNNEL
+// =====================================
 
+const tunnelMetal = new THREE.MeshStandardMaterial({
+    color: 0x354352,
+    metalness: 0.8,
+    roughness: 0.35
+});
+
+const tunnelNeon = new THREE.MeshBasicMaterial({
+    color: 0x00eaff
+});
+
+for (let i = 0; i < 8; i++) {
+    const arch = new THREE.Group();
+
+    // PILIERS LATÉRAUX
+    for (const side of [-1, 1]) {
+        box(
+            0.35, 9, 0.4,
+            tunnelMetal,
+            side * 7.2, 4.5, 0,
+            arch
+        );
+
+        // LIGNES LUMINEUSES
+        box(
+            0.08, 8, 0.08,
+            tunnelNeon,
+            side * 6.95, 4.5, 0.25,
+            arch
+        );
+    }
+
+    // BARRE MÉTALLIQUE SUPÉRIEURE
+    box(
+        14.5, 0.4, 0.4,
+        tunnelMetal,
+        0, 8.9, 0,
+        arch
+    );
+
+    // ÉCLAIRAGE CENTRAL
+    box(
+        4.5, 0.12, 0.5,
+        tunnelNeon,
+        0, 8.6, 0,
+        arch
+    );
+
+    arch.position.z = -15 - i * 25;
+
+    scene.add(arch);
+    metroDecor.push(arch);
+    movingMetroDecor.push(arch);
+}
     // Panneaux lumineux de station
     const signMaterial = mat(0x063344, 0x00eaff, 1.5);
 
