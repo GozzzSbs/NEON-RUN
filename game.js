@@ -1915,45 +1915,45 @@ function createTrain(laneIndex, z) {
 
     const train = new THREE.Group();
 
-    // 4 STYLES DE TRAINS SPATIAUX
-    const styles = [
-        {
-            name: "Galaxy Blue",
-            body: 0x102b66,
-            neon: 0x00ddff,
-            windows: 0x75f5ff,
-            roof: 0x183e80
-        },
-        {
-            name: "Nebula",
-            body: 0x35105c,
-            neon: 0xff35dd,
-            windows: 0xffaaff,
-            roof: 0x541477
-        },
-        {
-            name: "Cosmic Emerald",
-            body: 0x092c32,
-            neon: 0x00ffbb,
-            windows: 0x80ffe0,
-            roof: 0x12434a
-        },
-        {
-            name: "Solar Galaxy",
-            body: 0x30200c,
-            neon: 0xffaa22,
-            windows: 0xffe49a,
-            roof: 0x50300d
-        }
-    ];
+    // 4 STYLES DE TRAINS DE MÉTRO
+const styles = [
+    {
+        name: "Metro Bleu",
+        body: 0x9aa8b5,
+        neon: 0x00bfe8,
+        windows: 0x122839,
+        roof: 0x5c6872
+    },
+    {
+        name: "Metro Nuit",
+        body: 0x243b53,
+        neon: 0xffc247,
+        windows: 0x111f2c,
+        roof: 0x384b5b
+    },
+    {
+        name: "Metro Vert",
+        body: 0x2d594d,
+        neon: 0x7dffb0,
+        windows: 0x102a29,
+        roof: 0x30443f
+    },
+    {
+        name: "Metro Rouge",
+        body: 0x8c3434,
+        neon: 0xff6a45,
+        windows: 0x271b20,
+        roof: 0x513638
+    }
+];
 
     // Choisir un style au hasard
     const style = styles[
         Math.floor(Math.random() * styles.length)
     ];
 
-    const bodyMaterial = mat(style.body, style.neon, 0.7);
-    const roofMaterial = mat(style.roof, style.neon, 0.5);
+    const bodyMaterial = mat(style.body);
+const roofMaterial = mat(style.roof);
     const neonMaterial = mat(style.neon, style.neon, 2);
     const windowMaterial = new THREE.MeshStandardMaterial({
     color: 0x172b3b,
