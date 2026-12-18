@@ -2002,14 +2002,52 @@ for (const side of [-1, 1]) {
 // BANDE LUMINEUSE AVANT
 box(1.5, 0.12, 0.08, neonMaterial, 0, 1.45, 6.68, train);
 
-    // FENÊTRES LATÉRALES
-    for (let zPos = -5; zPos <= 4; zPos += 3) {
-        box(0.08, 1, 1.5, windowMaterial,
-            -1.3, 2.8, zPos, train);
+    // PORTES ET FENÊTRES LATÉRALES DU MÉTRO
+const doorMaterial = mat(0x687987);
+const doorFrameMaterial = mat(0x273440);
+const doorGlassMaterial = windowMaterial;
 
-        box(0.08, 1, 1.5, windowMaterial,
-            1.3, 2.8, zPos, train);
+for (const side of [-1, 1]) {
+
+    // FENÊTRES AUX EXTRÉMITÉS
+    for (const zPos of [-4.7, 4.7]) {
+        box(
+            0.08, 1.25, 1.7,
+            doorGlassMaterial,
+            side * 1.31, 2.85, zPos,
+            train
+        );
     }
+
+    // DEUX PORTES COULISSANTES
+    for (const zPos of [-1.5, 1.5]) {
+
+        box(
+            0.07, 2.25, 1.25,
+            doorMaterial,
+            side * 1.31, 1.9, zPos,
+            train
+        );
+
+        // CADRE DES PORTES
+        for (const offset of [-0.62, 0.62]) {
+            box(
+                0.09, 2.3, 0.07,
+                doorFrameMaterial,
+                side * 1.36, 1.9, zPos + offset,
+                train
+            );
+        }
+
+        // VITRE DE PORTE
+        box(
+            0.045, 0.85, 0.85,
+            doorGlassMaterial,
+            side * 1.37, 2.65, zPos,
+            train
+        );
+    }
+}
 
     const wheels = [];
 
