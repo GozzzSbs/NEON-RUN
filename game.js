@@ -4134,16 +4134,17 @@ if (ridingTrain) {
 
     if (!running) return;
 
-    camera.position.x +=
-        (player.position.x * 0.35 - camera.position.x) * 0.08;
+    // CAMÉRA PLUS HAUTE ET LÉGÈREMENT PLONGEANTE
+camera.position.x +=
+    (player.position.x * 0.35 - camera.position.x) * 0.08;
 
-    camera.position.y = 4.7 + player.position.y * 0.3;
-camera.position.z = 8.5;
+camera.position.y = 6.0 + player.position.y * 0.3;
+camera.position.z = 9.5;
 
 camera.lookAt(
     player.position.x * 0.25,
-    1.65,
-    -12
+    1.55,
+    -13
 );
 
     updateHUD();
