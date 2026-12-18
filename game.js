@@ -6984,6 +6984,7 @@ function initShop() {
 
     applyShopSkin();
     applyShopCape();
+    applyShopAccessory();
 
     updateShopWallet();
 
