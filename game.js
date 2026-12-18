@@ -4204,7 +4204,47 @@ if (jumpVelocity < 0) {
     moveEnvironment();
     moveLavaPlatforms();
     moveObstacles();
-    
+    // MONTEE AUTOMATIQUE SUR LES RAMPES
+if (!jumping && !ridingTrain && !rampClimbingTrain) {
+    const rampTrain = obstacles.find(obstacle =>
+        obstacle.type === "train" &&
+        obstacle.object.userData.hasRamp === true &&
+        Math.abs(player.position.x - obstacle.object.position.x) < 1.25 &&
+        obstacle.object.position.z > -9.7 &&
+        obstacle.object.position.z < -6.3
+    );
+
+    if (rampTrain) {
+        rampClimbingTrain = rampTrain.object;
+    }
+}
+
+if (rampClimbingTrain) {
+    const trainExists = obstacles.some(
+        obstacle => obstacle.object === rampClimbingTrain
+    );
+
+    if (trainExists) {
+        const progress = THREE.MathUtils.clamp(
+            (rampClimbingTrain.position.z + 9.5) / 3,
+            0,
+            1
+        );
+
+        player.position.y = progress * 3.78;
+        jumping = false;
+
+        // ARRIVÉE SUR LE TOIT
+        if (rampClimbingTrain.position.z >= -6.5) {
+            ridingTrain = rampClimbingTrain;
+            rampClimbingTrain = null;
+            player.position.y = 3.78 + ridingTrain.position.y;
+        }
+    } else {
+        rampClimbingTrain = null;
+        player.position.y = 0;
+    }
+}
    // JACKO RESTE SUR LE TRAIN TEMPORAIREMENT
 if (ridingTrain) {
     const trainExists = obstacles.some(
