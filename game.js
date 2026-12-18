@@ -1469,7 +1469,9 @@ function createGLBCharacter(fileName, skinKey) {
             });
 
             player.add(model);
-
+player.userData.characterModel = model;
+player.userData.characterReady = true;
+applyShopAccessory();
 // SYSTEME D'ANIMATIONS 3D
 const mixer = new THREE.AnimationMixer(model);
 const actions = {};
