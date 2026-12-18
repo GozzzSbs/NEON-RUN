@@ -3921,6 +3921,20 @@ speedMultiplier = Math.min(
 
     speed = baseSpeed * speedMultiplier;
 
+// EFFET DE VITESSE AVEC LA CAMÉRA
+const targetFov = 65 + THREE.MathUtils.clamp(
+    (speedMultiplier - 1) * 6,
+    0,
+    7
+);
+
+if (Math.abs(camera.fov - targetFov) > 0.01) {
+    camera.fov = targetFov;
+    camera.updateProjectionMatrix();
+}
+
+spawnTimer++;
+
     spawnTimer++;
 
     const scoreSpawnBonus = Math.min(
