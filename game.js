@@ -3804,15 +3804,33 @@ function moveObstacles() {
 
         if (obstacle.type === "train") {
 
-            // Le train fonce vers le joueur
-            obstacle.object.position.z += speed * 1.8;
+    const isRampTrain = obstacle.object.userData.hasRamp === true;
 
-            // Rotation des roues
-            const wheels = obstacle.object.userData.wheels || [];
+    // LES TRAINS AVEC RAMPE RESTENT STATIONNÉS
+    obstacle.object.position.z += isRampTrain
+        ? speed
+        : speed * 1.8;
 
-            wheels.forEach(wheel => {
-                wheel.rotation.x += speed * 0.15;
-            });
+    if (!isRampTrain) {
+
+        // ANIMATION DES ROUES DES TRAINS NORMAUX
+        const wheels = obstacle.object.userData.wheels || [];
+
+        wheels.forEach(wheel => {
+            wheel.rotation.x += speed * 0.15;
+        });
+
+        // VIBRATIONS DES TRAINS NORMAUX
+        obstacle.object.position.y =
+            Math.sin(frame * 0.25 + obstacle.object.userData.shake) * 0.025;
+
+    } else {
+        obstacle.object.position.y = 0;
+    }
+
+} else {
+    obstacle.object.position.z += speed;
+}
 
             // Légères vibrations du train
             obstacle.object.position.y =
