@@ -5868,7 +5868,7 @@ function createCape() {
     }
 
     if (
-        !["nr", "rxn", "rxn_white", "certified"].includes(equippedCape) ||
+        !["nr", "rxn", "rxn_white", "certified", "rs_gold"].includes(equippedCape) ||
         !ownedCapes.includes(equippedCape)
     ) {
         return;
