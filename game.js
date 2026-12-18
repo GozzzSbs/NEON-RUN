@@ -6766,7 +6766,147 @@ function animateCape() {
 function applyShopCape() {
     createCape();
 }
+function disposeAccessoryModel(object) {
+    if (!object) return;
 
+    object.traverse(child => {
+        if (child.isMesh) {
+            if (child.geometry) {
+                child.geometry.dispose();
+            }
+
+            if (child.material) {
+                const materials = Array.isArray(child.material)
+                    ? child.material
+                    : [child.material];
+
+                materials.forEach(material => material.dispose());
+            }
+        }
+    });
+}
+
+
+function removeShopAccessory() {
+    shopAccessoryLoadToken++;
+
+    if (shopAccessoryObject) {
+        if (shopAccessoryObject.parent) {
+            shopAccessoryObject.parent.remove(shopAccessoryObject);
+        }
+
+        disposeAccessoryModel(shopAccessoryObject);
+        shopAccessoryObject = null;
+    }
+}
+
+
+function applyShopAccessory() {
+    removeShopAccessory();
+
+    if (equippedAccessory !== "royal_crown") return;
+
+    if (!player || !player.userData.characterReady) return;
+
+    const loadToken = shopAccessoryLoadToken;
+
+    const loader = new THREE.GLTFLoader();
+
+    loader.load(
+        "crown.glb",
+
+        function (gltf) {
+            const crown = gltf.scene;
+
+            if (
+                loadToken !== shopAccessoryLoadToken ||
+                equippedAccessory !== "royal_crown"
+            ) {
+                disposeAccessoryModel(crown);
+                return;
+            }
+
+            crown.updateMatrixWorld(true);
+
+            const box = new THREE.Box3().setFromObject(crown);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+
+            box.getSize(size);
+            box.getCenter(center);
+
+            if (size.x <= 0) {
+                console.error("Taille de la couronne invalide !");
+                return;
+            }
+
+            crown.position.x -= center.x;
+            crown.position.z -= center.z;
+            crown.position.y -= box.min.y;
+
+            crown.traverse(child => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                }
+            });
+
+            let headBone = null;
+
+            player.traverse(object => {
+                if (
+                    !headBone &&
+                    object.isBone &&
+                    object.name.toLowerCase().includes("head")
+                ) {
+                    headBone = object;
+                }
+            });
+
+            let attachmentPoint;
+
+            if (headBone) {
+                attachmentPoint = headBone;
+            } else if (playerParts && playerParts.head) {
+                attachmentPoint = playerParts.head;
+            } else {
+                attachmentPoint = player;
+            }
+
+            attachmentPoint.add(crown);
+
+            const parentScale = new THREE.Vector3();
+            attachmentPoint.getWorldScale(parentScale);
+
+            const targetWidth = 0.62;
+
+            crown.scale.setScalar(
+                targetWidth / (size.x * parentScale.x)
+            );
+
+            if (headBone) {
+                crown.position.set(0, 0.24, 0);
+            } else if (playerParts && playerParts.head) {
+                crown.position.set(0, 0.49, 0);
+            } else {
+                crown.position.set(0, 2.85, 0);
+            }
+
+            shopAccessoryObject = crown;
+
+            console.log("COURONNE ROYALE ÉQUIPÉE !");
+        },
+
+        undefined,
+
+        function (error) {
+            console.error(
+                "Impossible de charger crown.glb :",
+                error
+            );
+        }
+    );
+}
 // ======================================================
 // OUVRIR BOUTIQUE
 // ======================================================
