@@ -6885,7 +6885,7 @@ function applyShopAccessory() {
             );
 
             if (headBone) {
-                crown.position.set(0, 0.24, 0);
+                crown.position.set(0, 0.13, 0);
             } else if (playerParts && playerParts.head) {
                 crown.position.set(0, 0.49, 0);
             } else {
