@@ -6063,7 +6063,7 @@ container.innerHTML = "";
     catalog.forEach(item => {
         const isSkin = currentShopTab === "skins";
 const isCape = currentShopTab === "capes";
-
+const isAccessory = currentShopTab === "accessories";
 const ownedList = isSkin
     ? ownedSkins
     : isCape
@@ -6110,8 +6110,9 @@ const equipped = equippedId === item.id;
 
         card.innerHTML = `
             <div class="neon-shop-preview"
-     data-preview-type="${isSkin ? "skin" : "cape"}"
+     data-preview-type="${isSkin ? "skin" : isCape ? "cape" : "accessory"}"
      data-preview-id="${item.id}">
+    ${isAccessory ? "👑" : ""}
 </div>
 
             <h3>${item.name}</h3>
