@@ -4270,40 +4270,48 @@ const SHOP_CATALOG = {
     ],
 
     capes: [
-        {
-            id: "nr",
-            name: "CAPE NR",
-            price: 300,
-            currency: "diamonds",
-            color: 0x050505,
-            description: "Cape noire avec le logo NR."
-        },
-        {
-            id: "rxn",
-            name: "La RXN Cape's",
-            price: 500,
-            currency: "diamonds",
-            color: 0x050505,
-            description: "Cape noire animée : RXN blanc et lune blanche."
-        },
-        {
-            id: "rxn_white",
-            name: "La White RXN Cape's",
-            price: 500,
-            currency: "diamonds",
-            color: 0xffffff,
-            description: "Cape blanche animée : RXN noir et lune noir."
-        },
-        {
-            id: "certified",
-            name: "CAPE CERTIFIÉE",
-            price: 0,
-            currency: "diamonds",
-            color: 0xffffff,
-            exclusive: true,
-            description: "Cape exclusive avec badge certifié animé."
-        }
-    ]
+    {
+        id: "nr",
+        name: "CAPE NR",
+        price: 300,
+        currency: "diamonds",
+        color: 0x050505,
+        description: "Cape noire avec le logo NR."
+    },
+    {
+        id: "rxn",
+        name: "La RXN Cape's",
+        price: 500,
+        currency: "diamonds",
+        color: 0x050505,
+        description: "Cape noire animée : RXN blanc et lune blanche."
+    },
+    {
+        id: "rxn_white",
+        name: "La White RXN Cape's",
+        price: 500,
+        currency: "diamonds",
+        color: 0xffffff,
+        description: "Cape blanche animée : RXN noir et lune noir."
+    },
+    {
+        id: "certified",
+        name: "CAPE CERTIFIÉE",
+        price: 0,
+        currency: "diamonds",
+        color: 0xffffff,
+        exclusive: true,
+        description: "Cape exclusive avec badge certifié animé."
+    },
+    {
+        id: "rs_gold",
+        name: "RS GOLD",
+        price: 600,
+        currency: "diamonds",
+        color: 0xffd700,
+        description: "Cape dorée exclusive avec le logo RS."
+    }
+]
 };
 
 // ======================================================
