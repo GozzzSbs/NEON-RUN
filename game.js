@@ -2769,20 +2769,28 @@ if (pattern === "single") {
     let spawnedTrain = null;
 
     if (trainSpawned) {
-        createTrain(laneIndex, -155);
-    } else {
-        createBarrier(laneIndex, -145);
-    }
+    spawnedTrain = createTrain(laneIndex, -155);
+} else {
+    createBarrier(laneIndex, -145);
+}
 
     if (selectedMode === "lava") return;
 
     if (spawnedTrain) {
-        const coinCount = 3 + Math.floor(Math.random() * 6);
+    const coinCount = 6;
 
-        for (let i = 0; i < coinCount; i++) {
-            createCoin(laneIndex, -110 - i * 2, 5.08, true, spawnedTrain);
-        }
+    for (let i = 0; i < coinCount; i++) {
+        const coinZ = spawnedTrain.position.z + 5 - i * 2;
+
+        createCoin(
+            laneIndex,
+            coinZ,
+            5.08,
+            true,
+            spawnedTrain
+        );
     }
+}
 
     const possibleLanes = [0, 1, 2].filter(l => l !== laneIndex);
     const laneA = possibleLanes[0];
