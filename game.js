@@ -4508,6 +4508,7 @@ if (playerParts.body) {
 resetLavaPlatforms();
 
     applyShopSkin();
+    applyShopAccessory();
     applyShopCape();
 
     camera.position.set(0, 5, 9);
