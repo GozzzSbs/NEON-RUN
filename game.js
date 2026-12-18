@@ -3051,11 +3051,9 @@ createRandomObstacle(blockedLanes[1], -205);
 if (pattern === "slalom") {
     const firstLane = Math.floor(Math.random() * 3);
     const secondLane = (firstLane + 1) % 3;
-    const thirdLane = (firstLane + 2) % 3;
 
     createTrain(firstLane, -155);
-    createTrain(secondLane, -215);
-    createTrain(thirdLane, -275);
+    createTrain(secondLane, -250);
 
     return;
 }
