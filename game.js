@@ -261,7 +261,7 @@ let slideTimer = 0;
 
 let speed = 0.65;
 let baseSpeed = 0.65;
-let speedMultiplier = 1.5;
+let speedMultiplier = 1.0;
 let maxSpeedMultiplier = 2;
 
 const SPEED_INCREASE = 0.00008;
