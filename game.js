@@ -5929,13 +5929,21 @@ geometry.setIndex(indices);
 geometry.computeVertexNormals();
 
 const capeMaterial = new THREE.MeshStandardMaterial({
-    color: ["rxn_white", "certified"].includes(equippedCape)
+    color: ["rxn_white", "certified", "rs_gold"].includes(equippedCape)
         ? 0xffffff
         : 0x030303,
     roughness: 0.85,
     metalness: 0.1,
     side: THREE.DoubleSide
 });
+
+if (equippedCape === "rs_gold") {
+    new THREE.TextureLoader().load("cape_rs.webp", texture => {
+        texture.flipY = false;
+        capeMaterial.map = texture;
+        capeMaterial.needsUpdate = true;
+    });
+}
 
 const cloth = new THREE.Mesh(geometry, capeMaterial);
 cape.add(cloth);
