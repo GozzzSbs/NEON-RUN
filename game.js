@@ -521,24 +521,45 @@ for (const x of [-5.8, 5.8]) {
 // ======================================================
 
 function createTrack() {
+    const ballastMaterial = mat(0x303238);
+
+    const sleeperMaterial = mat(0x555b60);
+
+    const railMaterial = new THREE.MeshStandardMaterial({
+        color: 0xb8c3ce,
+        metalness: 0.85,
+        roughness: 0.28
+    });
+
     for (let i = 0; i < 3; i++) {
         const x = lanePositions[i];
 
-        for (const side of [-0.85, 0.85]) {
+        // BALLAST SOUS LES RAILS
+        const ballast = box(
+            2.6, 0.14, 220,
+            ballastMaterial,
+            x, -0.06, -80
+        );
+
+        normalTrackMeshes.push(ballast);
+
+        // DEUX RAILS MÉTALLIQUES
+        for (const side of [-0.82, 0.82]) {
             const rail = box(
-                0.12, 0.16, 220,
-                mat(0x999999, 0x333333, 0.2),
-                x + side, 0, -80
+                0.16, 0.16, 220,
+                railMaterial,
+                x + side, 0.15, -80
             );
 
             normalTrackMeshes.push(rail);
         }
 
-        for (let j = 0; j < 55; j++) {
+        // TRAVERSES RAPPROCHÉES
+        for (let j = 0; j < 110; j++) {
             const sleeper = box(
-                2.1, 0.18, 0.45,
-                mat(0x292323),
-                x, -0.05, 15 - j * 4
+                2.45, 0.14, 0.42,
+                sleeperMaterial,
+                x, 0.04, 15 - j * 2
             );
 
             movingSleepers.push(sleeper);
