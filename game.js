@@ -1842,6 +1842,7 @@ if (equippedSkin === "astronaut") {
     player.rotation.y = Math.PI;
 player.position.set(0, 0, 0);
 scene.add(player);
+    player.userData.characterReady = true;
 }
 
 createPlayer();
