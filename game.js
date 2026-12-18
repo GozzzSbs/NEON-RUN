@@ -3303,6 +3303,7 @@ function jump() {
    if (jumping && !sliding && !ridingTrain) return;
 
     ridingTrain = null;
+    rampClimbingTrain = null;
     sliding = false;
     slideTimer = 0;
 
