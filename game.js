@@ -254,6 +254,7 @@ let targetX = 0;
 
 let jumping = false;
 let ridingTrain = null;
+let rampClimbingTrain = null;
 let sliding = false;
 let jumpVelocity = 0;
 let slideTimer = 0;
