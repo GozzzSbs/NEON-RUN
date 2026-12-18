@@ -4211,8 +4211,8 @@ if (!jumping && !ridingTrain && !rampClimbingTrain) {
         obstacle.type === "train" &&
         obstacle.object.userData.hasRamp === true &&
         Math.abs(player.position.x - obstacle.object.position.x) < 1.25 &&
-        obstacle.object.position.z > -9.7 &&
-        obstacle.object.position.z < -6.3
+        obstacle.object.position.z > -10.5 &&
+obstacle.object.position.z < -5.5
     );
 
     if (rampTrain) {
@@ -4227,7 +4227,7 @@ if (rampClimbingTrain) {
 
     if (trainExists) {
         const progress = THREE.MathUtils.clamp(
-            (rampClimbingTrain.position.z + 9.5) / 3,
+            (rampClimbingTrain.position.z + 10.5) / 5,
             0,
             1
         );
@@ -4236,7 +4236,7 @@ if (rampClimbingTrain) {
         jumping = false;
 
         // ARRIVÉE SUR LE TOIT
-        if (rampClimbingTrain.position.z >= -6.5) {
+        if (rampClimbingTrain.position.z >= -5.5) {
             ridingTrain = rampClimbingTrain;
             rampClimbingTrain = null;
             player.position.y = 3.78 + ridingTrain.position.y;
