@@ -6038,14 +6038,22 @@ container.innerHTML = "";
 
     catalog.forEach(item => {
         const isSkin = currentShopTab === "skins";
+const isCape = currentShopTab === "capes";
 
-        const owned = isSkin
-            ? ownedSkins.includes(item.id)
-            : ownedCapes.includes(item.id);
+const ownedList = isSkin
+    ? ownedSkins
+    : isCape
+        ? ownedCapes
+        : ownedAccessories;
 
-        const equipped = isSkin
-            ? equippedSkin === item.id
-            : equippedCape === item.id;
+const equippedId = isSkin
+    ? equippedSkin
+    : isCape
+        ? equippedCape
+        : equippedAccessory;
+
+const owned = ownedList.includes(item.id);
+const equipped = equippedId === item.id;
 
         const unavailable = item.exclusive && !owned;
 
