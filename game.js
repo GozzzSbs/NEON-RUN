@@ -1962,12 +1962,70 @@ const roofMaterial = mat(style.roof);
     metalness: 0.35,
     roughness: 0.22
 });
+    // CHANCE D'AVOIR UNE RAMPE SUR LE TRAIN
+const hasRamp = Math.random() < 0.28;
     // CORPS PRINCIPAL : dimensions conservées
     box(2.55, 3.4, 13, bodyMaterial, 0, 2, 0, train);
 
     // TOIT PLAT ET LARGE : même forme pour garder la surface supérieure
     box(2.48, 0.08, 12.8, roofMaterial, 0, 3.74, 0, train);
+// =====================================
+// RAMPE D'ACCÈS AU TOIT DU TRAIN
+// =====================================
 
+if (hasRamp) {
+
+    const ramp = new THREE.Group();
+
+    ramp.position.set(0, 1.88, 8);
+    ramp.rotation.x = 0.89;
+
+    // SURFACE DE LA RAMPE
+    const rampSurface = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.18, 4.8),
+        mat(0x687782)
+    );
+
+    ramp.add(rampSurface);
+
+    // BANDES JAUNES ANTIDÉRAPANTES
+    const stripeMaterial = mat(0xffc928);
+
+    for (let i = 0; i < 5; i++) {
+
+        const stripe = new THREE.Mesh(
+            new THREE.BoxGeometry(2.15, 0.035, 0.12),
+            stripeMaterial
+        );
+
+        stripe.position.set(
+            0,
+            0.105,
+            -1.9 + i * 0.95
+        );
+
+        ramp.add(stripe);
+    }
+
+    // REBORDS LATÉRAUX
+    const railMaterial = mat(0x252c34);
+
+    for (const side of [-1, 1]) {
+
+        const rail = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.22, 4.8),
+            railMaterial
+        );
+
+        rail.position.set(side * 1.12, 0.11, 0);
+
+        ramp.add(rail);
+    }
+
+    train.add(ramp);
+
+    train.userData.rampGroup = ramp;
+}
     // LIGNES LUMINEUSES SUR LE TOIT
     for (const side of [-1, 1]) {
         box(0.07, 0.04, 12, neonMaterial,
