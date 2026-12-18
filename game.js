@@ -2221,9 +2221,8 @@ function checkCollisions() {
         if (
             obstacle.type === "train" &&
             ridingTrain !== obstacle.object &&
-            (!rampClimbingTrain ||
- Math.abs(rampClimbingTrain.position.x - obstacle.object.position.x) > 0.1) &&
-            player.position.y < 3.5 &&
+rampClimbingTrain === null &&
+player.position.y < 3.5 &&
             distance > -8 &&
             distance < 2
         ) {
