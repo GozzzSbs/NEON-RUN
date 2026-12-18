@@ -3552,6 +3552,16 @@ if (bones.upperArmR) {
 // ======================================================
 
 function moveEnvironment() {
+    // DÉFILEMENT DES PORTIQUES DU MÉTRO
+if (selectedMode !== "lava") {
+    movingMetroDecor.forEach(arch => {
+        arch.position.z += speed;
+
+        if (arch.position.z > 20) {
+            arch.position.z -= 200;
+        }
+    });
+}
     movingSleepers.forEach(sleeper => {
         sleeper.position.z += speed;
 
