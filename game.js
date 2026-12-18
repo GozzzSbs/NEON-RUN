@@ -6809,88 +6809,96 @@ function applyShopAccessory() {
     if (!player || !player.userData.characterReady) return;
 
     const loadToken = shopAccessoryLoadToken;
-
     const loader = new THREE.GLTFLoader();
 
     loader.load(
         "crown.glb",
 
         function (gltf) {
-            const crown = gltf.scene;
-
             if (
                 loadToken !== shopAccessoryLoadToken ||
                 equippedAccessory !== "royal_crown"
             ) {
-                disposeAccessoryModel(crown);
+                disposeAccessoryModel(gltf.scene);
                 return;
             }
 
-            crown.updateMatrixWorld(true);
+            let sourceMesh = null;
 
-            const box = new THREE.Box3().setFromObject(crown);
+            gltf.scene.traverse(obj => {
+                if (!sourceMesh && obj.isMesh) {
+                    sourceMesh = obj;
+                }
+            });
+
+            if (!sourceMesh) {
+                console.error("AUCUN MAILLAGE DANS LA COURONNE");
+                return;
+            }
+
+            const geometry = sourceMesh.geometry.clone();
+
+            geometry.computeBoundingBox();
+
+            const box = geometry.boundingBox;
             const size = new THREE.Vector3();
             const center = new THREE.Vector3();
 
             box.getSize(size);
             box.getCenter(center);
 
-            if (size.x <= 0) {
-                console.error("Taille de la couronne invalide !");
-                return;
-            }
+            geometry.translate(
+                -center.x,
+                -box.min.y,
+                -center.z
+            );
 
-            crown.position.x -= center.x;
-            crown.position.z -= center.z;
-            crown.position.y -= box.min.y;
+            const targetWidth = 0.48;
 
-            crown.traverse(child => {
-                if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                }
+            const scale = targetWidth / size.x;
+
+            geometry.scale(scale, scale, scale);
+
+            disposeAccessoryModel(gltf.scene);
+
+            const material = new THREE.MeshBasicMaterial({
+                color: 0xffd700,
+                side: THREE.DoubleSide,
+                toneMapped: false
             });
+
+            const crown = new THREE.Mesh(
+                geometry,
+                material
+            );
 
             let headBone = null;
 
-            player.traverse(object => {
+            player.traverse(obj => {
                 if (
                     !headBone &&
-                    object.isBone &&
-                    object.name.toLowerCase().includes("head")
+                    obj.isBone &&
+                    obj.name.toLowerCase() === "head"
                 ) {
-                    headBone = object;
+                    headBone = obj;
                 }
             });
 
-            let attachmentPoint;
-
-            if (headBone) {
-                attachmentPoint = headBone;
-            } else if (playerParts && playerParts.head) {
-                attachmentPoint = playerParts.head;
-            } else {
-                attachmentPoint = player;
+            if (!headBone) {
+                console.error("OS DE LA TÊTE INTROUVABLE");
+                return;
             }
 
-            attachmentPoint.add(crown);
+            headBone.add(crown);
 
-            const parentScale = new THREE.Vector3();
-            attachmentPoint.getWorldScale(parentScale);
+            crown.position.set(0, 0.15, 0);
+            crown.rotation.set(0, 0, 0);
 
-            const targetWidth = 0.62;
+            crown.castShadow = true;
+            crown.frustumCulled = false;
+            crown.renderOrder = 10;
 
-            crown.scale.setScalar(
-                targetWidth / (size.x * parentScale.x)
-            );
-
-            if (headBone) {
-                crown.position.set(0, 0.13, 0);
-            } else if (playerParts && playerParts.head) {
-                crown.position.set(0, 0.49, 0);
-            } else {
-                crown.position.set(0, 2.85, 0);
-            }
+            crown.updateMatrixWorld(true);
 
             shopAccessoryObject = crown;
 
@@ -6900,10 +6908,7 @@ function applyShopAccessory() {
         undefined,
 
         function (error) {
-            console.error(
-                "Impossible de charger crown.glb :",
-                error
-            );
+            console.error("ERREUR COURONNE :", error);
         }
     );
 }
