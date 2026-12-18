@@ -6067,7 +6067,7 @@ cape.userData.badgeRing = ringGroup;
     }
 
     // LOGOS DES AUTRES CAPES
-    else {
+    else if (equippedCape !== "rs_gold") {
 
         const logoCanvas = document.createElement("canvas");
         logoCanvas.width = 512;
