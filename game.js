@@ -3340,7 +3340,7 @@ function checkCollisions() {
             ridingTrain !== obstacle.object &&
             player.position.y < 3.5 &&
             distance > -8 &&
-            distance < 2
+            distance < 8
         ) {
             endGame("Un train spatial t'a percuté !");
             return;
