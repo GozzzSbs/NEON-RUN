@@ -4151,8 +4151,8 @@ spawnTimer++;
 );
 
 const spawnDelay = selectedMode === "nocoin"
-    ? Math.max(150, 220 - speed * 20 - scoreSpawnBonus)
-    : Math.max(130, 200 - speed * 25 - scoreSpawnBonus);
+    ? Math.max(260, 360 - speed * 20 - scoreSpawnBonus)
+    : Math.max(240, 340 - speed * 20 - scoreSpawnBonus);
 
     if (spawnTimer >= spawnDelay) {
 
