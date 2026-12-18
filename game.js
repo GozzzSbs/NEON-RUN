@@ -3862,7 +3862,20 @@ const spawnDelay = selectedMode === "nocoin"
     spawnTimer = 0;
 }
 
-    player.position.x += (targetX - player.position.x) * 0.18;
+    // DÉPLACEMENT FLUIDE ENTRE LES VOIES
+player.position.x += (targetX - player.position.x) * 0.18;
+
+// INCLINAISON DU PERSONNAGE PENDANT LE VIRAGE
+const laneDelta = targetX - player.position.x;
+
+const targetLean = THREE.MathUtils.clamp(
+    -laneDelta * 0.055,
+    -0.14,
+    0.14
+);
+
+player.rotation.z +=
+    (targetLean - player.rotation.z) * 0.18;
 
     if (jumping) {
         const previousY = player.position.y;
