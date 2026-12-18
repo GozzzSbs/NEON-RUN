@@ -265,7 +265,7 @@ let speedMultiplier = 1.0;
 let maxSpeedMultiplier = 2;
 
 const SPEED_INCREASE = 0.00008;
-
+const animationClock = new THREE.Clock();
 let difficulty = "normal";
 best = Number(localStorage.getItem("neonBest_" + difficulty) || 0);
 let selectedMode = "classic";
