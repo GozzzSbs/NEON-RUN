@@ -4023,7 +4023,27 @@ const spawnDelay = selectedMode === "nocoin"
     : Math.max(130, 200 - speed * 25 - scoreSpawnBonus);
 
     if (spawnTimer >= spawnDelay) {
+
+    const obstacleStartIndex = obstacles.length;
+    const coinStartIndex = coinObjects.length;
+
     spawnObjects();
+
+    // FAIRE APPARAÎTRE LES OBJETS PLUS LOIN
+    const spawnOffset = 60;
+
+    for (let i = obstacleStartIndex; i < obstacles.length; i++) {
+        obstacles[i].object.position.z -= spawnOffset;
+    }
+
+    for (let i = coinStartIndex; i < coinObjects.length; i++) {
+        const coin = coinObjects[i];
+
+        if (!coin.userData.onTrain) {
+            coin.position.z -= spawnOffset;
+        }
+    }
+
     spawnTimer = 0;
 }
 
