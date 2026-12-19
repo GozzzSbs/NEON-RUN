@@ -1096,6 +1096,126 @@ for (let i = 0; i < 14; i++) {
     desertDecor.add(bush);
 }
 scene.add(desertDecor);
+
+// ======================================================
+// MAP FALL GUYS
+// ======================================================
+const fallGuysDecor = new THREE.Group();
+fallGuysDecor.visible = false;
+(function () {
+    const FG_COLORS = [0xff5fa2, 0x4dd0ff, 0xffd23f, 0x7cff6b, 0xb67cff, 0xff8a3d];
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const mat = c => new THREE.MeshLambertMaterial({ color: c });
+    const builders = {
+        pillar() {
+            const g = new THREE.Group(), h = rnd(4, 9);
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, h, 14), mat(pick(FG_COLORS)));
+            p.position.y = h / 2; g.add(p);
+            for (let y = 1; y < h; y += 1.6) {
+                const r = new THREE.Mesh(new THREE.TorusGeometry(.72, .12, 8, 16), mat(0xffffff));
+                r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r);
+            }
+            const b = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), mat(pick(FG_COLORS)));
+            b.position.y = h + .6; g.add(b);
+            return g;
+        },
+        mushroom() {
+            const g = new THREE.Group();
+            const s = new THREE.Mesh(new THREE.CylinderGeometry(.8, 1.1, 2, 14), mat(0xfff2c9));
+            s.position.y = 1; g.add(s);
+            const t = new THREE.Mesh(new THREE.SphereGeometry(2.2, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(pick(FG_COLORS)));
+            t.scale.y = .7; t.position.y = 2; g.add(t);
+            for (let i = 0; i < 6; i++) {
+                const d = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), mat(0xffffff));
+                d.position.set(Math.cos(i * 1.05) * 1.3, 3.2 - (i % 2) * .4, Math.sin(i * 1.05) * 1.3); g.add(d);
+            }
+            return g;
+        },
+        block() {
+            const g = new THREE.Group(), s = rnd(2.5, 4.5);
+            const b = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), mat(pick(FG_COLORS)));
+            b.position.y = s / 2; g.add(b);
+            const t = new THREE.Mesh(new THREE.BoxGeometry(s * .6, s * .6, s * .6), mat(pick(FG_COLORS)));
+            t.position.y = s + s * .3; t.rotation.y = rnd(0, 1); g.add(t);
+            return g;
+        },
+        balloon() {
+            const g = new THREE.Group();
+            const b = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), mat(pick(FG_COLORS)));
+            b.scale.y = 1.2; b.position.y = 3; g.add(b);
+            const k = new THREE.Mesh(new THREE.ConeGeometry(.3, .5, 8), mat(0xffffff));
+            k.rotation.x = Math.PI; k.position.y = 1.1; g.add(k);
+            const s = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 3, 4), mat(0xffffff));
+            s.position.y = -.4; g.add(s);
+            g.userData.bob = true;
+            return g;
+        },
+        donut() {
+            const g = new THREE.Group();
+            g.add(new THREE.Mesh(new THREE.TorusGeometry(rnd(2, 3.2), .8, 12, 24), mat(pick(FG_COLORS))));
+            g.userData.spin = true;
+            return g;
+        }
+    };
+    const kinds = ['pillar', 'mushroom', 'block', 'balloon', 'donut'];
+    const N = 40;
+    for (let i = 0; i < N; i++) {
+        const kind = kinds[i % kinds.length];
+        const o = builders[kind]();
+        const side = Math.random() < .5 ? -1 : 1;
+        const high = kind === 'balloon' || kind === 'donut';
+        o.userData.baseY = high ? rnd(4, 10) : 0;
+        o.userData.ph = rnd(0, 6);
+        o.position.set(side * rnd(11, 30), o.userData.baseY, 20 - i * (450 / N));
+        fallGuysDecor.add(o);
+    }
+    // Confettis
+    const C = 300, pos = new Float32Array(C * 3), col = new Float32Array(C * 3), tmp = new THREE.Color();
+    for (let i = 0; i < C; i++) {
+        pos.set([rnd(-35, 35), rnd(0, 25), rnd(-430, 20)], i * 3);
+        tmp.setHex(pick(FG_COLORS)); col.set([tmp.r, tmp.g, tmp.b], i * 3);
+    }
+    const cg = new THREE.BufferGeometry();
+    cg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: .3, vertexColors: true }));
+    confetti.frustumCulled = false;
+    confetti.userData.confetti = true;
+    fallGuysDecor.add(confetti);
+})();
+scene.add(fallGuysDecor);
+
+function updateFallGuysDecor() {
+    fallGuysDecor.children.forEach(o => {
+        if (o.userData.confetti) {
+            const p = o.geometry.attributes.position.array;
+            for (let i = 0; i < p.length; i += 3) {
+                p[i + 1] -= .04;
+                p[i + 2] += speed;
+                if (p[i + 1] < 0) p[i + 1] = 25;
+                if (p[i + 2] > 20) p[i + 2] -= 450;
+            }
+            o.geometry.attributes.position.needsUpdate = true;
+            return;
+        }
+        o.position.z += speed;
+        if (o.userData.spin) { o.rotation.x += .01; o.rotation.y += .02; }
+        if (o.userData.bob) o.position.y = o.userData.baseY + Math.sin(frame * .03 + o.userData.ph) * .8;
+        if (o.position.z > 20) o.position.z -= 450;
+    });
+}
+
+// Ciel / brouillard / sol selon la map
+function applyMapSky() {
+    const fg = selectedMap === "fallguys", ds = selectedMap === "desert";
+    scene.background = new THREE.Color(fg ? 0x9fe3ff : ds ? 0xc9a77b : 0x55baff);
+    scene.fog = fg ? new THREE.Fog(0xcdeeff, 120, 420)
+              : ds ? new THREE.Fog(0xc9a77b, 100, 350)
+              : new THREE.Fog(0x55baff, 250, 500);
+    floor.material.color.setHex(fg ? 0xff9bd2 : 0xffffff);
+}
+
 // COULEURS DES IMMEUBLES
 const buildingColors = [
     0xe66b24, // Orange vif
@@ -2509,6 +2629,7 @@ function setLavaVisuals(enabled) {
     scene.fog.color.set(
         enabled ? 0x3b1010 : 0x55baff
     );
+    if (!enabled) applyMapSky();
 }
 // ======================================================
 // PLATEFORMES DE LAVE
@@ -3796,6 +3917,7 @@ movingBuildings.forEach(building => {
 
     bird.rotation.z = Math.sin(frame * 0.08 + index) * 0.08;
 });
+    if (selectedMap === "fallguys") updateFallGuysDecor();
     // DÉFILEMENT DU DÉCOR DÉSERT
 if (selectedMap === "desert") {
     desertDecor.children.forEach(object => {
@@ -4435,6 +4557,7 @@ movingGraffiti.forEach(graffiti => {
 });
 
 desertDecor.visible = !metroActive && selectedMap === "desert";
+fallGuysDecor.visible = !metroActive && selectedMap === "fallguys";
 // Masquer le ciel et les éléments extérieurs
 skyDome.visible = !metroActive;
 sun.visible = !metroActive;
@@ -4453,8 +4576,7 @@ if (metroActive) {
     scene.background = new THREE.Color(0x101522);
     scene.fog = new THREE.Fog(0x101522, 20, 130);
 } else {
-    scene.background = new THREE.Color(0x55baff);
-    scene.fog = new THREE.Fog(0x55baff, 250, 500);
+    applyMapSky();
 }
     score = 0;
     coins = 0;
@@ -7923,30 +8045,22 @@ function closeMapSelection() {
 let selectedMap = "city";
 
 function selectMap(mapName) {
-    if (mapName !== "city" && mapName !== "desert") return;
+    if (mapName !== "city" && mapName !== "desert" && mapName !== "fallguys") return;
 
     selectedMap = mapName;
 
-    const isDesert = mapName === "desert";
+    const isCity = mapName === "city";
 
-    // Afficher ou cacher le décor désert
-    desertDecor.visible = isDesert;
+    desertDecor.visible = mapName === "desert";
+    fallGuysDecor.visible = mapName === "fallguys";
 
-    // Afficher ou cacher les éléments de la ville
-    streetWalls.forEach(wall => wall.visible = !isDesert);
-    movingStreetLamps.forEach(lamp => lamp.visible = !isDesert);
-    movingBuildings.forEach(building => building.visible = !isDesert);
+    // Éléments de la ville : visibles seulement sur la map ville
+    streetWalls.forEach(wall => wall.visible = isCity);
+    movingStreetLamps.forEach(lamp => lamp.visible = isCity);
+    movingBuildings.forEach(building => building.visible = isCity);
+    movingGraffiti.forEach(graffiti => graffiti.visible = isCity);
 
-    movingGraffiti.forEach(graffiti => graffiti.visible = !isDesert);
-
-    // Changer l'ambiance du ciel
-    if (isDesert) {
-        scene.background = new THREE.Color(0xc9a77b);
-scene.fog = new THREE.Fog(0xc9a77b, 100, 350);
-    } else {
-        scene.background = new THREE.Color(0x55baff);
-        scene.fog = new THREE.Fog(0x55baff, 250, 500);
-    }
+    applyMapSky();
 
     closeMapSelection();
 
