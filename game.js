@@ -5475,7 +5475,8 @@ function createShopStyles() {
     position: relative;
 }
 
-#shopPreview3DCanvas {
+#shopPreview3DCanvas,
+#shopSkinPreview3DCanvas {
     position: absolute;
     top: 0;
     left: 0;
@@ -5518,6 +5519,11 @@ function createShopStyles() {
     border-radius: 10px;
     filter: drop-shadow(0 0 12px currentColor);
 }
+
+        .neon-shop-preview[data-preview-type="skin"] {
+            height: 130px;
+        }
+
 
         .neon-shop-card h3 {
             margin: 5px 0;
@@ -5740,13 +5746,16 @@ function setupShopCapePreviews() {
     if (!grid) return;
 
     // CRÉER LE CANVAS 3D
-    let canvas = document.getElementById("shopPreview3DCanvas");
+    let canvas = shopPreviewRenderer
+        ? shopPreviewRenderer.domElement
+        : document.getElementById("shopPreview3DCanvas");
 
     if (!canvas) {
         canvas = document.createElement("canvas");
         canvas.id = "shopPreview3DCanvas";
-        grid.appendChild(canvas);
     }
+
+    if (canvas.parentNode !== grid) grid.appendChild(canvas);
 
     // CRÉER LE MOTEUR 3D UNE SEULE FOIS
     if (!shopPreviewRenderer) {
@@ -6141,21 +6150,16 @@ function setupShopSkinPreviews() {
     const grid = document.getElementById("shopItems");
     if (!grid) return;
 
-    let canvas = document.getElementById("shopSkinPreview3DCanvas");
+    let canvas = shopSkinRenderer
+        ? shopSkinRenderer.domElement
+        : document.getElementById("shopSkinPreview3DCanvas");
 
     if (!canvas) {
         canvas = document.createElement("canvas");
         canvas.id = "shopSkinPreview3DCanvas";
-        canvas.style.position = "absolute";
-        canvas.style.top = "0";
-        canvas.style.left = "0";
-        canvas.style.width = "100%";
-        canvas.style.height = "100%";
-        canvas.style.pointerEvents = "none";
-        canvas.style.zIndex = "2";
-canvas.style.background = "transparent";
-        grid.appendChild(canvas);
     }
+
+    if (canvas.parentNode !== grid) grid.appendChild(canvas);
 
     if (!shopSkinRenderer) {
         shopSkinRenderer = new THREE.WebGLRenderer({
@@ -6172,7 +6176,7 @@ canvas.style.background = "transparent";
         shopSkinScene = new THREE.Scene();
 
         shopSkinCamera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-        shopSkinCamera.position.set(0, 1.2, 7);
+        shopSkinCamera.position.set(0, 1.25, 4.8);
         shopSkinCamera.lookAt(0, 1.2, 0);
 
         shopSkinScene.add(new THREE.AmbientLight(0xffffff, 1.5));
@@ -6195,7 +6199,10 @@ canvas.style.background = "transparent";
     const models = {
         default: "grab3d-cozy-character%20(2).glb",
         street_king: "grab3d-cozy-character.glb",
-        astronaut: "grab3d-cozy-character%20(1).glb"
+        astronaut: "grab3d-cozy-character%20(1).glb",
+        culprit: "grab3d-cozy-character%20(5).glb",
+        cooker: "grab3d-cozy-character%20(6).glb",
+        shella: "grab3d-cozy-character%20(7).glb"
     };
 
     const loader = new THREE.GLTFLoader();
@@ -6287,7 +6294,6 @@ canvas.style.background = "transparent";
                     shopSkinScene,
                     shopSkinCamera
                 );
-                console.log("SKIN PREVIEW RENDER", item.id, item.group.children.length);
             });
 
             shopSkinRenderer.setScissorTest(false);
@@ -6395,9 +6401,7 @@ const equipped = equippedId === item.id;
 
                 container.appendChild(card);
     });
-if (oldCanvas && !oldCanvas.isConnected) {
-    container.appendChild(oldCanvas);
-}
+
 
 if (currentShopTab === "capes") {
     setupShopCapePreviews();
