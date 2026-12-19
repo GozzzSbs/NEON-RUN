@@ -1,0 +1,176 @@
+/* menu-preview.js — aperçu 3D du personnage dans le menu (skin + cape + couronne équipés) */
+(function () {
+    "use strict";
+    var canvas = document.getElementById("nr2Stage");
+    var menu = document.getElementById("menu");
+    if (!canvas || !menu || !window.THREE || !THREE.GLTFLoader) return;
+
+    var SKINS = {
+        default: "grab3d-cozy-character (2).glb",
+        street_king: "grab3d-cozy-character.glb",
+        astronaut: "grab3d-cozy-character (1).glb",
+        culprit: "grab3d-cozy-character (5).glb",
+        cooker: "grab3d-cozy-character (6).glb",
+        shella: "grab3d-cozy-character (7).glb"
+    };
+    var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff };
+    var H = 2; // hauteur du personnage dans l'aperçu
+
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    camera.position.set(0, 1.25, 6.2);
+    camera.lookAt(0, 1.0, 0);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x6a4cff, 1.0));
+    var key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(3, 6, 5); scene.add(key);
+    var rim = new THREE.DirectionalLight(0x4ddcff, 0.9); rim.position.set(-4, 3, -4); scene.add(rim);
+
+    // socle lumineux
+    var base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.08, 40), new THREE.MeshLambertMaterial({ color: 0x1b1250 }));
+    base.position.y = -0.04; scene.add(base);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0x00e0ff }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
+
+    var hero = new THREE.Group(); scene.add(hero);
+    var mixer = null, capeMesh = null, capeBase = null, token = 0;
+    var loader = new THREE.GLTFLoader();
+    var clock = new THREE.Clock();
+    var yaw = 0, dragging = false, lastX = 0, stateKey = "";
+
+    function read() {
+        return {
+            skin: localStorage.getItem("neonEquippedSkin") || "default",
+            cape: localStorage.getItem("neonEquippedCape") || "",
+            acc: localStorage.getItem("neonEquippedAccessory") || ""
+        };
+    }
+
+    function clearHero() {
+        mixer = null; capeMesh = null; capeBase = null;
+        while (hero.children.length) {
+            var o = hero.children.pop();
+            o.traverse(function (n) {
+                if (n.geometry) n.geometry.dispose();
+                if (n.material) [].concat(n.material).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+            });
+        }
+    }
+
+    function addCape(id, box) {
+        var w = (box.max.x - box.min.x) * 0.8, h = H * 0.55;
+        var geo = new THREE.PlaneGeometry(w, h, 1, 10);
+        var mat = new THREE.MeshLambertMaterial({ color: id === "rs_gold" ? 0xcccccc : (CAPE_COLORS[id] !== undefined ? CAPE_COLORS[id] : 0x030303), side: THREE.DoubleSide });
+        if (id === "rs_gold") {
+            new THREE.TextureLoader().load("cape_rs.webp", function (t) { mat.map = t; mat.needsUpdate = true; });
+        }
+        capeMesh = new THREE.Mesh(geo, mat);
+        capeMesh.position.set(0, box.max.y - H * 0.27 - h / 2 + h / 2, -(box.max.z - box.min.z) * 0.5 - 0.03);
+        capeMesh.position.y = H * 0.74 - h / 2 + 0.02;
+        capeBase = geo.attributes.position.array.slice();
+        hero.add(capeMesh);
+    }
+
+    function addCrown(box) {
+        loader.load("crown.glb", function (g) {
+            var src = null;
+            g.scene.traverse(function (o) { if (!src && o.isMesh) src = o; });
+            if (!src) return;
+            var geo = src.geometry.clone(); geo.computeBoundingBox();
+            var b = geo.boundingBox, s = new THREE.Vector3(), c = new THREE.Vector3();
+            b.getSize(s); b.getCenter(c);
+            geo.translate(-c.x, -b.min.y, -c.z);
+            var k = (H * 0.17) / s.x; geo.scale(k, k, k);
+            var m = new THREE.Mesh(geo, [].concat(src.material).map(function (x) { return x.clone(); }));
+            if (m.material.length === 1) m.material = m.material[0];
+            m.position.set(0, box.max.y - 0.07, 0);
+            hero.add(m);
+        });
+    }
+
+    function build() {
+        var st = read();
+        stateKey = st.skin + "|" + st.cape + "|" + st.acc;
+        var my = ++token;
+        clearHero();
+        var file = SKINS[st.skin] || SKINS["default"];
+        loader.load(encodeURI(file), function (gltf) {
+            if (my !== token) return;
+            var model = gltf.scene;
+            var box = new THREE.Box3().setFromObject(model);
+            var s = H / (box.max.y - box.min.y);
+            model.scale.setScalar(s);
+            box.setFromObject(model);
+            model.position.set(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2);
+            hero.add(model);
+            box.setFromObject(model);
+            if (gltf.animations && gltf.animations.length) {
+                var clip = gltf.animations.filter(function (a) { return /idle/i.test(a.name); })[0] || gltf.animations[0];
+                mixer = new THREE.AnimationMixer(model);
+                mixer.clipAction(clip).play();
+            }
+            if (st.cape) addCape(st.cape, box);
+            if (st.acc === "royal_crown") addCrown(box);
+        });
+    }
+
+    function resize() {
+        var w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.position.z = camera.aspect < 0.9 ? 6.2 / Math.max(camera.aspect, 0.45) * 0.9 : 6.2;
+            camera.updateProjectionMatrix();
+        }
+    }
+
+    function menuVisible() {
+        return !menu.classList.contains("hidden") && menu.style.display !== "none";
+    }
+
+    function updateLabels() {
+        var p = localStorage.getItem("neonPlayerPseudo") || localStorage.getItem("neonPseudo") || localStorage.getItem("playerPseudo") || "";
+        var n = document.getElementById("nr2Pseudo"), a = document.getElementById("nr2Avatar");
+        if (p && n) { n.textContent = p; if (a) a.textContent = p.charAt(0).toUpperCase(); }
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        if (!menuVisible()) { clock.getDelta(); return; }
+        resize();
+        var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+        if (mixer) mixer.update(dt);
+        if (!dragging) yaw += (0 - yaw) * Math.min(1, dt * 2.5);
+        hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
+        ring.rotation.z = t * 0.5;
+        if (capeMesh) {
+            var a = capeMesh.geometry.attributes.position.array, ph = capeMesh.geometry.parameters.height;
+            for (var i = 0; i < a.length; i += 3) {
+                var k = (ph / 2 - capeBase[i + 1]) / ph;
+                a[i + 2] = capeBase[i + 2] - k * (0.06 + 0.05 * Math.sin(t * 2.2 + k * 5));
+                a[i] = capeBase[i] + Math.sin(t * 1.6 + k * 4) * 0.03 * k;
+            }
+            capeMesh.geometry.attributes.position.needsUpdate = true;
+        }
+        renderer.render(scene, camera);
+    }
+
+    canvas.addEventListener("pointerdown", function (e) { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointermove", function (e) { if (dragging) { yaw += (e.clientX - lastX) * 0.01; lastX = e.clientX; } });
+    function stop() { dragging = false; }
+    canvas.addEventListener("pointerup", stop);
+    canvas.addEventListener("pointercancel", stop);
+
+    // reconstruit le perso quand le skin / la cape / la couronne change (ex : après la boutique)
+    setInterval(function () {
+        updateLabels();
+        var st = read();
+        if (menuVisible() && stateKey !== st.skin + "|" + st.cape + "|" + st.acc) build();
+    }, 500);
+
+    build();
+    updateLabels();
+    animate();
+})();
