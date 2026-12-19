@@ -13,7 +13,9 @@
         cooker: "grab3d-cozy-character (6).glb",
         shella: "grab3d-cozy-character (7).glb"
     };
-    var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff };
+    var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff, tinso_gold: 0xffffff };
+    var TINSO_ORDER = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
+    var tinsoFrames = null;
     var H = 2; // hauteur du personnage dans l'aperçu
 
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
@@ -76,10 +78,23 @@
         });
         if (!isFinite(minZ)) { minZ = box.min.z + (box.max.z - box.min.z) * 0.3; minX = box.min.x * 0.6; maxX = box.max.x * 0.6; }
         var w = (maxX - minX) * 0.85, h = H * 0.36;
+        if (id === "tinso_gold") w = Math.min(w, h * 0.62); // garde les proportions de l'image
         var geo = new THREE.PlaneGeometry(w, h, 1, 10);
         var mat = new THREE.MeshLambertMaterial({ color: id === "rs_gold" ? 0xcccccc : (CAPE_COLORS[id] !== undefined ? CAPE_COLORS[id] : 0x030303), side: THREE.DoubleSide });
         if (id === "rs_gold") {
             new THREE.TextureLoader().load("cape_rs.webp", function (t) { mat.map = t; mat.needsUpdate = true; });
+        }
+        if (id === "tinso_gold") {
+            if (!tinsoFrames) {
+                var tl = new THREE.TextureLoader();
+                tinsoFrames = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return tl.load("tinso-gold-0" + i + ".webp"); });
+            }
+            mat.color.setHex(0xffffff);
+            mat.emissive = new THREE.Color(0xffffff);
+            mat.emissiveMap = tinsoFrames[0];
+            mat.emissiveIntensity = 0.85;
+            mat.map = tinsoFrames[0];
+            mat.needsUpdate = true;
         }
         capeMesh = new THREE.Mesh(geo, mat);
         capeMesh.position.set((minX + maxX) / 2, H * 0.46 - h / 2, minZ - 0.025);
@@ -161,6 +176,11 @@
         hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
         ring.rotation.z = t * 0.5;
         if (capeMesh) {
+            if (tinsoFrames && capeMesh.material.emissiveMap) {
+                var f = tinsoFrames[TINSO_ORDER[Math.floor(t * 12) % TINSO_ORDER.length]];
+                capeMesh.material.map = f;
+                capeMesh.material.emissiveMap = f;
+            }
             var a = capeMesh.geometry.attributes.position.array, ph = capeMesh.geometry.parameters.height;
             for (var i = 0; i < a.length; i += 3) {
                 var k = (ph / 2 - capeBase[i + 1]) / ph;

@@ -4950,7 +4950,15 @@ const SHOP_CATALOG = {
         currency: "diamonds",
         color: 0xffd700,
         description: "Cape dorée exclusive avec le logo RS."
-        }
+        },
+    {
+        id: "tinso_gold",
+        name: "TINSO GOLD",
+        price: 800,
+        currency: "diamonds",
+        color: 0xffffff,
+        description: "Cape animée : éclairs dorés qui défilent."
+    }
 ],
 
     accessories: [
@@ -5874,6 +5882,12 @@ group.position.y = 0;
         const texture = new THREE.CanvasTexture(logoCanvas);
 cloth.material.map = texture;
 cloth.material.needsUpdate = true;
+
+        if (id === "tinso_gold") {
+            cloth.material.emissive = new THREE.Color(0xffffff);
+            cloth.material.emissiveIntensity = 0.85;
+            setTinsoGoldFrame(cloth.material, 0);
+        }
     
 
         // BADGE DE LA CAPE CERTIFIÉE
@@ -5959,6 +5973,7 @@ const inner = 0.36;
             id,
             preview,
             group,
+            cloth,
             logoCanvas,
             texture,
             ring,
@@ -6058,6 +6073,13 @@ const h = rect.height * pixelRatio;
 
                 item.group.rotation.y = time * 0.7;
                 item.group.rotation.z = Math.sin(time * 1.5) * 0.04;
+
+                if (item.id === "tinso_gold") {
+                    setTinsoGoldFrame(
+                        item.cloth.material,
+                        tinsoGoldFrameAt(time)
+                    );
+                }
 
                 if (item.ring) {
                     item.ring.rotation.z = time * 1.2;
@@ -6542,6 +6564,34 @@ if (equippedSkin === "diamond") {
 // CRÉER LA CAPE NR
 // ======================================================
 
+// ======================================================
+// CAPE TINSO GOLD (ANIMÉE : 7 IMAGES QUI DÉFILENT)
+// ======================================================
+let tinsoGoldFrames = null;
+const TINSO_GOLD_ORDER = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
+
+function getTinsoGoldFrames() {
+    if (!tinsoGoldFrames) {
+        const loader = new THREE.TextureLoader();
+        tinsoGoldFrames = [0, 1, 2, 3, 4, 5, 6].map(i => loader.load("tinso-gold-0" + i + ".webp"));
+    }
+    return tinsoGoldFrames;
+}
+
+function tinsoGoldFrameAt(seconds) {
+    return TINSO_GOLD_ORDER[Math.floor(seconds * 12) % TINSO_GOLD_ORDER.length];
+}
+
+function setTinsoGoldFrame(material, index) {
+    const tex = getTinsoGoldFrames()[index];
+    if (!tex || material.userData.tinsoFrame === index) return;
+    const first = !material.map;
+    material.userData.tinsoFrame = index;
+    material.map = tex;
+    material.emissiveMap = tex;
+    if (first) material.needsUpdate = true;
+}
+
 function createCape() {
     if (!player) return;
 
@@ -6567,7 +6617,7 @@ function createCape() {
     }
 
     if (
-        !["nr", "rxn", "rxn_white", "certified", "rs_gold"].includes(equippedCape) ||
+        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold"].includes(equippedCape) ||
         !ownedCapes.includes(equippedCape)
     ) {
         return;
@@ -6633,7 +6683,7 @@ geometry.setIndex(indices);
 geometry.computeVertexNormals();
 
 const capeMaterial = new THREE.MeshStandardMaterial({
-    color: ["rxn_white", "certified", "rs_gold"].includes(equippedCape)
+    color: ["rxn_white", "certified", "rs_gold", "tinso_gold"].includes(equippedCape)
         ? 0xffffff
         : 0x030303,
     roughness: 0.85,
@@ -6646,6 +6696,12 @@ if (equippedCape === "rs_gold") {
         capeMaterial.map = texture;
         capeMaterial.needsUpdate = true;
     });
+}
+
+if (equippedCape === "tinso_gold") {
+    capeMaterial.emissive = new THREE.Color(0xffffff);
+    capeMaterial.emissiveIntensity = 0.85;
+    setTinsoGoldFrame(capeMaterial, 0);
 }
 
 const cloth = new THREE.Mesh(geometry, capeMaterial);
@@ -6766,7 +6822,7 @@ cape.userData.badgeRing = ringGroup;
     }
 
     // LOGOS DES AUTRES CAPES
-    else if (equippedCape !== "rs_gold") {
+    else if (equippedCape !== "rs_gold" && equippedCape !== "tinso_gold") {
 
         const logoCanvas = document.createElement("canvas");
         logoCanvas.width = 512;
@@ -6968,6 +7024,17 @@ function animateCape() {
 
             shopCapeObject.userData.logoTexture.needsUpdate = true;
         }
+    }
+
+    // Cape TINSO GOLD : les images défilent
+    if (
+        shopCapeObject.userData.capeId === "tinso_gold" &&
+        shopCapeObject.userData.cloth
+    ) {
+        setTinsoGoldFrame(
+            shopCapeObject.userData.cloth.material,
+            tinsoGoldFrameAt(time)
+        );
     }
 }
 // ======================================================
