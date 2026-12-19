@@ -22,14 +22,7 @@ function createFallGuysDecor(scene, opts) {
   const G = new THREE.Group();
   scene.add(G);
 
-  // ---- Ciel dégradé + brouillard pastel ----
-  const cv = document.createElement('canvas');
-  cv.width = 2; cv.height = 256;
-  const cx = cv.getContext('2d'), gr = cx.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#5cc8ff'); gr.addColorStop(.6, '#b9e8ff'); gr.addColorStop(1, '#ffd6f0');
-  cx.fillStyle = gr; cx.fillRect(0, 0, 2, 256);
-  scene.background = new THREE.CanvasTexture(cv);
-  scene.fog = new THREE.Fog(0xcdeeff, 35, o.length * .55);
+  // Le ciel et le brouillard sont gérés par game.js.
 
   // ---- Constructeurs d'objets (modifie / ajoute les tiens ici) ----
   const builders = {
