@@ -4125,7 +4125,8 @@ speedMultiplier = Math.min(
 );
 
     speed = baseSpeed * speedMultiplier;
-
+// DÉCOR FALL GUYS
+fallGuysDecor.update(animationDelta, speed * 60);
 // EFFET DE VITESSE AVEC LA CAMÉRA
 const targetFov = 65 + THREE.MathUtils.clamp(
     (speedMultiplier - 1) * 6,
