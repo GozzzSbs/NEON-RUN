@@ -58,16 +58,31 @@
         }
     }
 
-    function addCape(id, box) {
-        var w = (box.max.x - box.min.x) * 0.8, h = H * 0.55;
+    function addCape(id, box, model) {
+        // mesure le torse réel (sous la grosse tête) pour coller la cape dans le dos
+        var lo = H * 0.2, hi = H * 0.45, minZ = Infinity, minX = Infinity, maxX = -Infinity, v = new THREE.Vector3();
+        model.updateMatrixWorld(true);
+        model.traverse(function (o) {
+            if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+            var p = o.geometry.attributes.position;
+            for (var i = 0; i < p.count; i++) {
+                v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+                if (v.y > lo && v.y < hi) {
+                    if (v.z < minZ) minZ = v.z;
+                    if (v.x < minX) minX = v.x;
+                    if (v.x > maxX) maxX = v.x;
+                }
+            }
+        });
+        if (!isFinite(minZ)) { minZ = box.min.z + (box.max.z - box.min.z) * 0.3; minX = box.min.x * 0.6; maxX = box.max.x * 0.6; }
+        var w = (maxX - minX) * 0.85, h = H * 0.36;
         var geo = new THREE.PlaneGeometry(w, h, 1, 10);
         var mat = new THREE.MeshLambertMaterial({ color: id === "rs_gold" ? 0xcccccc : (CAPE_COLORS[id] !== undefined ? CAPE_COLORS[id] : 0x030303), side: THREE.DoubleSide });
         if (id === "rs_gold") {
             new THREE.TextureLoader().load("cape_rs.webp", function (t) { mat.map = t; mat.needsUpdate = true; });
         }
         capeMesh = new THREE.Mesh(geo, mat);
-        capeMesh.position.set(0, box.max.y - H * 0.27 - h / 2 + h / 2, -(box.max.z - box.min.z) * 0.5 - 0.03);
-        capeMesh.position.y = H * 0.74 - h / 2 + 0.02;
+        capeMesh.position.set((minX + maxX) / 2, H * 0.46 - h / 2, minZ - 0.025);
         capeBase = geo.attributes.position.array.slice();
         hero.add(capeMesh);
     }
@@ -110,7 +125,7 @@
                 mixer = new THREE.AnimationMixer(model);
                 mixer.clipAction(clip).play();
             }
-            if (st.cape) addCape(st.cape, box);
+            if (st.cape) addCape(st.cape, box, model);
             if (st.acc === "royal_crown") addCrown(box);
         });
     }
@@ -149,7 +164,7 @@
             var a = capeMesh.geometry.attributes.position.array, ph = capeMesh.geometry.parameters.height;
             for (var i = 0; i < a.length; i += 3) {
                 var k = (ph / 2 - capeBase[i + 1]) / ph;
-                a[i + 2] = capeBase[i + 2] - k * (0.06 + 0.05 * Math.sin(t * 2.2 + k * 5));
+                a[i + 2] = capeBase[i + 2] - k * (0.04 + 0.03 * Math.sin(t * 2.2 + k * 5));
                 a[i] = capeBase[i] + Math.sin(t * 1.6 + k * 4) * 0.03 * k;
             }
             capeMesh.geometry.attributes.position.needsUpdate = true;
