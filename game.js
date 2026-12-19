@@ -4958,6 +4958,14 @@ const SHOP_CATALOG = {
         currency: "diamonds",
         color: 0xffffff,
         description: "Cape animée : éclairs dorés qui défilent."
+    },
+    {
+        id: "krp",
+        name: "KRP",
+        price: 700,
+        currency: "diamonds",
+        color: 0xffffff,
+        description: "Cape animée : le logo KRP se désintègre et se reforme."
     }
 ],
 
@@ -5888,6 +5896,12 @@ cloth.material.needsUpdate = true;
             cloth.material.emissiveIntensity = 0.85;
             setTinsoGoldFrame(cloth.material, 0);
         }
+
+        if (id === "krp") {
+            cloth.material.emissive = new THREE.Color(0xffffff);
+            cloth.material.emissiveIntensity = 0.9;
+            setKrpFrame(cloth.material, 0);
+        }
     
 
         // BADGE DE LA CAPE CERTIFIÉE
@@ -6078,6 +6092,13 @@ const h = rect.height * pixelRatio;
                     setTinsoGoldFrame(
                         item.cloth.material,
                         tinsoGoldFrameAt(time)
+                    );
+                }
+
+                if (item.id === "krp") {
+                    setKrpFrame(
+                        item.cloth.material,
+                        krpFrameAt(time)
                     );
                 }
 
@@ -6592,6 +6613,40 @@ function setTinsoGoldFrame(material, index) {
     if (first) material.needsUpdate = true;
 }
 
+// ======================================================
+// CAPE KRP (ANIMÉE : 8 IMAGES, TEXTE QUI SE DÉSINTÈGRE ET SE REFORME)
+// ======================================================
+let krpFrames = null;
+const KRP_DURATIONS = [0.15, 0.12, 0.12, 0.12, 0.12, 0.12, 0.7, 0.7];
+
+function getKrpFrames() {
+    if (!krpFrames) {
+        const loader = new THREE.TextureLoader();
+        krpFrames = [0, 1, 2, 3, 4, 5, 6, 7].map(i => loader.load("krp-0" + i + ".webp"));
+    }
+    return krpFrames;
+}
+
+function krpFrameAt(seconds) {
+    const total = KRP_DURATIONS.reduce((a, b) => a + b, 0);
+    let t = seconds % total;
+    for (let i = 0; i < KRP_DURATIONS.length; i++) {
+        if (t < KRP_DURATIONS[i]) return i;
+        t -= KRP_DURATIONS[i];
+    }
+    return 0;
+}
+
+function setKrpFrame(material, index) {
+    const tex = getKrpFrames()[index];
+    if (!tex || material.userData.krpFrame === index) return;
+    const first = !material.map;
+    material.userData.krpFrame = index;
+    material.map = tex;
+    material.emissiveMap = tex;
+    if (first) material.needsUpdate = true;
+}
+
 function createCape() {
     if (!player) return;
 
@@ -6617,7 +6672,7 @@ function createCape() {
     }
 
     if (
-        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold"].includes(equippedCape) ||
+        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp"].includes(equippedCape) ||
         !ownedCapes.includes(equippedCape)
     ) {
         return;
@@ -6683,7 +6738,7 @@ geometry.setIndex(indices);
 geometry.computeVertexNormals();
 
 const capeMaterial = new THREE.MeshStandardMaterial({
-    color: ["rxn_white", "certified", "rs_gold", "tinso_gold"].includes(equippedCape)
+    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp"].includes(equippedCape)
         ? 0xffffff
         : 0x030303,
     roughness: 0.85,
@@ -6702,6 +6757,12 @@ if (equippedCape === "tinso_gold") {
     capeMaterial.emissive = new THREE.Color(0xffffff);
     capeMaterial.emissiveIntensity = 0.85;
     setTinsoGoldFrame(capeMaterial, 0);
+}
+
+if (equippedCape === "krp") {
+    capeMaterial.emissive = new THREE.Color(0xffffff);
+    capeMaterial.emissiveIntensity = 0.9;
+    setKrpFrame(capeMaterial, 0);
 }
 
 const cloth = new THREE.Mesh(geometry, capeMaterial);
@@ -6822,7 +6883,7 @@ cape.userData.badgeRing = ringGroup;
     }
 
     // LOGOS DES AUTRES CAPES
-    else if (equippedCape !== "rs_gold" && equippedCape !== "tinso_gold") {
+    else if (equippedCape !== "rs_gold" && equippedCape !== "tinso_gold" && equippedCape !== "krp") {
 
         const logoCanvas = document.createElement("canvas");
         logoCanvas.width = 512;
@@ -7034,6 +7095,17 @@ function animateCape() {
         setTinsoGoldFrame(
             shopCapeObject.userData.cloth.material,
             tinsoGoldFrameAt(time)
+        );
+    }
+
+    // Cape KRP : les images défilent
+    if (
+        shopCapeObject.userData.capeId === "krp" &&
+        shopCapeObject.userData.cloth
+    ) {
+        setKrpFrame(
+            shopCapeObject.userData.cloth.material,
+            krpFrameAt(time)
         );
     }
 }

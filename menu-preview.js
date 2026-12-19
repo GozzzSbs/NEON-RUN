@@ -13,7 +13,9 @@
         cooker: "grab3d-cozy-character (6).glb",
         shella: "grab3d-cozy-character (7).glb"
     };
-    var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff, tinso_gold: 0xffffff };
+    var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff, tinso_gold: 0xffffff, krp: 0xffffff };
+    var KRP_DUR = [0.15, 0.12, 0.12, 0.12, 0.12, 0.12, 0.7, 0.7];
+    var krpFrames = null;
     var TINSO_ORDER = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
     var tinsoFrames = null;
     var H = 2; // hauteur du personnage dans l'aperçu
@@ -78,11 +80,28 @@
         });
         if (!isFinite(minZ)) { minZ = box.min.z + (box.max.z - box.min.z) * 0.3; minX = box.min.x * 0.6; maxX = box.max.x * 0.6; }
         var w = (maxX - minX) * 0.85, h = H * 0.36;
-        if (id === "tinso_gold") w = Math.min(w, h * 0.62); // garde les proportions de l'image
+        if (id === "tinso_gold" || id === "krp") w = Math.min(w, h * 0.62); // garde les proportions de l'image
         var geo = new THREE.PlaneGeometry(w, h, 1, 10);
+        if (id === "rs_gold" || id === "tinso_gold" || id === "krp") {
+            // la cape est vue de dos : on inverse l'image pour que le texte se lise bien
+            var uv = geo.attributes.uv;
+            for (var u = 0; u < uv.count; u++) uv.setX(u, 1 - uv.getX(u));
+        }
         var mat = new THREE.MeshLambertMaterial({ color: id === "rs_gold" ? 0xcccccc : (CAPE_COLORS[id] !== undefined ? CAPE_COLORS[id] : 0x030303), side: THREE.DoubleSide });
         if (id === "rs_gold") {
             new THREE.TextureLoader().load("cape_rs.webp", function (t) { mat.map = t; mat.needsUpdate = true; });
+        }
+        if (id === "krp") {
+            if (!krpFrames) {
+                var kl = new THREE.TextureLoader();
+                krpFrames = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return kl.load("krp-0" + i + ".webp"); });
+            }
+            mat.color.setHex(0xffffff);
+            mat.emissive = new THREE.Color(0xffffff);
+            mat.emissiveMap = krpFrames[0];
+            mat.emissiveIntensity = 0.9;
+            mat.map = krpFrames[0];
+            mat.needsUpdate = true;
         }
         if (id === "tinso_gold") {
             if (!tinsoFrames) {
@@ -176,7 +195,12 @@
         hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
         ring.rotation.z = t * 0.5;
         if (capeMesh) {
-            if (tinsoFrames && capeMesh.material.emissiveMap) {
+            if (krpFrames && krpFrames.indexOf(capeMesh.material.emissiveMap) >= 0) {
+                var kt = t % KRP_DUR.reduce(function (a, b) { return a + b; }, 0), ki = 0;
+                for (; ki < KRP_DUR.length - 1 && kt >= KRP_DUR[ki]; ki++) kt -= KRP_DUR[ki];
+                capeMesh.material.map = krpFrames[ki];
+                capeMesh.material.emissiveMap = krpFrames[ki];
+            } else if (tinsoFrames && capeMesh.material.emissiveMap) {
                 var f = tinsoFrames[TINSO_ORDER[Math.floor(t * 12) % TINSO_ORDER.length]];
                 capeMesh.material.map = f;
                 capeMesh.material.emissiveMap = f;
