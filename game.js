@@ -2996,7 +2996,13 @@ const difficultyLevel = Math.min(1, Math.max(0, (score - 5000) / 45000));
 
 const patterns = [
     "single", "single", "single",
-    "single", "single", "single",
+
+    // enchaînements style "runner"
+    "wallGap", "wallGap",
+    "stairBarriers",
+    "jumpWall",
+    "trainRun", "trainRun",
+    "zigzagTrains",
 
     "double",
     "slalom",
@@ -3015,7 +3021,7 @@ const pattern = patterns[Math.floor(Math.random() * patterns.length)];
 if (
     selectedMode !== "nocoin" &&
     selectedMode !== "lava" &&
-    !["single", "double", "jumps", "arc", "coinZigzag"].includes(pattern) &&
+    !["single", "double", "jumps", "arc", "coinZigzag", "wallGap", "stairBarriers", "jumpWall", "trainRun", "zigzagTrains"].includes(pattern) &&
     Math.random() < 0.75
 ) {
     const coinLane = Math.floor(Math.random() * 3);
@@ -3032,6 +3038,89 @@ function createRandomObstacle(lane, z) {
         createBarrier(lane, z);
         return null;
     }
+}
+
+// =====================================
+// ENCHAÎNEMENTS STYLE "RUNNER" (même obstacles, nouvelles dispositions)
+// =====================================
+const sbCoinsOn = selectedMode !== "nocoin" && selectedMode !== "lava";
+const sbCoin = (l, z, h) => { if (sbCoinsOn) createCoin(l, z, h); };
+const sbLine = (l, z0, n, step = 3, h) => {
+    for (let i = 0; i < n; i++) sbCoin(l, z0 - i * step, h);
+};
+const sbArc = [1.6, 2.4, 2.4, 1.6]; // pièces en arc au-dessus d'une barrière
+const sbLanes = [0, 1, 2].sort(() => Math.random() - 0.5);
+
+// MUR DE TRAINS : 2 voies bloquées, 1 libre ; la voie libre change à chaque rangée
+if (pattern === "wallGap") {
+    const free1 = sbLanes[0];
+    const free2 = sbLanes[1];
+
+    [0, 1, 2].filter(l => l !== free1).forEach(l => createTrain(l, -140));
+    sbLine(free1, -65, 5);
+
+    [0, 1, 2].filter(l => l !== free2).forEach((l, i) => {
+        if (i === 0) createTrain(l, -250);
+        else createBarrier(l, -240);
+    });
+    sbLine(free2, -175, 5);
+
+    return;
+}
+
+// ESCALIER DE BARRIÈRES : une barrière par voie, en diagonale, pièces en arc
+if (pattern === "stairBarriers") {
+    const order = Math.random() < 0.5 ? [0, 1, 2] : [2, 1, 0];
+
+    order.forEach((l, i) => {
+        createBarrier(l, -105 - i * 60);
+        for (let k = 0; k < 4; k++) {
+            sbCoin(l, -90 - i * 60 - k * 5, sbArc[k]);
+        }
+    });
+
+    return;
+}
+
+// MUR DE SAUT : barrières sur les 3 voies, puis mur de trains avec une voie libre
+if (pattern === "jumpWall") {
+    [0, 1, 2].forEach(l => createBarrier(l, -110));
+
+    for (let k = 0; k < 4; k++) {
+        sbCoin(1, -95 - k * 5, sbArc[k]);
+    }
+
+    const free = sbLanes[0];
+    [0, 1, 2].filter(l => l !== free).forEach(l => createTrain(l, -240));
+    sbLine(free, -175, 5);
+
+    return;
+}
+
+// COURSE SUR LE TRAIN : pièces sur le toit, puis barrière dans une autre voie
+if (pattern === "trainRun") {
+    const lane = sbLanes[0];
+    const train = createTrain(lane, -155);
+
+    if (sbCoinsOn && train) {
+        for (let i = 0; i < 6; i++) {
+            createCoin(lane, train.position.z + 5 - i * 2, 5.08, true, train);
+        }
+    }
+
+    createBarrier(sbLanes[1], -260);
+    sbLine(sbLanes[2], -200, 5);
+
+    return;
+}
+
+// TRAINS EN ZIGZAG : un train par voie, on slalome de l'une à l'autre
+if (pattern === "zigzagTrains") {
+    const seq = [sbLanes[0], sbLanes[1], sbLanes[2], sbLanes[1]];
+
+    seq.forEach((l, i) => createTrain(l, -150 - i * 80));
+
+    return;
 }
 
 // =====================================
