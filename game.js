@@ -61,6 +61,15 @@ const skyDome = new THREE.Mesh(skyGeometry, skyMaterial);
 skyDome.renderOrder = -1;
 scene.add(skyDome);
 scene.fog = new THREE.Fog(0x55baff, 250, 500);
+// ======================================================
+// DÉCOR FALL GUYS
+// ======================================================
+
+const fallGuysDecor = createFallGuysDecor(scene, {
+    trackHalfWidth: 4.8,
+    length: 180,
+    density: 0.7
+});
 const camera = new THREE.PerspectiveCamera(
     65,
     (canvas.clientWidth / canvas.clientHeight) || 1,
