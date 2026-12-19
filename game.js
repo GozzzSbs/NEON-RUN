@@ -2443,6 +2443,7 @@ player.position.y < 3.5 &&
             }
 
             coins++;
+            neonSfx("coin");
             updateDailyChallengeProgress("coins", 1);
             shopWallet++;
             localStorage.setItem("neonWallet", shopWallet);
@@ -3502,18 +3503,28 @@ console.log("SETDIFFICULTY DISPONIBLE :", typeof window.setDifficulty);
 // COMMANDES
 // ======================================================
 
+function neonSfx(name, pan) {
+    if (window.NeonAudio) window.NeonAudio.sfx(name, pan);
+}
+
 function moveLeft() {
     if (!running || paused) return;
 
+    const before = lane;
     lane = Math.max(0, lane - 1);
     targetX = lanePositions[lane];
+
+    if (lane !== before) neonSfx("swish", -0.7);
 }
 
 function moveRight() {
     if (!running || paused) return;
 
+    const before = lane;
     lane = Math.min(2, lane + 1);
     targetX = lanePositions[lane];
+
+    if (lane !== before) neonSfx("swish", 0.7);
 }
 
 function jump() {
@@ -3530,6 +3541,7 @@ function jump() {
 
     jumping = true;
     jumpVelocity = selectedMode === "lava" ? 0.48 : 0.32;
+    neonSfx("jump");
 }
 
 function slide() {
@@ -3539,12 +3551,14 @@ function slide() {
         jumpVelocity = -0.38;
         sliding = true;
         slideTimer = 50;
+        neonSfx("slide");
         return;
     }
 
     if (!sliding) {
         sliding = true;
         slideTimer = 50;
+        neonSfx("slide");
     }
 }
 
@@ -3692,6 +3706,7 @@ function checkCollisions() {
             }
 
             coins++;
+            neonSfx("coin");
             updateDailyChallengeProgress("coins", 1);
             shopWallet++;
             localStorage.setItem("neonWallet", shopWallet);
@@ -4104,6 +4119,8 @@ function endGame(reason) {
     if (gameEnded) return;
 
    gameEnded = true;
+neonSfx("crash");
+if (window.NeonAudio) window.NeonAudio.setMode("menu");
 running = false;
 paused = false;
 
@@ -4611,6 +4628,7 @@ function stopNoCoinTimer() {
     }
 }
 function startGame() {
+    if (window.NeonAudio) { window.NeonAudio.init(); window.NeonAudio.setMode("game"); window.NeonAudio.duck(false); }
 
     
 // =====================================
@@ -4781,10 +4799,12 @@ function pauseGame() {
     if (pauseMenu) {
         pauseMenu.classList.remove("hidden");
     }
+    if (window.NeonAudio) window.NeonAudio.duck(true);
 }
 
 function resumeGame() {
     paused = false;
+    if (window.NeonAudio) window.NeonAudio.duck(false);
 
     const pauseMenu = document.getElementById("pauseMenu");
     if (pauseMenu) {
@@ -4799,6 +4819,7 @@ window.resumeGame = resumeGame;
 // RETOUR MENU
 // ======================================================
 function backToMenu() {
+    if (window.NeonAudio) { window.NeonAudio.setMode("menu"); window.NeonAudio.duck(false); }
     running = false;
     paused = false;
     gameEnded = false;
