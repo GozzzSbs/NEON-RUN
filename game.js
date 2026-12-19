@@ -61,15 +61,6 @@ const skyDome = new THREE.Mesh(skyGeometry, skyMaterial);
 skyDome.renderOrder = -1;
 scene.add(skyDome);
 scene.fog = new THREE.Fog(0x55baff, 250, 500);
-// ======================================================
-// DÉCOR FALL GUYS
-// ======================================================
-
-const fallGuysDecor = createFallGuysDecor(scene, {
-    trackHalfWidth: 4.8,
-    length: 180,
-    density: 0.7
-});
 const camera = new THREE.PerspectiveCamera(
     65,
     (canvas.clientWidth / canvas.clientHeight) || 1,
@@ -4125,8 +4116,7 @@ speedMultiplier = Math.min(
 );
 
     speed = baseSpeed * speedMultiplier;
-// DÉCOR FALL GUYS
-fallGuysDecor.update(animationDelta, speed * 60);
+
 // EFFET DE VITESSE AVEC LA CAMÉRA
 const targetFov = 65 + THREE.MathUtils.clamp(
     (speedMultiplier - 1) * 6,
