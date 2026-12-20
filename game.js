@@ -5168,6 +5168,73 @@ window.updateShopWallet = updateShopWallet;
 // 👑 ESPACE DÉVELOPPEUR
 // ======================================================
 
+// ======================================================
+// OBJETS QUE LE DÉVELOPPEUR PEUT OFFRIR
+// Pour ajouter une traînée, une aura ou un badge : ajoute une ligne dans la liste du bon type.
+// ======================================================
+const GIFT_TYPES = [
+    { id: "cape",  label: "🧣 Cape" },
+    { id: "trail", label: "✨ Traînée" },
+    { id: "aura",  label: "🌟 Aura" },
+    { id: "badge", label: "🏅 Badge" }
+];
+
+const GIFT_EXTRA_ITEMS = {
+    trail: [],   // ex : { id: "flame", name: "Traînée de feu" }
+    aura: [],    // ex : { id: "gold", name: "Aura dorée" }
+    badge: [
+        { id: "certified", name: "Certifié ✔", icon: "✔", color: "#1da1f2" }
+    ]
+};
+
+function getGiftItems(type) {
+    if (type === "cape") return SHOP_CATALOG.capes.map(c => ({ id: c.id, name: c.name }));
+    return GIFT_EXTRA_ITEMS[type] || [];
+}
+
+// ======================================================
+// RÉCEPTION DES OBJETS OFFERTS (à la connexion du joueur)
+// ======================================================
+async function syncGrantedItems(playerId) {
+    const granted = { cape: [], trail: [], aura: [], badge: [] };
+    const missing = e => e && (e.code === "42P01" || e.code === "PGRST205");
+
+    const { data: items, error: itemsError } = await supabaseClient
+        .from("neon_player_items")
+        .select("item_type, item_id")
+        .eq("player_id", playerId);
+
+    if (itemsError && !missing(itemsError)) console.error("Erreur de chargement des objets :", itemsError);
+    (items || []).forEach(r => { if (granted[r.item_type] && !granted[r.item_type].includes(r.item_id)) granted[r.item_type].push(r.item_id); });
+
+    // ancien système : cape certifiée offerte dans neon_player_capes
+    const { data: legacy, error: legacyError } = await supabaseClient
+        .from("neon_player_capes")
+        .select("cape_id")
+        .eq("player_id", playerId);
+
+    if (legacyError && !missing(legacyError)) console.error("Erreur de chargement des capes :", legacyError);
+    (legacy || []).forEach(r => { if (!granted.cape.includes(r.cape_id)) granted.cape.push(r.cape_id); });
+
+    // si le chargement a échoué (réseau, etc.), on ne retire rien
+    if ((itemsError && !missing(itemsError)) || (legacyError && !missing(legacyError))) return;
+
+    let previous = [];
+    try { previous = JSON.parse(localStorage.getItem("neonServerCapes") || "[]"); } catch (e) {}
+
+    // les capes offertes qui ont été retirées disparaissent (la certifiée ne dépend jamais du localStorage)
+    ownedCapes = ownedCapes.filter(id => !(previous.includes(id) || id === "certified") || granted.cape.includes(id));
+    granted.cape.forEach(id => {
+        if (SHOP_CATALOG.capes.some(c => c.id === id) && !ownedCapes.includes(id)) ownedCapes.push(id);
+    });
+    if (equippedCape && !ownedCapes.includes(equippedCape)) equippedCape = "";
+
+    localStorage.setItem("neonServerCapes", JSON.stringify(granted.cape));
+    localStorage.setItem("neonBadges", JSON.stringify(granted.badge));
+    localStorage.setItem("neonTrails", JSON.stringify(granted.trail));
+    localStorage.setItem("neonAuras", JSON.stringify(granted.aura));
+}
+
 function createDeveloperTools() {
     if (!isDeveloper) return;
 
@@ -5210,7 +5277,9 @@ function createDeveloperTools() {
         }
 
         .neon-dev-panel {
-            width: min(420px, 90%);
+            width: min(540px, 92%);
+            max-height: 92vh;
+            overflow-y: auto;
             padding: 25px;
             text-align: center;
             border: 2px solid #ffd700;
@@ -5241,6 +5310,45 @@ function createDeveloperTools() {
         .neon-dev-close {
             background: #393342;
         }
+
+        .neon-dev-section {
+            margin-top: 22px;
+            padding: 16px;
+            border: 1px solid #3498ff;
+            border-radius: 12px;
+            text-align: left;
+        }
+        .neon-dev-section h3 { margin: 0 0 12px; color: #3498ff; text-align: center; }
+        .neon-dev-section label { display: block; margin: 10px 0 4px; font-size: 12px; font-weight: bold; color: #9fc8ff; }
+        .neon-dev-section input,
+        .neon-dev-section select {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #3498ff;
+            border-radius: 8px;
+            background: #fff;
+            color: #111;
+            font-size: 14px;
+        }
+        .neon-dev-section select:disabled { background: #cfd4dc; color: #555; }
+        .neon-dev-row { display: flex; gap: 10px; }
+        .neon-dev-row > * { flex: 1; }
+        .neon-dev-danger { background: linear-gradient(90deg, #8a1c2b, #d6314a); }
+        .neon-dev-secondary { background: #2a3a5c; }
+        .neon-dev-button:disabled { opacity: .45; cursor: not-allowed; }
+        .neon-dev-msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.4; }
+        .neon-dev-msg:empty { display: none; }
+        .neon-dev-msg.ok { background: #0d3a1f; color: #8dffb4; }
+        .neon-dev-msg.err { background: #4a1119; color: #ffb3bd; }
+        .neon-dev-listtitle { margin: 14px 0 6px; font-size: 12px; font-weight: bold; color: #9fc8ff; }
+        .neon-dev-listrow {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            margin-bottom: 6px; padding: 8px 10px; border-radius: 8px; background: #14203a; font-size: 13px;
+        }
+        .neon-dev-listrow button {
+            border: 0; border-radius: 6px; padding: 6px 10px; background: #8a1c2b; color: #fff; font-weight: bold; cursor: pointer;
+        }
     `;
 
     document.head.appendChild(style);
@@ -5266,20 +5374,33 @@ function createDeveloperTools() {
             <button class="neon-dev-button" id="devUnlockAll">
                 🔓 DÉBLOQUER TOUS LES SKINS ET CAPES
             </button>
-            <div style="margin-top:22px;padding:15px;border:1px solid #3498ff;border-radius:12px;">
-    <h3 style="color:#3498ff;">🎁 CAPE CERTIFIÉE</h3>
+            <div class="neon-dev-section">
+                <h3>🎁 OFFRIR UN OBJET À UN JOUEUR</h3>
 
-    <input
-        id="certifiedCapePseudo"
-        type="text"
-        placeholder="Pseudo du joueur"
-        style="width:90%;padding:12px;border-radius:8px;border:1px solid #3498ff;"
-    >
+                <label for="devGiftPseudo">Pseudo du joueur</label>
+                <input id="devGiftPseudo" type="text" list="devPseudoList" placeholder="Pseudo du joueur" autocomplete="off">
+                <datalist id="devPseudoList"></datalist>
 
-    <button class="neon-dev-button" id="devGiveCertifiedCape">
-        🎁 OFFRIR LA CAPE
-    </button>
-</div>
+                <div class="neon-dev-row">
+                    <div>
+                        <label for="devGiftType">Type</label>
+                        <select id="devGiftType"></select>
+                    </div>
+                    <div>
+                        <label for="devGiftItem">Objet</label>
+                        <select id="devGiftItem"></select>
+                    </div>
+                </div>
+
+                <div class="neon-dev-row">
+                    <button class="neon-dev-button" id="devGiftGive" type="button">🎁 OFFRIR</button>
+                    <button class="neon-dev-button neon-dev-danger" id="devGiftRemove" type="button">🗑️ RETIRER</button>
+                </div>
+                <button class="neon-dev-button neon-dev-secondary" id="devGiftShow" type="button">👁️ VOIR LES OBJETS DU JOUEUR</button>
+
+                <div id="devGiftResult" class="neon-dev-msg" aria-live="polite"></div>
+                <div id="devGiftListBox"></div>
+            </div>
 
             <button class="neon-dev-button neon-dev-close" id="devClose">
                 ✕ FERMER
@@ -5322,56 +5443,177 @@ function createDeveloperTools() {
 
         alert("👑 Tous les skins et toutes les capes sont débloqués !");
     };
-document.getElementById("devGiveCertifiedCape").onclick = async () => {
+// ---------- OFFRIR / RETIRER UN OBJET ----------
+    const giftPseudo = document.getElementById("devGiftPseudo");
+    const giftType = document.getElementById("devGiftType");
+    const giftItem = document.getElementById("devGiftItem");
+    const giftResult = document.getElementById("devGiftResult");
+    const giftListBox = document.getElementById("devGiftListBox");
+    const giftGive = document.getElementById("devGiftGive");
+    const giftRemove = document.getElementById("devGiftRemove");
 
-    if (!isDeveloper) return;
+    GIFT_TYPES.forEach(t => {
+        const o = document.createElement("option");
+        o.value = t.id; o.textContent = t.label;
+        giftType.appendChild(o);
+    });
 
-    const pseudo = document.getElementById("certifiedCapePseudo").value.trim();
-
-    if (!pseudo) {
-        alert("Entre le pseudo du joueur !");
-        return;
+    function giftMessage(text, ok) {
+        giftResult.textContent = text;
+        giftResult.className = "neon-dev-msg " + (ok ? "ok" : "err");
     }
 
-    const { data: player, error: playerError } = await supabaseClient
-        .from("neon_players")
-        .select("id, pseudo")
-        .eq("pseudo", pseudo)
-        .maybeSingle();
-
-    if (playerError || !player) {
-        alert("❌ Joueur introuvable !");
-        return;
+    function giftError(error) {
+        if (error.code === "23505") return "Ce joueur possède déjà cet objet.";
+        if (error.code === "42P01" || error.code === "PGRST205") return "❌ Table manquante : exécute supabase-items.sql dans Supabase (SQL Editor).";
+        if (error.code === "42501") return "❌ Permission refusée par Supabase : vérifie les règles de supabase-items.sql.";
+        return "❌ " + (error.message || "Erreur inconnue");
     }
 
-    const { data: authData } = await supabaseClient.auth.getUser();
-
-    if (!authData.user) {
-        alert("❌ Session développeur introuvable !");
-        return;
+    function giftName(type, id) {
+        const found = getGiftItems(type).find(i => i.id === id);
+        return found ? found.name : id;
     }
 
-    const { error } = await supabaseClient
-        .from("neon_player_capes")
-        .insert({
-            player_id: player.id,
-            cape_id: "certified",
-            granted_by: authData.user.id
+    function fillGiftItems() {
+        const items = getGiftItems(giftType.value);
+        giftItem.innerHTML = "";
+        items.forEach(it => {
+            const o = document.createElement("option");
+            o.value = it.id; o.textContent = it.name;
+            giftItem.appendChild(o);
+        });
+        if (!items.length) {
+            const o = document.createElement("option");
+            o.textContent = "Aucun objet de ce type pour l'instant";
+            giftItem.appendChild(o);
+        }
+        giftItem.disabled = giftGive.disabled = giftRemove.disabled = !items.length;
+    }
+    giftType.onchange = fillGiftItems;
+    fillGiftItems();
+
+    // suggestions de pseudos
+    let suggestTimer = null;
+    giftPseudo.addEventListener("input", () => {
+        clearTimeout(suggestTimer);
+        const q = giftPseudo.value.trim().replace(/[%_]/g, "");
+        if (q.length < 2) return;
+        suggestTimer = setTimeout(async () => {
+            const { data } = await supabaseClient.from("neon_players").select("pseudo").ilike("pseudo", q + "%").limit(8);
+            const dl = document.getElementById("devPseudoList");
+            dl.innerHTML = "";
+            (data || []).forEach(p => {
+                const o = document.createElement("option");
+                o.value = p.pseudo;
+                dl.appendChild(o);
+            });
+        }, 250);
+    });
+
+    async function findGiftPlayer() {
+        const pseudo = giftPseudo.value.trim();
+        if (!pseudo) { giftMessage("Entre le pseudo du joueur.", false); return null; }
+        const { data: p, error } = await supabaseClient
+            .from("neon_players").select("id, pseudo").eq("pseudo", pseudo).maybeSingle();
+        if (error || !p) { giftMessage("❌ Joueur introuvable : " + pseudo, false); return null; }
+        return p;
+    }
+
+    async function removeGift(player, type, id) {
+        const { data, error } = await supabaseClient
+            .from("neon_player_items").delete()
+            .eq("player_id", player.id).eq("item_type", type).eq("item_id", id).select();
+        if (error) { giftMessage(giftError(error), false); return false; }
+        let removed = (data || []).length;
+        if (type === "cape") { // ancien système (cape certifiée)
+            const legacy = await supabaseClient
+                .from("neon_player_capes").delete()
+                .eq("player_id", player.id).eq("cape_id", id).select();
+            removed += ((legacy && legacy.data) || []).length;
+        }
+        if (!removed) { giftMessage("Ce joueur ne possède pas cet objet (ou Supabase refuse la suppression).", false); return false; }
+        return true;
+    }
+
+    async function refreshGiftList(player) {
+        giftListBox.innerHTML = "";
+        const rows = [];
+        const a = await supabaseClient.from("neon_player_items").select("item_type, item_id").eq("player_id", player.id);
+        ((a && a.data) || []).forEach(r => rows.push({ type: r.item_type, id: r.item_id }));
+        const b = await supabaseClient.from("neon_player_capes").select("cape_id").eq("player_id", player.id);
+        ((b && b.data) || []).forEach(r => {
+            if (!rows.some(x => x.type === "cape" && x.id === r.cape_id)) rows.push({ type: "cape", id: r.cape_id });
         });
 
-    if (error) {
-        if (error.code === "23505") {
-            alert("Ce joueur possède déjà la cape certifiée !");
-        } else {
-            console.error(error);
-            alert("❌ Impossible d'offrir la cape.");
+        const title = document.createElement("div");
+        title.className = "neon-dev-listtitle";
+        title.textContent = "Objets offerts à " + player.pseudo + " (" + rows.length + ")";
+        giftListBox.appendChild(title);
+
+        if (!rows.length) {
+            const empty = document.createElement("div");
+            empty.className = "neon-dev-listrow";
+            empty.textContent = "Aucun objet offert pour l'instant.";
+            giftListBox.appendChild(empty);
+            return;
         }
-        return;
+
+        rows.forEach(r => {
+            const row = document.createElement("div");
+            row.className = "neon-dev-listrow";
+            const label = document.createElement("span");
+            const t = GIFT_TYPES.find(x => x.id === r.type);
+            label.textContent = (t ? t.label : r.type) + " — " + giftName(r.type, r.id);
+            const del = document.createElement("button");
+            del.type = "button";
+            del.textContent = "✕ Retirer";
+            del.setAttribute("aria-label", "Retirer " + giftName(r.type, r.id));
+            del.onclick = async () => {
+                if (await removeGift(player, r.type, r.id)) {
+                    giftMessage("🗑️ " + giftName(r.type, r.id) + " retiré à " + player.pseudo + ". Il le perdra à sa prochaine connexion.", true);
+                    refreshGiftList(player);
+                }
+            };
+            row.appendChild(label);
+            row.appendChild(del);
+            giftListBox.appendChild(row);
+        });
     }
 
-    alert("👑 Cape certifiée offerte à " + player.pseudo + " !");
-    document.getElementById("certifiedCapePseudo").value = "";
-};
+    giftGive.onclick = async () => {
+        if (!isDeveloper) return;
+        const player = await findGiftPlayer();
+        if (!player) return;
+        const { data: authData } = await supabaseClient.auth.getUser();
+        if (!authData || !authData.user) { giftMessage("❌ Session développeur introuvable !", false); return; }
+        const { error } = await supabaseClient.from("neon_player_items").insert({
+            player_id: player.id,
+            item_type: giftType.value,
+            item_id: giftItem.value,
+            granted_by: authData.user.id
+        });
+        if (error) { giftMessage(giftError(error), false); return; }
+        giftMessage("🎁 " + giftName(giftType.value, giftItem.value) + " offert à " + player.pseudo + " ! Il le recevra à sa prochaine connexion.", true);
+        refreshGiftList(player);
+    };
+
+    giftRemove.onclick = async () => {
+        if (!isDeveloper) return;
+        const player = await findGiftPlayer();
+        if (!player) return;
+        if (await removeGift(player, giftType.value, giftItem.value)) {
+            giftMessage("🗑️ " + giftName(giftType.value, giftItem.value) + " retiré à " + player.pseudo + ". Il le perdra à sa prochaine connexion.", true);
+            refreshGiftList(player);
+        }
+    };
+
+    document.getElementById("devGiftShow").onclick = async () => {
+        if (!isDeveloper) return;
+        const player = await findGiftPlayer();
+        if (player) { giftResult.textContent = ""; giftResult.className = "neon-dev-msg"; refreshGiftList(player); }
+    };
+
     // RACCOURCI SECRET : CTRL + MAJ + D
     window.addEventListener("keydown", event => {
         if (
@@ -8030,25 +8272,8 @@ async function loginPlayer() {
             error.textContent = "Profil joueur introuvable.";
             return;
         }
-// CHARGER LES CAPES OFFERTES DEPUIS SUPABASE
-const { data: grantedCapes, error: capesError } = await supabaseClient
-    .from("neon_player_capes")
-    .select("cape_id")
-    .eq("player_id", player.id);
-
-// La cape certifiée ne doit pas dépendre du localStorage.
-ownedCapes = ownedCapes.filter(id => id !== "certified");
-
-if (capesError) {
-    console.error("Erreur de chargement des capes :", capesError);
-} else if ((grantedCapes || []).some(cape => cape.cape_id === "certified")) {
-    ownedCapes.push("certified");
-}
-
-// Si le joueur ne possède pas la cape, on la déséquipe.
-if (!ownedCapes.includes("certified") && equippedCape === "certified") {
-    equippedCape = "";
-}
+// CHARGER LES OBJETS OFFERTS DEPUIS SUPABASE (capes, badges, traînées, auras)
+await syncGrantedItems(player.id);
 
 saveShop();
         localStorage.setItem("neonPlayerPseudo", player.pseudo);
@@ -8064,6 +8289,7 @@ saveShop();
     }
 }
 async function logoutPlayer() {
+    ["neonBadges", "neonTrails", "neonAuras"].forEach(k => localStorage.removeItem(k));
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {

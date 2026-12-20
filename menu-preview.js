@@ -179,10 +179,30 @@
         return !menu.classList.contains("hidden") && menu.style.display !== "none";
     }
 
+    var lastLabel = "";
     function updateLabels() {
         var p = localStorage.getItem("neonPlayerPseudo") || localStorage.getItem("neonPseudo") || localStorage.getItem("playerPseudo") || "";
         var n = document.getElementById("nr2Pseudo"), a = document.getElementById("nr2Avatar");
-        if (p && n) { n.textContent = p; if (a) a.textContent = p.charAt(0).toUpperCase(); }
+        if (!p || !n) return;
+        var badges = [];
+        try { badges = JSON.parse(localStorage.getItem("neonBadges") || "[]"); } catch (e) {}
+        var key = p + "|" + badges.join(",");
+        if (key === lastLabel) return;
+        lastLabel = key;
+        n.textContent = p;
+        if (a) a.textContent = p.charAt(0).toUpperCase();
+        // badges offerts par le développeur (ex : certifié ✔)
+        var defs = typeof GIFT_EXTRA_ITEMS !== "undefined" ? GIFT_EXTRA_ITEMS.badge : [];
+        badges.forEach(function (id) {
+            var d = defs.filter(function (x) { return x.id === id; })[0];
+            if (!d) return;
+            var s = document.createElement("span");
+            s.className = "nr2-badge";
+            s.textContent = d.icon || "★";
+            s.style.background = d.color || "#8a5cff";
+            s.title = d.name;
+            n.appendChild(s);
+        });
     }
 
     function animate() {

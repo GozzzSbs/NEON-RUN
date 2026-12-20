@@ -75,3 +75,6 @@
 /* bouton son */
 #menu.nr2 .nr-sound-btn{justify-content:center;min-width:44px;padding:0;font-size:18px}
 .nr-sound-game{background:#1b2335;border:1px solid #46f3e5;color:#fff;border-radius:8px;padding:4px 12px;cursor:pointer;font-size:16px}
+
+/* badges à côté du pseudo */
+#menu.nr2 .nr2-badge{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:6px;border-radius:50%;font-size:11px;font-weight:900;color:#fff;vertical-align:middle}
