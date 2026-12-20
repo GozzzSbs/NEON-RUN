@@ -76,3 +76,6 @@ begin
 exception when undefined_table then
   null;
 end $$;
+
+-- 5) Dit à Supabase de recharger ses tables (sinon l'API ne voit pas la nouvelle table tout de suite)
+notify pgrst, 'reload schema';

@@ -5524,8 +5524,9 @@ function createDeveloperTools() {
         const { data, error } = await supabaseClient
             .from("neon_player_items").delete()
             .eq("player_id", player.id).eq("item_type", type).eq("item_id", id).select();
-        if (error) { giftMessage(giftError(error), false); return false; }
-        let removed = (data || []).length;
+        const tableMissing = error && (error.code === "42P01" || error.code === "PGRST205");
+        if (error && !tableMissing) { giftMessage(giftError(error), false); return false; }
+        let removed = tableMissing ? 0 : (data || []).length;
         if (type === "cape") { // ancien système (cape certifiée)
             const legacy = await supabaseClient
                 .from("neon_player_capes").delete()
@@ -5587,12 +5588,28 @@ function createDeveloperTools() {
         if (!player) return;
         const { data: authData } = await supabaseClient.auth.getUser();
         if (!authData || !authData.user) { giftMessage("❌ Session développeur introuvable !", false); return; }
-        const { error } = await supabaseClient.from("neon_player_items").insert({
+        let { error } = await supabaseClient.from("neon_player_items").insert({
             player_id: player.id,
             item_type: giftType.value,
             item_id: giftItem.value,
             granted_by: authData.user.id
         });
+
+        // table pas encore créée : les capes passent par l'ancienne table, ça marche déjà
+        if (error && (error.code === "42P01" || error.code === "PGRST205") && giftType.value === "cape") {
+            const legacy = await supabaseClient.from("neon_player_capes").insert({
+                player_id: player.id,
+                cape_id: giftItem.value,
+                granted_by: authData.user.id
+            });
+            if (!legacy.error) {
+                giftMessage("🎁 " + giftName("cape", giftItem.value) + " offerte à " + player.pseudo + " ! (Pour offrir aussi des badges, auras et traînées, lance supabase-items.sql dans Supabase.)", true);
+                refreshGiftList(player);
+                return;
+            }
+            error = legacy.error;
+        }
+
         if (error) { giftMessage(giftError(error), false); return; }
         giftMessage("🎁 " + giftName(giftType.value, giftItem.value) + " offert à " + player.pseudo + " ! Il le recevra à sa prochaine connexion.", true);
         refreshGiftList(player);
