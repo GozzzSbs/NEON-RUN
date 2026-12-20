@@ -1,4 +1,4 @@
-/* inventory.js — Inventaire : les personnages que le joueur possède (capes, trails, auras : à ajouter plus tard) */
+/* inventory.js — Inventaire : onglets Personnages / Capes / Auras / Traînées */
 (function () {
     "use strict";
     var GLB = {
@@ -10,13 +10,12 @@
         shella: "grab3d-cozy-character (7).glb"
     };
 
-    var screen, body, opener = null, thumbs = {}, queue = Promise.resolve(), rig = null;
+    var screen, body, tabsEl, opener = null, currentTab = "skins", thumbs = {}, queue = Promise.resolve(), rig = null;
 
-    // ---------- sections de l'inventaire (pour ajouter capes / trails / auras plus tard : une entrée ici) ----------
+    // ---------- les onglets (pour en ajouter un : une entrée ici) ----------
     var SECTIONS = [
         {
-            id: "skins",
-            title: "PERSONNAGES",
+            id: "skins", tab: "PERSONNAGES", title: "PERSONNAGES",
             items: function () {
                 var owned = typeof ownedSkins !== "undefined" ? ownedSkins : ["default"];
                 var cat = typeof SHOP_CATALOG !== "undefined" ? SHOP_CATALOG.skins : [];
@@ -25,12 +24,39 @@
             },
             total: function () { return typeof SHOP_CATALOG !== "undefined" ? SHOP_CATALOG.skins.length : 0; },
             equipped: function () { return typeof equippedSkin !== "undefined" ? equippedSkin : "default"; },
-            thumb: function (id) { return thumb(id); },
-            equip: equipSkin
+            thumb: function (it) { return skinThumb(it.id); },
+            equip: equipSkin,
+            hint: "Tu n'as qu'un personnage pour l'instant. Passe par la boutique pour en débloquer d'autres."
+        },
+        {
+            id: "capes", tab: "CAPES", title: "CAPES", hasNone: true,
+            items: function () {
+                var owned = typeof ownedCapes !== "undefined" ? ownedCapes : [];
+                var cat = typeof SHOP_CATALOG !== "undefined" ? SHOP_CATALOG.capes : [];
+                var list = [{ id: "", name: "Aucune" }];
+                cat.filter(function (c) { return owned.indexOf(c.id) >= 0; })
+                   .forEach(function (c) { list.push({ id: c.id, name: c.name }); });
+                return list;
+            },
+            total: function () { return typeof SHOP_CATALOG !== "undefined" ? SHOP_CATALOG.capes.length : 0; },
+            equipped: function () { return typeof equippedCape !== "undefined" ? equippedCape : ""; },
+            thumb: function (it) { return capeThumb(it.id); },
+            equip: equipCape,
+            hint: "Tu n'as pas encore de cape. Tu en trouveras dans la boutique."
+        },
+        {
+            id: "auras", tab: "AURAS", title: "AURAS", soon: true,
+            emptyTitle: "Aucune aura pour l'instant",
+            emptyText: "Les auras arrivent bientôt."
+        },
+        {
+            id: "trails", tab: "TRAÎNÉES", title: "TRAÎNÉES", soon: true,
+            emptyTitle: "Aucune traînée pour l'instant",
+            emptyText: "Les traînées arrivent bientôt."
         }
     ];
 
-    // ---------- miniatures 3D (une image par personnage, générée une fois) ----------
+    // ---------- miniatures des personnages (3D, une image générée une fois) ----------
     function ensureRig() {
         if (rig || !window.THREE || !THREE.GLTFLoader) return;
         var r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -45,14 +71,13 @@
         rig = { r: r, sc: sc, cam: cam, loader: new THREE.GLTFLoader() };
     }
 
-    function makeThumb(id) {
+    function makeSkinThumb(id) {
         return new Promise(function (resolve) {
             ensureRig();
             if (!rig) { resolve(null); return; }
             rig.loader.load(encodeURI(GLB[id] || GLB["default"]), function (g) {
                 var m = g.scene, box = new THREE.Box3().setFromObject(m);
-                var s = 2 / (box.max.y - box.min.y);
-                m.scale.setScalar(s);
+                m.scale.setScalar(2 / (box.max.y - box.min.y));
                 box.setFromObject(m);
                 m.position.set(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2);
                 rig.sc.add(m);
@@ -64,11 +89,88 @@
         });
     }
 
-    function thumb(id) {
-        if (!thumbs[id]) thumbs[id] = new Promise(function (resolve) {
-            queue = queue.then(function () { return makeThumb(id); }).then(resolve, function () { resolve(null); });
+    function skinThumb(id) {
+        var key = "skin:" + id;
+        if (!thumbs[key]) thumbs[key] = new Promise(function (resolve) {
+            queue = queue.then(function () { return makeSkinThumb(id); }).then(resolve, function () { resolve(null); });
         });
-        return thumbs[id];
+        return thumbs[key];
+    }
+
+    // ---------- miniatures des capes (dessinées en 2D) ----------
+    function loadImg(src) {
+        return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; });
+    }
+
+    function capePath(c) {
+        c.beginPath();
+        c.moveTo(78, 46);
+        c.quadraticCurveTo(100, 38, 122, 46);
+        c.lineTo(152, 226);
+        c.quadraticCurveTo(138, 238, 124, 226);
+        c.quadraticCurveTo(112, 238, 100, 226);
+        c.quadraticCurveTo(88, 238, 76, 226);
+        c.quadraticCurveTo(62, 238, 48, 226);
+        c.closePath();
+    }
+
+    function moon(c, x, y, r, col) {
+        c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+
+    function drawCape(id) {
+        var cv = document.createElement("canvas"); cv.width = 200; cv.height = 260;
+        var c = cv.getContext("2d");
+        if (id === "") { // « aucune » : cercle barré
+            c.strokeStyle = "#8d86d8"; c.lineWidth = 8; c.lineCap = "round";
+            c.beginPath(); c.arc(100, 130, 52, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.moveTo(63, 93); c.lineTo(137, 167); c.stroke();
+            return Promise.resolve(cv.toDataURL("image/png"));
+        }
+        var base = { nr: "#0b0b0b", rxn: "#0b0b0b", rxn_white: "#f5f5f5", certified: "#f5f5f5", rs_gold: "#e8b923" }[id] || "#222";
+        var imgFile = { tinso_gold: "tinso-gold-03.webp", krp: "krp-06.webp" }[id];
+
+        function finish() {
+            c.restore();
+            c.save(); capePath(c);
+            c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 3; c.stroke(); c.restore();
+            moon(c, 100, 46, 7, "#ffd23f");
+            return cv.toDataURL("image/png");
+        }
+
+        c.save();
+        c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 14; c.shadowOffsetY = 6;
+        capePath(c); c.fillStyle = base; c.fill();
+        c.shadowColor = "transparent";
+        c.restore();
+        c.save(); capePath(c); c.clip();
+
+        c.textAlign = "center"; c.textBaseline = "middle";
+        if (id === "nr") { c.fillStyle = "#fff"; c.font = "800 46px Arial,sans-serif"; c.fillText("NR", 100, 128); }
+        else if (id === "rxn") { c.fillStyle = "#fff"; c.font = "800 34px Arial,sans-serif"; c.fillText("RXN", 100, 118); moon(c, 100, 172, 16, "#fff"); moon(c, 108, 168, 14, base); }
+        else if (id === "rxn_white") { c.fillStyle = "#111"; c.font = "800 34px Arial,sans-serif"; c.fillText("RXN", 100, 118); moon(c, 100, 172, 16, "#111"); moon(c, 108, 168, 14, base); }
+        else if (id === "certified") {
+            moon(c, 100, 130, 36, "#00b4ff"); c.strokeStyle = "#fff"; c.lineWidth = 8; c.lineCap = "round"; c.lineJoin = "round";
+            c.beginPath(); c.moveTo(84, 130); c.lineTo(96, 143); c.lineTo(119, 116); c.stroke();
+        }
+        else if (id === "rs_gold") {
+            var g = c.createLinearGradient(0, 40, 0, 235); g.addColorStop(0, "#ffe680"); g.addColorStop(1, "#b8860b");
+            c.fillStyle = g; capePath(c); c.fill();
+            c.fillStyle = "#5a3d00"; c.font = "800 46px Arial,sans-serif"; c.fillText("RS", 100, 128);
+        }
+        if (imgFile) {
+            return loadImg(imgFile).then(function (img) {
+                if (img) c.drawImage(img, 55, 40, 90, 180);
+                return finish();
+            });
+        }
+        return Promise.resolve(finish());
+    }
+
+    function capeThumb(id) {
+        var key = "cape:" + id;
+        if (!thumbs[key]) thumbs[key] = drawCape(id);
+        return thumbs[key];
     }
 
     // ---------- équiper ----------
@@ -87,52 +189,99 @@
         } catch (e) { console.warn("Inventaire : impossible de recharger le personnage", e); }
     }
 
+    function equipCape(id) {
+        if (typeof equippedCape === "undefined" || equippedCape === id) return;
+        equippedCape = id;
+        if (typeof saveShop === "function") saveShop();
+        else localStorage.setItem("neonEquippedCape", id);
+        try { if (typeof applyShopCape === "function") applyShopCape(); }
+        catch (e) { console.warn("Inventaire : impossible de changer la cape", e); }
+    }
+
     // ---------- affichage ----------
-    function render() {
-        body.innerHTML = "";
+    function renderTabs() {
+        tabsEl.innerHTML = "";
         SECTIONS.forEach(function (sec) {
-            var items = sec.items(), cur = sec.equipped();
-            var title = document.createElement("div");
-            title.className = "inv-title";
-            title.innerHTML = "<span>" + sec.title + "</span><small>" + items.length + " / " + sec.total() + "</small>";
-            body.appendChild(title);
-
-            var grid = document.createElement("div");
-            grid.className = "inv-grid";
-            items.forEach(function (it) {
-                var b = document.createElement("button");
-                b.type = "button";
-                b.className = "inv-card" + (it.id === cur ? " equipped" : "");
-                b.setAttribute("aria-pressed", it.id === cur ? "true" : "false");
-                b.innerHTML = '<span class="inv-thumb loading"></span><span class="inv-name"></span><span class="inv-state"></span>';
-                b.querySelector(".inv-name").textContent = it.name;
-                b.querySelector(".inv-state").textContent = it.id === cur ? "ÉQUIPÉ" : "ÉQUIPER";
-                b.addEventListener("click", function () { sec.equip(it.id); render(); });
-                grid.appendChild(b);
-                sec.thumb(it.id).then(function (url) {
-                    var box = b.querySelector(".inv-thumb");
-                    box.classList.remove("loading");
-                    if (url) { var img = new Image(); img.alt = it.name; img.src = url; box.appendChild(img); }
-                });
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "inv-tab";
+            b.setAttribute("role", "tab");
+            b.id = "invTab-" + sec.id;
+            b.setAttribute("aria-selected", sec.id === currentTab ? "true" : "false");
+            b.tabIndex = sec.id === currentTab ? 0 : -1;
+            b.textContent = sec.tab;
+            b.addEventListener("click", function () { currentTab = sec.id; renderTabs(); renderBody(); document.getElementById("invTab-" + sec.id).focus(); });
+            b.addEventListener("keydown", function (e) {
+                var i = SECTIONS.indexOf(sec), n = null;
+                if (e.key === "ArrowRight") n = SECTIONS[(i + 1) % SECTIONS.length];
+                if (e.key === "ArrowLeft") n = SECTIONS[(i + SECTIONS.length - 1) % SECTIONS.length];
+                if (n) { e.preventDefault(); currentTab = n.id; renderTabs(); renderBody(); document.getElementById("invTab-" + n.id).focus(); }
             });
-            body.appendChild(grid);
-
-            if (items.length < 2) {
-                var hint = document.createElement("div");
-                hint.className = "inv-hint";
-                hint.innerHTML = "<span>Tu n'as qu'un personnage pour l'instant. Passe par la boutique pour en débloquer d'autres.</span>";
-                var go = document.createElement("button");
-                go.type = "button"; go.textContent = "OUVRIR LA BOUTIQUE";
-                go.addEventListener("click", function () { close(true); if (window.openShop) window.openShop(); });
-                hint.appendChild(go);
-                body.appendChild(hint);
-            }
+            tabsEl.appendChild(b);
         });
+    }
+
+    function renderBody() {
+        var sec = SECTIONS.filter(function (s) { return s.id === currentTab; })[0];
+        body.innerHTML = "";
+        body.setAttribute("role", "tabpanel");
+        body.setAttribute("aria-labelledby", "invTab-" + sec.id);
+
+        if (sec.soon) {
+            var e = document.createElement("div");
+            e.className = "inv-empty";
+            e.innerHTML = '<span class="inv-empty-icon" aria-hidden="true">⌀</span><strong></strong><span></span>';
+            e.querySelector("strong").textContent = sec.emptyTitle;
+            e.lastChild.textContent = sec.emptyText;
+            body.appendChild(e);
+            return;
+        }
+
+        var items = sec.items(), cur = sec.equipped();
+        var count = items.length - (sec.hasNone ? 1 : 0);
+        var title = document.createElement("div");
+        title.className = "inv-title";
+        title.innerHTML = "<span>" + sec.title + "</span><small>" + count + " / " + sec.total() + "</small>";
+        body.appendChild(title);
+
+        var grid = document.createElement("div");
+        grid.className = "inv-grid";
+        items.forEach(function (it) {
+            var on = it.id === cur;
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "inv-card" + (on ? " equipped" : "");
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+            b.innerHTML = '<span class="inv-thumb loading"></span><span class="inv-name"></span><span class="inv-state"></span>';
+            b.querySelector(".inv-name").textContent = it.name;
+            b.querySelector(".inv-state").textContent = on ? "ÉQUIPÉ" : "ÉQUIPER";
+            b.addEventListener("click", function () { sec.equip(it.id); renderBody(); });
+            grid.appendChild(b);
+            sec.thumb(it).then(function (url) {
+                var box = b.querySelector(".inv-thumb");
+                box.classList.remove("loading");
+                if (url) { var img = new Image(); img.alt = ""; img.src = url; box.appendChild(img); }
+            });
+        });
+        body.appendChild(grid);
+
+        if (count < 1 || (!sec.hasNone && count < 2)) {
+            var hint = document.createElement("div");
+            hint.className = "inv-hint";
+            hint.innerHTML = "<span></span>";
+            hint.firstChild.textContent = sec.hint;
+            var go = document.createElement("button");
+            go.type = "button"; go.textContent = "OUVRIR LA BOUTIQUE";
+            go.addEventListener("click", function () { close(true); if (window.openShop) window.openShop(); });
+            hint.appendChild(go);
+            body.appendChild(hint);
+        }
     }
 
     function open() {
         opener = document.activeElement;
-        render();
+        renderTabs();
+        renderBody();
         screen.classList.remove("hidden");
         var menu = document.getElementById("menu");
         if (menu) menu.classList.add("inv-open");
@@ -159,11 +308,11 @@
         screen = document.getElementById("inventory-screen");
         if (!screen) return;
         body = document.getElementById("invBody");
+        tabsEl = document.getElementById("invTabs");
         screen.querySelector(".inv-close").addEventListener("click", function () { close(); });
         window.addEventListener("keydown", function (e) {
             if (e.key === "Escape" && !screen.classList.contains("hidden")) close();
         });
-        // cliquer sur un autre bouton du menu referme l'inventaire
         document.querySelectorAll(".nr2-nav button").forEach(function (b) {
             if (b.getAttribute("data-inv") !== "1") b.addEventListener("click", function () { close(true); });
         });
