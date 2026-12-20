@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="menu-v2.css">
 <link rel="stylesheet" href="maps-v2.css">
+<link rel="stylesheet" href="inventory.css">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 </head>
 
@@ -63,6 +64,7 @@
 
     <nav class="nr2-nav">
         <button onclick="openShop()">Boutique</button>
+        <button data-inv="1" onclick="openInventory()">Inventaire</button>
         <button onclick="openMapSelection()">Maps</button>
         <button onclick="openLeaderboard()">Classement</button>
         <button onclick="openDailyChallenges()">Défis quotidiens</button>
@@ -303,6 +305,17 @@
 <script src="lobby-bg.js"></script>
 <script src="menu-preview.js"></script>
 <script src="map-ui.js"></script>
+<script src="inventory.js"></script>
+<section id="inventory-screen" class="hidden" role="dialog" aria-modal="false" aria-labelledby="invTitle">
+    <div class="inv-panel">
+        <div class="inv-head">
+            <h2 id="invTitle">Inventaire</h2>
+            <button class="inv-close" type="button" aria-label="Fermer l'inventaire">✕</button>
+        </div>
+        <div class="inv-body" id="invBody"></div>
+    </div>
+</section>
+
 <div id="map-screen" class="hidden">
     <div class="maps-wrap">
         <h2>CHOIX DE LA MAP</h2>
