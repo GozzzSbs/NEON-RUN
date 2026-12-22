@@ -105,7 +105,12 @@
         window.addEventListener("keydown", onKey, true);
     }
 
-    var TABS = [{ id: "keys", t: "COMMANDES" }, { id: "sound", t: "SON" }, { id: "gfx", t: "GRAPHISMES" }];
+    var TABS = [
+    { id: "keys", t: "COMMANDES" },
+    { id: "sound", t: "SON" },
+    { id: "gfx", t: "GRAPHISMES" },
+    { id: "account", t: "COMPTE" }
+];
 
     function renderTabs() {
         tabsEl.innerHTML = "";
