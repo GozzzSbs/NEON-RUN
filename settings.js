@@ -156,7 +156,66 @@
     else if (tab === "gfx") renderGfx();
     else if (tab === "account") renderAccount();
 }
+function renderAccount() {
+    var title = document.createElement("p");
+    title.className = "set-hint";
+    title.textContent = "Modifie ton pseudo de joueur. Il deviendra aussi ton nouvel identifiant de connexion.";
+    body.appendChild(title);
 
+    var current = document.createElement("p");
+    current.className = "set-hint";
+    current.textContent = "Pseudo actuel : " + (localStorage.getItem("neonPlayerPseudo") || "Non connecté");
+    body.appendChild(current);
+
+    var input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 16;
+    input.placeholder = "Nouveau pseudo";
+    input.className = "set-range";
+    input.style.width = "100%";
+    input.style.boxSizing = "border-box";
+    body.appendChild(input);
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "set-reset";
+    button.textContent = "Modifier mon pseudo";
+    body.appendChild(button);
+
+    var msg = document.createElement("p");
+    msg.className = "set-hint";
+    msg.setAttribute("aria-live", "polite");
+    body.appendChild(msg);
+
+    button.addEventListener("click", async function () {
+        var newPseudo = input.value.trim();
+
+        if (!newPseudo) {
+            msg.textContent = "Entre un nouveau pseudo.";
+            return;
+        }
+
+        if (typeof window.changePlayerPseudo !== "function") {
+            msg.textContent = "Fonction de changement indisponible.";
+            return;
+        }
+
+        button.disabled = true;
+        msg.textContent = "Modification en cours...";
+
+        var result = await window.changePlayerPseudo(newPseudo);
+
+        button.disabled = false;
+
+        if (result.error) {
+            msg.textContent = result.error;
+            return;
+        }
+
+        msg.textContent = "Pseudo modifié avec succès !";
+        render();
+    });
+}
     function renderKeys() {
         var hint = document.createElement("p");
         hint.className = "set-hint";
