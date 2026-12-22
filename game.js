@@ -8732,6 +8732,69 @@ saveShop();
         error.textContent = "Erreur de connexion.";
     }
 }
+window.changePlayerPseudo = async function (newPseudo) {
+    newPseudo = newPseudo.trim();
+
+    if (!/^[a-zA-Z0-9_]{3,16}$/.test(newPseudo)) {
+        return { error: "Le pseudo doit contenir 3 à 16 caractères (lettres, chiffres ou _)." };
+    }
+
+    try {
+        const { data: authData } = await supabaseClient.auth.getUser();
+        const user = authData.user;
+
+        if (!user) {
+            return { error: "Tu dois être connecté." };
+        }
+
+        const { data: existing } = await supabaseClient
+            .from("neon_players")
+            .select("id")
+            .ilike("pseudo", newPseudo)
+            .neq("auth_user_id", user.id)
+            .maybeSingle();
+
+        if (existing) {
+            return { error: "Ce pseudo est déjà utilisé." };
+        }
+
+        const newEmail = newPseudo.toLowerCase() + "@accounts.neonrun.invalid";
+
+        const { error: authError } = await supabaseClient.auth.updateUser({
+            email: newEmail
+        });
+
+        if (authError) {
+            return { error: "Erreur de modification du compte : " + authError.message };
+        }
+
+        const { error: dbError } = await supabaseClient
+            .from("neon_players")
+            .update({ pseudo: newPseudo })
+            .eq("auth_user_id", user.id);
+
+        if (dbError) {
+            return { error: "Erreur de modification du profil : " + dbError.message };
+        }
+
+        await supabaseClient
+            .from("neon_scores")
+            .update({ player_pseudo: newPseudo })
+            .eq("player_pseudo", localStorage.getItem("neonPlayerPseudo"));
+
+        localStorage.setItem("neonPlayerPseudo", newPseudo);
+
+        if (typeof updatePlayerPseudo === "function") {
+            updatePlayerPseudo();
+        }
+
+        return { success: true };
+
+    } catch (err) {
+        console.error(err);
+        return { error: "Une erreur inattendue est survenue." };
+    }
+};
 async function logoutPlayer() {
     ["neonBadges", "neonTrails", "neonAuras"].forEach(k => localStorage.removeItem(k));
     const { error } = await supabaseClient.auth.signOut();
