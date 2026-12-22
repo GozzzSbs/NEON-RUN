@@ -8763,36 +8763,44 @@ window.changePlayerPseudo = async function (newPseudo) {
     newPseudo = newPseudo.trim();
 
     if (!newPseudo || newPseudo.length > 30) {
-    return { error: "Le pseudo doit contenir entre 1 et 30 caractères." };
-}
+        return { error: "Le pseudo doit contenir entre 1 et 30 caractères." };
+    }
 
     try {
-        const { data: authData } = await supabaseClient.auth.getUser();
+        const { data: authData, error: userError } =
+            await supabaseClient.auth.getUser();
+
         const user = authData.user;
 
-        if (!user) {
+        if (userError || !user) {
             return { error: "Tu dois être connecté." };
         }
 
-        const { data: existing } = await supabaseClient
+        const { data: player, error: playerError } = await supabaseClient
+            .from("neon_players")
+            .select("id, pseudo")
+            .eq("auth_user_id", user.id)
+            .single();
+
+        if (playerError || !player) {
+            return { error: "Profil joueur introuvable." };
+        }
+
+        const oldPseudo = player.pseudo;
+
+        const { data: existing, error: checkError } = await supabaseClient
             .from("neon_players")
             .select("id")
             .ilike("pseudo", newPseudo)
             .neq("auth_user_id", user.id)
             .maybeSingle();
 
-        if (existing) {
-            return { error: "Ce pseudo est déjà utilisé." };
+        if (checkError) {
+            return { error: "Impossible de vérifier ce pseudo." };
         }
 
-        const newEmail = pseudoToLoginEmail(newPseudo);
-
-        const { error: authError } = await supabaseClient.auth.updateUser({
-            email: newEmail
-        });
-
-        if (authError) {
-            return { error: "Erreur de modification du compte : " + authError.message };
+        if (existing) {
+            return { error: "Ce pseudo est déjà utilisé." };
         }
 
         const { error: dbError } = await supabaseClient
@@ -8804,15 +8812,35 @@ window.changePlayerPseudo = async function (newPseudo) {
             return { error: "Erreur de modification du profil : " + dbError.message };
         }
 
-        await supabaseClient
+        const { error: authError } = await supabaseClient.auth.updateUser({
+            email: pseudoToLoginEmail(newPseudo)
+        });
+
+        if (authError) {
+            await supabaseClient
+                .from("neon_players")
+                .update({ pseudo: oldPseudo })
+                .eq("auth_user_id", user.id);
+
+            return { error: "Erreur de modification du compte : " + authError.message };
+        }
+
+        const { error: scoreError } = await supabaseClient
             .from("neon_scores")
             .update({ player_pseudo: newPseudo })
-            .eq("player_pseudo", localStorage.getItem("neonPlayerPseudo"));
+            .eq("player_id", player.id);
 
         localStorage.setItem("neonPlayerPseudo", newPseudo);
 
         if (typeof updatePlayerPseudo === "function") {
             updatePlayerPseudo();
+        }
+
+        if (scoreError) {
+            return {
+                success: true,
+                warning: "Pseudo modifié, mais certains anciens scores n'ont pas pu être actualisés."
+            };
         }
 
         return { success: true };
