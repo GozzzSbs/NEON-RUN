@@ -169,7 +169,7 @@ function renderAccount() {
 
     var input = document.createElement("input");
     input.type = "text";
-    input.maxLength = 16;
+    input.maxLength = 30;
     input.placeholder = "Nouveau pseudo";
     input.className = "set-range";
     input.style.width = "100%";
