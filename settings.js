@@ -208,9 +208,15 @@ function renderAccount() {
         button.disabled = false;
 
         if (result.error) {
-            msg.textContent = result.error;
-            return;
-        }
+    msg.textContent = result.error;
+    return;
+}
+
+if (result.warning) {
+    msg.textContent = result.warning;
+    render();
+    return;
+}
 
         msg.textContent = "Pseudo modifié avec succès !";
         render();
