@@ -2051,10 +2051,10 @@ createPlayer();
 // ======================================================
 // TRAINS SPATIAUX
 // ======================================================
-function createBarrier(laneIndex, z) {
+function createBarrier(laneIndex, z, forceVariant) {
     const barrier = new THREE.Group();
 
-    const variant = Math.floor(Math.random() * 3);
+    const variant = forceVariant !== undefined ? forceVariant : Math.floor(Math.random() * 3);
 
     const metal = mat(0x303943);
     const yellow = mat(0xffc928, 0x664400, 0.2);
@@ -3072,6 +3072,10 @@ const patterns = [
     "jumpWall",
     "trainRun", "trainRun",
     "zigzagTrains",
+    "roofRun", "roofRun",
+    "corridor",
+    "overUnder", "overUnder",
+    "weaveLoop",
 
     "double",
     "slalom",
@@ -3085,12 +3089,12 @@ const patterns = [
     ...Array(Math.round(difficultyLevel * 1)).fill("complex"),
     ...Array(Math.round(difficultyLevel * 1)).fill("rare")
 ];
-const pattern = patterns[Math.floor(Math.random() * patterns.length)];
+const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * patterns.length)];
 // AJOUT DE PIÈCES DANS LES PARCOURS SANS PIÈCES
 if (
     selectedMode !== "nocoin" &&
     selectedMode !== "lava" &&
-    !["single", "double", "jumps", "arc", "coinZigzag", "wallGap", "stairBarriers", "jumpWall", "trainRun", "zigzagTrains"].includes(pattern) &&
+    !["single", "double", "jumps", "arc", "coinZigzag", "wallGap", "stairBarriers", "jumpWall", "trainRun", "zigzagTrains", "roofRun", "corridor", "overUnder", "weaveLoop"].includes(pattern) &&
     Math.random() < 0.75
 ) {
     const coinLane = Math.floor(Math.random() * 3);
@@ -3188,6 +3192,81 @@ if (pattern === "zigzagTrains") {
     const seq = [sbLanes[0], sbLanes[1], sbLanes[2], sbLanes[1]];
 
     seq.forEach((l, i) => createTrain(l, -150 - i * 80));
+
+    return;
+}
+
+// ----- motifs « toits » et « boucles » -----
+// chaîne de trains collés : on monte par la rampe, on court sur les toits, petit saut entre les wagons
+const sbChain = (lane, z0, count, withRamp) => {
+    const list = [];
+    for (let i = 0; i < count; i++) {
+        const t = createTrain(lane, z0 - i * 18.5, withRamp && i === 0);
+        if (t) { t.userData.speedFactor = 1; list.push(t); }
+    }
+    return list;
+};
+
+// COURSE SUR LES TOITS : rampe, 3 wagons collés couverts de pièces, obstacles dans les autres voies
+if (pattern === "roofRun") {
+    const lane = sbLanes[0];
+    const chain = sbChain(lane, -150, 3, true);
+
+    if (sbCoinsOn) {
+        chain.forEach(t => {
+            for (let i = 0; i < 6; i++) createCoin(lane, t.position.z + 5 - i * 2, 5.08, true, t);
+        });
+    }
+
+    createBarrier(sbLanes[1], -165, 1);
+    createBarrier(sbLanes[1], -200, 0);
+    sbLine(sbLanes[2], -140, 8, 4);
+    createBarrier(lane, -250, 1);
+
+    return;
+}
+
+// COULOIR : deux murs de trains sur les côtés, parcours d'obstacles dans la voie du milieu
+if (pattern === "corridor") {
+    sbChain(0, -150, 3, false);
+    sbChain(2, -150, 3, false);
+
+    createBarrier(1, -160, 0);
+    createBarrier(1, -186, 1);
+    createBarrier(1, -212, 0);
+
+    sbLine(1, -170, 3, 3);
+    sbLine(1, -196, 3, 3);
+
+    return;
+}
+
+// SAUTER / GLISSER EN BOUCLE : des rangées de barrières sur les 3 voies, une basse puis une haute
+if (pattern === "overUnder") {
+    [1, 0, 1, 0].forEach((variant, i) => {
+        const z = -110 - i * 38;
+        [0, 1, 2].forEach(l => createBarrier(l, z, variant));
+
+        if (variant === 1) {
+            for (let k = 0; k < 4; k++) sbCoin(1, z + 6 - k * 3, sbArc[k]);
+        } else {
+            sbLine(1, z + 4, 3, 2);
+        }
+    });
+
+    return;
+}
+
+// SLALOM EN BOUCLE : un train par voie, dans l'ordre G-M-D-M-G-M-D, avec des pièces sur le chemin
+if (pattern === "weaveLoop") {
+    const flip = Math.random() < 0.5;
+    const order = [0, 1, 2, 1, 0, 1, 2].map(l => flip ? 2 - l : l);
+
+    order.forEach((lane, i) => {
+        const z = -150 - i * 30;
+        createTrain(lane, z, false);
+        if (i < order.length - 1) sbLine(order[i + 1], z - 15, 3, 2);
+    });
 
     return;
 }
@@ -4771,9 +4850,19 @@ if (ridingTrain) {
         player.position.y = TRAIN_ROOF_Y + ridingTrain.position.y;
         jumping = false;
     } else {
+        // wagon suivant collé dans la même voie : petit saut automatique pour passer de toit en toit
+        const leaving = ridingTrain;
+        const next = obstacles.find(o =>
+            o.type === "train" &&
+            o.object !== leaving &&
+            Math.abs(o.object.position.x - leaving.position.x) < 1.2 &&
+            o.object.position.z < -6.2 &&
+            o.object.position.z > -15.2
+        );
+
         ridingTrain = null;
         jumping = true;
-        jumpVelocity = 0;
+        jumpVelocity = next ? 0.05 : 0;
     }
 }
     moveCoins();
