@@ -8783,8 +8783,12 @@ window.changePlayerPseudo = async function (newPseudo) {
             .single();
 
         if (playerError || !player) {
-            return { error: "Profil joueur introuvable." };
-        }
+    console.error("Erreur récupération joueur :", playerError);
+    return {
+        error: "Profil introuvable : " +
+            (playerError?.message || "Aucune donnée trouvée.")
+    };
+}
 
         const oldPseudo = player.pseudo;
 
