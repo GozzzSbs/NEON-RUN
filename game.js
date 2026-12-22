@@ -8083,7 +8083,9 @@ async function initNeonRun() {
 
     initShop();
 
-    await restoreDeveloperSession();
+await restorePlayerGiftItems();
+
+await restoreDeveloperSession();
 
     renderer.render(scene, camera);
 
