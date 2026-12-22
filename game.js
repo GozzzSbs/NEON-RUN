@@ -8735,9 +8735,9 @@ saveShop();
 window.changePlayerPseudo = async function (newPseudo) {
     newPseudo = newPseudo.trim();
 
-    if (!/^[a-zA-Z0-9_]{3,16}$/.test(newPseudo)) {
-        return { error: "Le pseudo doit contenir 3 à 16 caractères (lettres, chiffres ou _)." };
-    }
+    if (!newPseudo || newPseudo.length > 30) {
+    return { error: "Le pseudo doit contenir entre 1 et 30 caractères." };
+}
 
     try {
         const { data: authData } = await supabaseClient.auth.getUser();
