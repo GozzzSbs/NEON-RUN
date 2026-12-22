@@ -149,12 +149,13 @@
     }
 
     function render() {
-        renderTabs();
-        body.innerHTML = "";
-        if (tab === "keys") renderKeys();
-        else if (tab === "sound") renderSound();
-        else renderGfx();
-    }
+    renderTabs();
+    body.innerHTML = "";
+    if (tab === "keys") renderKeys();
+    else if (tab === "sound") renderSound();
+    else if (tab === "gfx") renderGfx();
+    else if (tab === "account") renderAccount();
+}
 
     function renderKeys() {
         var hint = document.createElement("p");
