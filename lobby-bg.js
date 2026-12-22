@@ -50,7 +50,7 @@
 
     function draw(now) {
         requestAnimationFrame(draw);
-        if (menu.classList.contains("hidden") || now - last < 33) return;
+        if (menu.classList.contains("hidden") || document.body.classList.contains("potato") || now - last < 33) return;
         last = now;
         if (!resize()) return;
         var tt = now / 1000, horizon = H * 0.64;

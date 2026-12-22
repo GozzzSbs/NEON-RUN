@@ -21,7 +21,9 @@
     var H = 2; // hauteur du personnage dans l'aperçu
 
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    function pixelRatio() { return document.body && document.body.classList.contains("potato") ? 0.8 : Math.min(window.devicePixelRatio || 1, 2); }
+    renderer.setPixelRatio(pixelRatio());
+    window.addEventListener("neon-settings", function () { renderer.setPixelRatio(pixelRatio()); canvas.width = 0; });
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     camera.position.set(0, 1.25, 6.2);

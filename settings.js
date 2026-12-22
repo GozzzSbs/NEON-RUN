@@ -41,8 +41,29 @@
         return c;
     }
 
+    function firstKey(action) {
+        var k = cfg.keys[action].filter(Boolean)[0];
+        return k ? keyLabel(k) : "—";
+    }
+
+    function updateHints() {
+        var hint = document.getElementById("keysHint");
+        if (hint) hint.textContent = firstKey("left") + "/" + firstKey("right") + " : VOIES · " + firstKey("jump") + " : SAUTER · " + firstKey("slide") + " : GLISSER";
+        var bubble = document.querySelector(".nr2-keys");
+        if (bubble) {
+            bubble.innerHTML = "";
+            [["<kbd>" + firstKey("left") + "</kbd> <kbd>" + firstKey("right") + "</kbd> voies"],
+             ["<kbd>" + firstKey("jump") + "</kbd> saut"],
+             ["<kbd>" + firstKey("slide") + "</kbd> glisse"]].forEach(function (h) {
+                var sp = document.createElement("span"); sp.innerHTML = h[0]; bubble.appendChild(sp);
+            });
+        }
+        if (document.body) document.body.classList.toggle("potato", !!cfg.potato);
+    }
+
     function save(what) {
         try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {}
+        updateHints();
         window.dispatchEvent(new CustomEvent("neon-settings", { detail: { what: what || "all" } }));
     }
 
@@ -240,6 +261,9 @@
         var r = e.target;
         if (r && r.classList && r.classList.contains("set-range")) { cfg[r.dataset.id] = r.value / 100; save(r.dataset.id); }
     });
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", updateHints);
+    else updateHints();
 
     window.NeonSettings = {
         get: function () { return cfg; },

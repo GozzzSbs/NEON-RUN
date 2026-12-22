@@ -8,6 +8,19 @@
     var ctx = null, master, musicBus, sfxBus, analyser, noiseBuf, timer = null;
     var mode = "menu", ducked = false, step = 0, nextTime = 0;
 
+    // réglages (musique / bruitages, volumes) venant de settings.js
+    function cfg() {
+        return window.NeonSettings ? window.NeonSettings.get() : { music: true, sfx: true, musicVol: 0.8, sfxVol: 0.9 };
+    }
+    function musicScale() { var c = cfg(); return c.music ? Math.min(1.25, c.musicVol / 0.8) : 0; }
+    function sfxScale() { var c = cfg(); return c.sfx ? Math.min(1.1, c.sfxVol / 0.9) : 0; }
+    function applySettings() {
+        if (!ctx) return;
+        musicBus.gain.setTargetAtTime((ducked ? 0.12 : 0.45) * musicScale(), ctx.currentTime, 0.05);
+        sfxBus.gain.setTargetAtTime(0.9 * sfxScale(), ctx.currentTime, 0.05);
+    }
+    window.addEventListener("neon-settings", applySettings);
+
     // Do mineur : Am - F - C - G
     var CHORDS = [
         { root: 110.00, notes: [220.00, 261.63, 329.63, 440.00] },
@@ -113,8 +126,9 @@
     function tick() {
         if (!ctx) return;
         var dur = 60 / (mode === "game" ? 118 : 92) / 4;
+        var musicOn = cfg().music;
         while (nextTime < ctx.currentTime + 0.15) {
-            playStep(step, nextTime, dur);
+            if (musicOn) playStep(step, nextTime, dur);
             nextTime += dur;
             step = (step + 1) % 64;
         }
@@ -138,8 +152,8 @@
         master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
         analyser = ctx.createAnalyser(); analyser.fftSize = 512;
         master.connect(analyser); analyser.connect(ctx.destination);
-        musicBus = ctx.createGain(); musicBus.gain.value = 0.45; musicBus.connect(master);
-        sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
+        musicBus = ctx.createGain(); musicBus.gain.value = 0.45 * musicScale(); musicBus.connect(master);
+        sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9 * sfxScale(); sfxBus.connect(master);
         noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
         var d = noiseBuf.getChannelData(0);
         for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -148,7 +162,7 @@
     }
 
     function sfx(name, pan) {
-        if (!ctx || muted || ctx.state !== "running" || !SFX[name]) return;
+        if (!ctx || muted || ctx.state !== "running" || !SFX[name] || !cfg().sfx) return;
         SFX[name](ctx.currentTime + 0.001, pan);
     }
 
@@ -161,7 +175,7 @@
 
     function setDuck(on) {
         ducked = !!on;
-        if (ctx) musicBus.gain.setTargetAtTime(ducked ? 0.12 : 0.45, ctx.currentTime, 0.1);
+        if (ctx) musicBus.gain.setTargetAtTime((ducked ? 0.12 : 0.45) * musicScale(), ctx.currentTime, 0.1);
     }
 
     function level() {

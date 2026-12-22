@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="menu-v2.css">
 <link rel="stylesheet" href="maps-v2.css">
 <link rel="stylesheet" href="inventory.css">
+<link rel="stylesheet" href="settings.css">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 </head>
 
@@ -56,6 +57,7 @@
     <header class="nr2-top">
         <div class="nr2-brand"><i>⚡</i><b>NEON RUN</b></div>
         <div class="nr2-right">
+            <button class="nr2-pill neon-gear-btn" type="button" aria-label="Réglages" title="Réglages">⚙️</button>
             <button class="nr2-pill nr-sound-btn" type="button">🔊</button>
             <button id="trophyCounter" class="nr2-pill" onclick="openTrophyRoad()">🏆 <span id="trophyCount">0</span></button>
             <div class="nr2-pill nr2-player"><i id="nr2Avatar">R</i><span id="nr2Pseudo">RUNNER</span></div>
@@ -210,7 +212,8 @@
     <canvas id="game" width="900" height="450"></canvas>
 
     <div class="gameFooter">
-        <span>Q/D : VOIES · Z : SAUTER · S : GLISSER</span>
+        <span id="keysHint">Q/D : VOIES · Z : SAUTER · S : GLISSER</span>
+        <button class="neon-gear-btn neon-gear-game" type="button" aria-label="Réglages" title="Réglages">⚙️</button>
         <button onclick="backToMenu()">← QUITTER</button>
     </div>
 </section>
@@ -220,6 +223,7 @@
     <div class="pause-panel">
         <h1>⏸️ PAUSE</h1>
         <button onclick="resumeGame()">▶ REPRENDRE</button>
+        <button class="neon-gear-btn" type="button">⚙️ RÉGLAGES</button>
         <button onclick="backToMenu()">🏠 MENU</button>
     </div>
 </div>
@@ -300,6 +304,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="settings.js"></script>
 <script src="audio.js"></script>
 <script src="game.js"></script>
 <script src="lobby-bg.js"></script>

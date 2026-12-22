@@ -76,14 +76,14 @@ const renderer = new THREE.WebGLRenderer({
     antialias: true
 });
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(
     canvas.clientWidth || window.innerWidth,
     canvas.clientHeight || window.innerHeight
 );
 
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 // ======================================================
 // LUMIÈRES
@@ -94,6 +94,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x7189a0, 1.8));
 const mainLight = new THREE.DirectionalLight(0xffffff, 2);
 mainLight.position.set(-10, 25, 10);
 mainLight.castShadow = true;
+mainLight.shadow.mapSize.set(1024, 1024);
 scene.add(mainLight);
 // ======================================================
 // SOLEIL
@@ -269,6 +270,18 @@ let maxSpeedMultiplier = 2;
 
 const SPEED_INCREASE = 0.00008;
 const animationClock = new THREE.Clock();
+
+// ======================================================
+// RÉGLAGES DU FEELING (saut, trains, caméra, boucle de jeu)
+// ======================================================
+const TRAIN_STRETCH = 1.5;                       // les trains sont 1,5x plus hauts
+const TRAIN_ROOF_Y = 3.78 * TRAIN_STRETCH;       // hauteur du toit (personnage : 3)
+const JUMP_VELOCITY = 0.1875;                    // saut plus long : ~1,07 s, hauteur ~3
+const JUMP_GRAVITY = 0.00586;
+const LOGIC_STEP = 1000 / 60;                    // la logique tourne à 60 Hz, quel que soit l'écran
+const SPAWN_HORIZON = 380;                       // on génère la suite quand la fin du motif passe cette distance
+let lastLoopTime = 0;
+let stepAccumulator = 0;
 let difficulty = "normal";
 best = Number(localStorage.getItem("neonBest_" + difficulty) || 0);
 let selectedMode = "classic";
@@ -420,28 +433,90 @@ function claimTrophyReward(index) {
 // MATÉRIAUX
 // ======================================================
 
+const _matCache = new Map();
+const _geoCache = new Map();
+
+// matériaux partagés : un seul par couleur => beaucoup moins de mémoire et pas de recompilation
 function mat(color, emissive = 0x000000, intensity = 0) {
-    return new THREE.MeshStandardMaterial({
-        color,
-        roughness: 0.65,
-        metalness: 0.25,
-        emissive,
-        emissiveIntensity: intensity
-    });
+    const key = color + "|" + emissive + "|" + intensity;
+    let m = _matCache.get(key);
+
+    if (!m) {
+        m = new THREE.MeshStandardMaterial({
+            color,
+            roughness: 0.65,
+            metalness: 0.25,
+            emissive,
+            emissiveIntensity: intensity
+        });
+        m.userData.shared = true;
+        _matCache.set(key, m);
+    }
+
+    return m;
+}
+
+// géométries partagées
+function sharedBox(w, h, d) {
+    const key = "b" + w + "," + h + "," + d;
+    let g = _geoCache.get(key);
+    if (!g) { g = new THREE.BoxGeometry(w, h, d); g.userData.shared = true; _geoCache.set(key, g); }
+    return g;
+}
+
+function sharedCyl(rt, rb, h, seg) {
+    const key = "c" + rt + "," + rb + "," + h + "," + seg;
+    let g = _geoCache.get(key);
+    if (!g) { g = new THREE.CylinderGeometry(rt, rb, h, seg); g.userData.shared = true; _geoCache.set(key, g); }
+    return g;
 }
 
 function box(w, h, d, color, x, y, z, parent = scene) {
     const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
+        sharedBox(w, h, d),
         typeof color === "number" ? mat(color) : color
     );
 
     mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    // seuls les gros volumes projettent des ombres
+    mesh.castShadow = (w * h * d) > 3;
+    mesh.receiveShadow = (w * h * d) > 3;
     parent.add(mesh);
 
     return mesh;
+}
+
+// halo lumineux bon marché (remplace les lumières ponctuelles qui provoquaient les gels)
+let _glowTexture = null;
+const _glowMats = new Map();
+
+function makeGlowSprite(color, size) {
+    if (!_glowTexture) {
+        const c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const g2 = c.getContext("2d");
+        const gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, "rgba(255,255,255,1)");
+        gr.addColorStop(0.35, "rgba(255,255,255,0.35)");
+        gr.addColorStop(1, "rgba(255,255,255,0)");
+        g2.fillStyle = gr;
+        g2.fillRect(0, 0, 64, 64);
+        _glowTexture = new THREE.CanvasTexture(c);
+    }
+
+    let m = _glowMats.get(color);
+    if (!m) {
+        m = new THREE.SpriteMaterial({
+            map: _glowTexture, color, transparent: true,
+            blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9
+        });
+        m.userData.shared = true;
+        _glowMats.set(color, m);
+    }
+
+    const s = new THREE.Sprite(m);
+    s.scale.set(size, size, 1);
+    return s;
 }
 
 // ======================================================
@@ -559,17 +634,23 @@ function createTrack() {
             normalTrackMeshes.push(rail);
         }
 
-        // TRAVERSES RAPPROCHÉES
+        // TRAVERSES RAPPROCHÉES (110 traverses fusionnées en UN seul objet, qui défile en boucle)
+        const sleeperGroup = new THREE.Group();
+        scene.add(sleeperGroup);
+
         for (let j = 0; j < 110; j++) {
-            const sleeper = box(
+            box(
                 2.45, 0.14, 0.42,
                 sleeperMaterial,
-                x, 0.04, 15 - j * 2
+                x, 0.04, 15 - j * 2,
+                sleeperGroup
             );
-
-            movingSleepers.push(sleeper);
-            normalTrackMeshes.push(sleeper);
         }
+
+        mergeStaticMeshes(sleeperGroup);
+
+        movingSleepers.push(sleeperGroup);
+        normalTrackMeshes.push(sleeperGroup);
     }
 }
 
@@ -936,7 +1017,7 @@ function createStreetLamp(x, z) {
     light.position.set(x > 0 ? -1.1 : 1.1, 5.7, 0);
     lamp.add(light);
 
-    const glow = new THREE.PointLight(0xffa52b, 1.5, 18);
+    const glow = makeGlowSprite(0xffa52b, 7);
     glow.position.set(x > 0 ? -1 : 1, 5.5, 0);
     lamp.add(glow);
 
@@ -2046,6 +2127,9 @@ function createBarrier(laneIndex, z) {
         }
     }
 
+    if (isPotato()) simplifyForPotato(barrier, 0.12);
+    mergeStaticMeshes(barrier);
+
     barrier.position.set(lanePositions[laneIndex], 0, z);
 
     scene.add(barrier);
@@ -2059,7 +2143,7 @@ function createBarrier(laneIndex, z) {
 
     return barrier;
 }
-function createTrain(laneIndex, z) {
+function createTrain(laneIndex, z, forceRamp) {
 
     const train = new THREE.Group();
 
@@ -2103,15 +2187,17 @@ const styles = [
     const bodyMaterial = mat(style.body);
 const roofMaterial = mat(style.roof);
     const neonMaterial = mat(style.neon, style.neon, 2);
-    const windowMaterial = new THREE.MeshStandardMaterial({
-    color: 0x172b3b,
-    emissive: style.neon,
-    emissiveIntensity: 0.2,
-    metalness: 0.35,
-    roughness: 0.22
-});
+    const windowKey = "win" + style.neon;
+    let windowMaterial = _matCache.get(windowKey);
+    if (!windowMaterial) {
+        windowMaterial = new THREE.MeshStandardMaterial({
+            color: 0x172b3b, emissive: style.neon, emissiveIntensity: 0.2, metalness: 0.35, roughness: 0.22
+        });
+        windowMaterial.userData.shared = true;
+        _matCache.set(windowKey, windowMaterial);
+    }
     // CHANCE D'AVOIR UNE RAMPE SUR LE TRAIN
-const hasRamp = Math.random() < 0.28;
+const hasRamp = forceRamp !== undefined ? forceRamp : Math.random() < 0.28;
     // CORPS PRINCIPAL : dimensions conservées
     box(2.55, 3.4, 13, bodyMaterial, 0, 2, 0, train);
 
@@ -2263,11 +2349,9 @@ for (const side of [-1, 1]) {
         box(0.12, 0.12, 12, neonMaterial,
             side * 1.3, 1.2, 0, train);
 
-        const headlight = new THREE.PointLight(
-            style.neon, 3, 25
-        );
-
-        headlight.position.set(side * 0.8, 0.8, 7);
+        const headlight = makeGlowSprite(style.neon, 4.5);
+        headlight.position.set(side * 0.8, 0.8, 7.1);
+        headlight.scale.y /= TRAIN_STRETCH;
         train.add(headlight);
 
         box(0.4, 0.4, 0.15, style.windows,
@@ -2282,17 +2366,21 @@ for (const side of [-1, 1]) {
         for (const side of [-1, 1]) {
 
             const wheel = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.38, 0.38, 0.25, 16),
+                sharedCyl(0.38, 0.38, 0.25, 16),
                 mat(0x222233)
             );
 
             wheel.rotation.z = Math.PI / 2;
             wheel.position.set(side * 1.35, 0.45, zPos);
 
+            wheel.userData.keep = true;   // les roues tournent : on ne les fusionne pas
             train.add(wheel);
             wheels.push(wheel);
         }
     }
+
+    // TRAIN PLUS HAUT QUE LE PERSONNAGE (impossible à sauter par-dessus)
+    train.scale.y = TRAIN_STRETCH;
 
     train.position.set(lanePositions[laneIndex], 0, z);
 
@@ -2301,6 +2389,10 @@ for (const side of [-1, 1]) {
     train.userData.hasRamp = hasRamp;
     train.userData.shake = Math.random() * Math.PI * 2;
     train.userData.style = style.name;
+    train.userData.front = hasRamp ? 10.8 : 6.8;   // jusqu'où le train avance vers le joueur
+    train.userData.rear = 6.8;
+    if (isPotato()) simplifyForPotato(train, 1.2);
+    mergeStaticMeshes(train);
 
     scene.add(train);
 
@@ -2335,14 +2427,6 @@ function checkCollisions() {
         if (!sameLane) continue;
 
         // BARRIÈRES
-        if (obstacle.type === "barrier" && distance > -1.3 && distance < 1.3) {
-    console.log(
-        "BARRIÈRE",
-        "Variante :", obstacle.variant,
-        "Hauteur :", player.position.y,
-        "Saut :", jumping
-    );
-}
         if (
             obstacle.type === "barrier" &&
             distance > -1.3 &&
@@ -2357,7 +2441,7 @@ function checkCollisions() {
             // VARIANTES 1 ET 2 : SAUT OBLIGATOIRE
             if (
                 (obstacle.variant === 1 || obstacle.variant === 2) &&
-                player.position.y < 0.5
+                player.position.y < (obstacle.variant === 1 ? 0.95 : 1.9)
             ) {
                 endGame("Tu as heurté une barrière !");
                 return;
@@ -2369,7 +2453,7 @@ function checkCollisions() {
             obstacle.type === "train" &&
             ridingTrain !== obstacle.object &&
 rampClimbingTrain === null &&
-player.position.y < 3.5 &&
+player.position.y < TRAIN_ROOF_Y - 0.4 &&
             distance > -8 &&
             distance < 2
         ) {
@@ -2426,7 +2510,6 @@ player.position.y < 3.5 &&
     for (let i = coinObjects.length - 1; i >= 0; i--) {
         const coin = coinObjects[i];
 
-        const coinWorldPosition = new THREE.Vector3();
         coin.getWorldPosition(coinWorldPosition);
 
         if (
@@ -2524,24 +2607,6 @@ function createCoin(laneIndex, z, height = 1.3, onTrain = false, train = null) {
 
     coin.add(outerRing);
 
-    // DENTELURES
-    for (let i = 0; i < 16; i++) {
-
-        const angle = (i / 16) * Math.PI * 2;
-
-        const tooth = new THREE.Mesh(
-            coinToothGeometry,
-            toothMaterial
-        );
-
-        tooth.position.set(
-            Math.cos(angle) * 0.46,
-            Math.sin(angle) * 0.46,
-            0
-        );
-
-        coin.add(tooth);
-    }
 
     // LOGO NR AVANT
     const frontLogo = new THREE.Mesh(
@@ -2566,6 +2631,9 @@ function createCoin(laneIndex, z, height = 1.3, onTrain = false, train = null) {
     coin.userData.onTrain = onTrain;
 
     if (onTrain && train) {
+        // le train est étiré en hauteur : on remet la pièce à la bonne place et on la garde ronde
+        height = 3.78 + (height - 3.78) / TRAIN_STRETCH;
+        coin.scale.y = 1 / TRAIN_STRETCH;
 
         coin.position.set(
             0,
@@ -3540,7 +3608,7 @@ function jump() {
     player.scale.y = 1;
 
     jumping = true;
-    jumpVelocity = selectedMode === "lava" ? 0.48 : 0.32;
+    jumpVelocity = selectedMode === "lava" ? 0.48 : JUMP_VELOCITY;
     neonSfx("jump");
 }
 
@@ -3563,19 +3631,23 @@ function slide() {
 }
 
 window.addEventListener("keydown", e => {
-    const key = e.key.toLowerCase();
+    if (window.NeonSettings && window.NeonSettings.isOpen()) return;
 
-    if ([
-        "arrowleft", "arrowright", "arrowup", "arrowdown", " "
-    ].includes(key)) {
+    const key = e.key.toLowerCase();
+    const action = window.NeonSettings ? window.NeonSettings.actionFor(e) : null;
+    const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+
+    if (running && !typing && (action || ["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key))) {
         e.preventDefault();
     }
 
-    if (key === "q" || key === "arrowleft") moveLeft();
-    if (key === "d" || key === "arrowright") moveRight();
-    if (key === "z" || key === "arrowup" || key === " ") jump();
-    if (key === "s" || key === "arrowdown") slide();
-    if (key === "escape") pauseGame();
+    if (typing) return;
+
+    if (action === "left") moveLeft();
+    else if (action === "right") moveRight();
+    else if (action === "jump") jump();
+    else if (action === "slide") slide();
+    else if (action === "pause") pauseGame();
 });// ======================================================
 // COLLISIONS
 // ======================================================
@@ -3599,14 +3671,6 @@ function checkCollisions() {
         if (!sameLane) continue;
 
         // BARRIÈRES
-        if (obstacle.type === "barrier" && distance > -1.3 && distance < 1.3) {
-    console.log(
-        "BARRIÈRE",
-        "Variante :", obstacle.variant,
-        "Hauteur :", player.position.y,
-        "Saut :", jumping
-    );
-}
         if (
             obstacle.type === "barrier" &&
             distance > -1.3 &&
@@ -3621,7 +3685,7 @@ function checkCollisions() {
             // VARIANTES 1 ET 2 : SAUT OBLIGATOIRE
             if (
                 (obstacle.variant === 1 || obstacle.variant === 2) &&
-                player.position.y < 0.5
+                player.position.y < (obstacle.variant === 1 ? 0.95 : 1.9)
             ) {
                 endGame("Tu as heurté une barrière !");
                 return;
@@ -3633,7 +3697,7 @@ function checkCollisions() {
             obstacle.type === "train" &&
             ridingTrain !== obstacle.object &&
             rampClimbingTrain === null &&
-            player.position.y < 3.5 &&
+            player.position.y < TRAIN_ROOF_Y - 0.4 &&
             distance > -8 &&
             distance < 8
         ) {
@@ -3689,7 +3753,6 @@ function checkCollisions() {
     for (let i = coinObjects.length - 1; i >= 0; i--) {
         const coin = coinObjects[i];
 
-        const coinWorldPosition = new THREE.Vector3();
         coin.getWorldPosition(coinWorldPosition);
 
         if (
@@ -3942,11 +4005,12 @@ if (selectedMode !== "lava") {
         }
     });
 }
-    movingSleepers.forEach(sleeper => {
-        sleeper.position.z += speed;
+    // les traverses sont espacées de 2 : il suffit de décaler le bloc et de le ramener en arrière
+    movingSleepers.forEach(group => {
+        group.position.z += speed;
 
-        if (sleeper.position.z > 20) {
-            sleeper.position.z -= 220;
+        if (group.position.z >= 2) {
+            group.position.z -= 2 * Math.floor(group.position.z / 2);
         }
     });
 
@@ -4045,9 +4109,7 @@ function moveObstacles() {
     const isRampTrain = obstacle.object.userData.hasRamp === true;
 
     // LES TRAINS AVEC RAMPE RESTENT STATIONNÉS
-    obstacle.object.position.z += isRampTrain
-        ? speed
-        : speed * 1.8;
+    obstacle.object.position.z += speed * (obstacle.object.userData.speedFactor || (isRampTrain ? 1 : 1.8));
 
     if (!isRampTrain) {
 
@@ -4099,16 +4161,28 @@ coinObjects = coinObjects.filter(coin => {
 // HUD
 // ======================================================
 
-function updateHUD() {
-    const scoreElement = document.getElementById("score");
-    const coinElement = document.getElementById("coins");
-    const bestElement = document.getElementById("best");
-    const gameCoinElement = document.getElementById("gameCoinCount");
+let _hudEls = null;
+const _hudLast = {};
 
-    if (scoreElement) scoreElement.textContent = score;
-    if (coinElement) coinElement.textContent = coins;
-    if (bestElement) bestElement.textContent = best;
-    if (gameCoinElement) gameCoinElement.textContent = coins;
+function updateHUD() {
+    if (!_hudEls) {
+        _hudEls = {
+            score: document.getElementById("score"),
+            coins: document.getElementById("coins"),
+            best: document.getElementById("best"),
+            gameCoins: document.getElementById("gameCoinCount")
+        };
+    }
+
+    const values = { score, coins, best, gameCoins: coins };
+
+    for (const key in values) {
+        const el = _hudEls[key];
+        if (el && _hudLast[key] !== values[key]) {
+            el.textContent = values[key];
+            _hudLast[key] = values[key];
+        }
+    }
 }
 
 // ======================================================
@@ -4280,11 +4354,188 @@ function moveCoins() {
         }
     }
 }
-function animate() {
-    requestAnimationFrame(animate);
+// ======================================================
+// APPARITION DES OBSTACLES (par distance, sans chevauchement)
+// ======================================================
+function extentOf(obstacle) {
+    const u = obstacle.object.userData;
+    if (obstacle.type === "train") return { front: u.front || 6.8, rear: u.rear || 6.8 };
+    return { front: 1.6, rear: 1.6 };
+}
 
-    if (!running || paused || gameEnded) return;
-const animationDelta = Math.min(animationClock.getDelta(), 0.05);
+function removeObstacleNow(obstacle) {
+    scene.remove(obstacle.object);
+    const i = obstacles.indexOf(obstacle);
+    if (i >= 0) obstacles.splice(i, 1);
+}
+
+function removeCoinNow(coin) {
+    if (coin.parent) coin.parent.remove(coin);
+    const i = coinObjects.indexOf(coin);
+    if (i >= 0) coinObjects.splice(i, 1);
+}
+
+function getFarthestRearZ() {
+    let far = Infinity;
+    for (const o of obstacles) far = Math.min(far, o.object.position.z - extentOf(o).rear);
+    for (const c of coinObjects) if (!c.userData.onTrain) far = Math.min(far, c.position.z - 0.6);
+    return far;
+}
+
+function settleNewSpawn(oStart, cStart) {
+    const fresh = obstacles.slice(oStart);
+    const freshSet = new Set(fresh);
+    const freshCoins = coinObjects.slice(cStart).filter(c => !c.userData.onTrain);
+    const oldObs = obstacles.slice(0, oStart);
+    const oldCoins = coinObjects.slice(0, cStart).filter(c => !c.userData.onTrain);
+
+    // 1) distance minimale entre deux motifs : le nouveau est repoussé si besoin
+    let nearestNew = -Infinity;
+    fresh.forEach(o => { nearestNew = Math.max(nearestNew, o.object.position.z + extentOf(o).front); });
+    freshCoins.forEach(c => { nearestNew = Math.max(nearestNew, c.position.z + 0.6); });
+
+    let farthestOld = Infinity;
+    oldObs.forEach(o => { farthestOld = Math.min(farthestOld, o.object.position.z - extentOf(o).rear); });
+    oldCoins.forEach(c => { farthestOld = Math.min(farthestOld, c.position.z - 0.6); });
+
+    if (isFinite(farthestOld) && isFinite(nearestNew)) {
+        const level = window.difficulty || difficulty;
+        const base = { facile: 70, normal: 52, difficile: 40, extreme: 32 }[level] || 52;
+        const shift = nearestNew - (farthestOld - (base + speed * 12));
+        if (shift > 0) {
+            fresh.forEach(o => { o.object.position.z -= shift; });
+            freshCoins.forEach(c => { c.position.z -= shift; });
+        }
+    }
+
+    // 2) pas de pièce coincée dans un train
+    const trains = obstacles.filter(o => o.type === "train");
+    freshCoins.forEach(c => {
+        for (const t of trains) {
+            const e = extentOf(t);
+            if (
+                Math.abs(t.object.position.x - c.position.x) < 1.6 &&
+                c.position.z < t.object.position.z + e.front + 0.8 &&
+                c.position.z > t.object.position.z - e.rear - 0.8
+            ) {
+                removeCoinNow(c);
+                break;
+            }
+        }
+    });
+
+    // 3) pas de barrière dans un train, pas de trains qui se chevauchent dans une voie
+    fresh.forEach(o => {
+        if (!obstacles.includes(o)) return;
+        const eo = extentOf(o);
+
+        for (const t of obstacles.slice()) {
+            if (t === o) continue;
+            if (Math.abs(t.object.position.x - o.object.position.x) > 1.4) continue;
+
+            const et = extentOf(t);
+            const overlap =
+                o.object.position.z - eo.rear < t.object.position.z + et.front + 3 &&
+                o.object.position.z + eo.front > t.object.position.z - et.rear - 3;
+
+            if (!overlap) continue;
+
+            if (o.type === "train") {
+                o.object.position.z = t.object.position.z - et.rear - 3 - eo.front;
+            } else if (t.type === "train") {
+                removeObstacleNow(o);
+                break;
+            }
+        }
+    });
+
+    // 4) un train rapide qui risque de rattraper un objet plus lent roule à la même vitesse
+    obstacles.forEach(t => {
+        if (t.type !== "train" || t.object.userData.hasRamp || t.object.userData.speedFactor) return;
+
+        const et = extentOf(t);
+        const trainFront = t.object.position.z + et.front;
+        let conflict = false;
+
+        const check = (z, rear, x, isFast) => {
+            if (isFast || z <= t.object.position.z) return;
+            if (Math.abs(x - t.object.position.x) > 1.4) return;
+            if ((z - rear) - trainFront < 0.8 * (20 - z) + 10) conflict = true;
+        };
+
+        obstacles.forEach(o => {
+            if (o === t) return;
+            const fast = o.type === "train" && !o.object.userData.hasRamp && !o.object.userData.speedFactor;
+            check(o.object.position.z, extentOf(o).rear, o.object.position.x, fast);
+        });
+        coinObjects.forEach(c => {
+            if (!c.userData.onTrain) check(c.position.z, 0.6, c.position.x, false);
+        });
+
+        if (conflict) t.object.userData.speedFactor = 1;
+    });
+}
+
+// ======================================================
+// PRÉCHAUFFAGE (compile les shaders avant la partie : plus de gel au premier train)
+// ======================================================
+let _prewarmed = false;
+
+function prewarmOnce() {
+    if (_prewarmed) return;
+    _prewarmed = true;
+
+    const o0 = obstacles.length, c0 = coinObjects.length;
+
+    try {
+        createTrain(0, -900, true);
+        createTrain(2, -900, false);
+        for (let i = 0; i < 6; i++) createBarrier(1, -900);
+        createCoin(1, -900);
+        createCoin(1, -900, 5.08, true, obstacles[o0].object);
+        renderer.compile(scene, camera);
+    } catch (e) { console.warn("préchauffage :", e); }
+
+    obstacles.slice(o0).forEach(o => scene.remove(o.object));
+    obstacles.length = o0;
+    coinObjects.slice(c0).forEach(c => { if (c.parent) c.parent.remove(c); });
+    coinObjects.length = c0;
+}
+
+function animate(now) {
+    requestAnimationFrame(animate);
+    now = now || performance.now();
+
+    if (!running || paused || gameEnded) {
+        lastLoopTime = now;
+        stepAccumulator = 0;
+        fpsHide();
+        return;
+    }
+
+    // la logique avance par pas de 1/60 s : même vitesse sur un écran 60, 144 ou 240 Hz,
+    // et un ralentissement du PC n'étire plus les sauts ni la vitesse du jeu
+    stepAccumulator += Math.min(now - lastLoopTime, 250);
+    lastLoopTime = now;
+
+    let steps = 0;
+    while (stepAccumulator >= LOGIC_STEP && steps < 5 && running && !paused && !gameEnded) {
+        gameStep();
+        stepAccumulator -= LOGIC_STEP;
+        steps++;
+    }
+    if (steps === 5) stepAccumulator = 0;
+
+    if (steps > 0 && running) {
+        renderer.render(scene, camera);
+        fpsTick(now, true);
+    } else {
+        fpsTick(now, false);
+    }
+}
+
+function gameStep() {
+const animationDelta = 1 / 60;
 
 if (player && player.userData && player.userData.activeMixer) {
     player.userData.activeMixer.update(animationDelta);
@@ -4357,28 +4608,17 @@ if (Math.abs(camera.fov - targetFov) > 0.01) {
     camera.updateProjectionMatrix();
 }
 
-spawnTimer++;
-
-    spawnTimer++;
-
-    const scoreSpawnBonus = Math.min(
-    35,
-    Math.max(0, (score - 5000) / 1300)
-);
-
-const spawnDelay = selectedMode === "nocoin"
-    ? Math.max(260, 360 - speed * 20 - scoreSpawnBonus)
-    : Math.max(240, 340 - speed * 20 - scoreSpawnBonus);
-
-    if (spawnTimer >= spawnDelay) {
+// APPARITION PAR DISTANCE : le motif suivant arrive quand la fin du précédent a assez avancé
+if (getFarthestRearZ() > -SPAWN_HORIZON) {
 
     const obstacleStartIndex = obstacles.length;
     const coinStartIndex = coinObjects.length;
+    const hadObjects = obstacleStartIndex > 0 || coinStartIndex > 0;
 
     spawnObjects();
 
-    // FAIRE APPARAÎTRE LES OBJETS PLUS LOIN
-    const spawnOffset = 60;
+    // le tout premier motif arrive plus près, les suivants hors de vue
+    const spawnOffset = hadObjects ? 110 : 45;
 
     for (let i = obstacleStartIndex; i < obstacles.length; i++) {
         obstacles[i].object.position.z -= spawnOffset;
@@ -4392,7 +4632,7 @@ const spawnDelay = selectedMode === "nocoin"
         }
     }
 
-    spawnTimer = 0;
+    settleNewSpawn(obstacleStartIndex, coinStartIndex);
 }
 
     // DÉPLACEMENT FLUIDE ENTRE LES VOIES
@@ -4414,14 +4654,14 @@ player.rotation.z +=
         const previousY = player.position.y;
         player.position.y += jumpVelocity;
 
-        jumpVelocity -= selectedMode === "lava" ? 0.035 : 0.012;
+        jumpVelocity -= selectedMode === "lava" ? 0.035 : JUMP_GRAVITY;
 // DÉTECTION DE L'ATTERRISSAGE SUR UN TRAIN
 if (jumpVelocity < 0) {
     for (const obstacle of obstacles) {
         if (obstacle.type !== "train") continue;
 
         const train = obstacle.object;
-        const roofHeight = 3.78 + train.position.y;
+        const roofHeight = TRAIN_ROOF_Y + train.position.y;
 
         const sameLane =
             Math.abs(train.position.x - player.position.x) < 1.2;
@@ -4507,14 +4747,14 @@ if (rampClimbingTrain) {
             1
         );
 
-        player.position.y = progress * 3.78;
+        player.position.y = progress * TRAIN_ROOF_Y;
         jumping = false;
 
         // ARRIVÉE SUR LE TOIT
         if (rampClimbingTrain.position.z >= -5.5) {
             ridingTrain = rampClimbingTrain;
             rampClimbingTrain = null;
-            player.position.y = 3.78 + ridingTrain.position.y;
+            player.position.y = TRAIN_ROOF_Y + ridingTrain.position.y;
         }
     } else {
         rampClimbingTrain = null;
@@ -4528,7 +4768,7 @@ if (ridingTrain) {
     );
 
     if (trainExists && ridingTrain.position.z < 6.2) {
-        player.position.y = 3.78 + ridingTrain.position.y;
+        player.position.y = TRAIN_ROOF_Y + ridingTrain.position.y;
         jumping = false;
     } else {
         ridingTrain = null;
@@ -4546,17 +4786,16 @@ if (ridingTrain) {
 camera.position.x +=
     (player.position.x * 0.35 - camera.position.x) * 0.08;
 
-camera.position.y = 6.0 + player.position.y * 0.3;
-camera.position.z = 9.5;
+camera.position.y = 8.6 + player.position.y * 0.28;
+camera.position.z = 11.4;
 
 camera.lookAt(
     player.position.x * 0.25,
-    1.55,
-    -13
+    0.9 + player.position.y * 0.3,
+    -15
 );
 
     updateHUD();
-    renderer.render(scene, camera);
 }
 // ======================================================
 // DÉMARRER
@@ -4740,13 +4979,15 @@ resetLavaPlatforms();
     applyShopAccessory();
     applyShopCape();
 
-    camera.position.set(0, 5, 9);
-    camera.lookAt(0, 1.5, -20);
+    camera.position.set(0, 8.6, 11.4);
+    camera.lookAt(0, 0.9, -15);
 
     if (shopCapeObject) {
         shopCapeObject.rotation.set(0, 0, 0);
     }
 
+    lastLoopTime = performance.now();
+    stepAccumulator = 0;
     running = true;
     updateDailyChallengeProgress("runs", 1);
 paused = false;
@@ -4774,6 +5015,9 @@ if (devBadge) devBadge.style.display = "none";
     selectedMode === "metro" ? "🚇 MÉTRO" :
     "SPACE GALAXY";
     }
+
+    applyPotatoVisibility();
+    prewarmOnce();
 
     updateHUD();
     renderer.render(scene, camera);
@@ -8531,11 +8775,13 @@ console.log("GLTFLoader :", THREE.GLTFLoader);
 // ======================================
 
 function openMapSelection() {
-    document.getElementById("map-screen").classList.remove("hidden");
+    const el = document.getElementById("map-screen");
+    if (el) el.classList.remove("hidden");
 }
 
 function closeMapSelection() {
-    document.getElementById("map-screen").classList.add("hidden");
+    const el = document.getElementById("map-screen");
+    if (el) el.classList.add("hidden");
 }
 
 let selectedMap = "city";
@@ -8559,6 +8805,171 @@ function selectMap(mapName) {
     applyMapSky();
 
     closeMapSelection();
-
-    console.log("Map sélectionnée :", selectedMap);
+    applyPotatoVisibility();
 }
+
+
+// ======================================================
+// MODE POTATO + RÉGLAGES GRAPHIQUES + COMPTEUR DE FPS
+// ======================================================
+// fusionne les petits éléments statiques d'un objet (fenêtres, balcons...) par matériau :
+// des centaines d'appels de dessin deviennent quelques dizaines
+function mergeStaticMeshes(parent) {
+    const buckets = new Map();
+
+    parent.children.slice().forEach(ch => {
+        if (!ch.isMesh || ch.userData.keep || ch.children.length || Array.isArray(ch.material) || !ch.geometry.index) return;
+        if (!buckets.has(ch.material.uuid)) buckets.set(ch.material.uuid, []);
+        buckets.get(ch.material.uuid).push(ch);
+    });
+
+    const v = new THREE.Vector3();
+    const nm = new THREE.Matrix3();
+
+    buckets.forEach(list => {
+        if (list.length < 2) return;
+
+        let vCount = 0, iCount = 0;
+        list.forEach(m => { vCount += m.geometry.attributes.position.count; iCount += m.geometry.index.count; });
+
+        const pos = new Float32Array(vCount * 3);
+        const nor = new Float32Array(vCount * 3);
+        const uv = new Float32Array(vCount * 2);
+        const idx = new Uint32Array(iCount);
+        let vo = 0, io = 0;
+
+        list.forEach(m => {
+            m.updateMatrix();
+            nm.getNormalMatrix(m.matrix);
+            const geo = m.geometry, p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv;
+
+            for (let i = 0; i < p.count; i++) {
+                v.fromBufferAttribute(p, i).applyMatrix4(m.matrix);
+                pos[(vo + i) * 3] = v.x; pos[(vo + i) * 3 + 1] = v.y; pos[(vo + i) * 3 + 2] = v.z;
+                if (n) {
+                    v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize();
+                    nor[(vo + i) * 3] = v.x; nor[(vo + i) * 3 + 1] = v.y; nor[(vo + i) * 3 + 2] = v.z;
+                }
+                if (u) { uv[(vo + i) * 2] = u.getX(i); uv[(vo + i) * 2 + 1] = u.getY(i); }
+            }
+            for (let i = 0; i < geo.index.count; i++) idx[io + i] = geo.index.getX(i) + vo;
+
+            vo += p.count;
+            io += geo.index.count;
+            parent.remove(m);
+        });
+
+        const merged = new THREE.BufferGeometry();
+        merged.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        merged.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+        merged.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        merged.setIndex(new THREE.BufferAttribute(idx, 1));
+
+        const mesh = new THREE.Mesh(merged, list[0].material);
+        mesh.castShadow = false;
+        mesh.receiveShadow = list[0].receiveShadow;
+        parent.add(mesh);
+    });
+}
+
+function mergeAllDecor() {
+    [movingBuildings, movingStreetLamps, movingGraffiti, movingClouds].forEach(list => list.forEach(mergeStaticMeshes));
+}
+
+function isPotato() {
+    return !!(window.NeonSettings && window.NeonSettings.get().potato);
+}
+
+// retire les petits détails d'un objet (fenêtres, roues, bandes...) pour alléger le rendu
+function simplifyForPotato(group, minVolume) {
+    group.children.slice().forEach(child => {
+        if (child.isSprite) { group.remove(child); return; }
+        if (!child.isMesh) return;
+
+        const p = child.geometry && child.geometry.parameters;
+        if (!p) return;
+
+        let volume = Infinity;
+        if (p.width !== undefined && p.height !== undefined && p.depth !== undefined) {
+            volume = p.width * p.height * p.depth;
+        } else if (p.radiusTop !== undefined) {
+            volume = 0;
+        }
+
+        if (volume < minVolume) group.remove(child);
+    });
+
+    if (group.userData.wheels) group.userData.wheels = [];
+}
+
+function applyPotatoVisibility() {
+    if (!isPotato()) return;
+
+    [streetWalls, movingStreetLamps, movingBuildings, movingGraffiti, metroDecor, movingMetroDecor, movingClouds]
+        .forEach(list => list.forEach(o => { o.visible = false; }));
+
+    desertDecor.visible = false;
+    fallGuysDecor.visible = false;
+    sun.visible = false;
+    sunGlow.visible = false;
+    purpleLight.visible = false;
+}
+
+function restoreFromPotato() {
+    sun.visible = true;
+    sunGlow.visible = true;
+    purpleLight.visible = true;
+    movingClouds.forEach(c => { c.visible = true; });
+    selectMap(selectedMap);
+}
+
+function applyGraphicsSettings() {
+    const potato = isPotato();
+
+    renderer.setPixelRatio(potato ? 0.7 : Math.min(window.devicePixelRatio, 1.5));
+    renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
+
+    if (renderer.shadowMap.enabled === potato) {
+        renderer.shadowMap.enabled = !potato;
+        scene.traverse(o => {
+            if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; });
+        });
+    }
+    mainLight.castShadow = !potato;
+
+    if (potato) applyPotatoVisibility();
+    else restoreFromPotato();
+}
+
+let _fpsFrames = 0, _fpsLast = 0, _fpsEl = null;
+
+function fpsHide() {
+    if (_fpsEl) _fpsEl.style.display = "none";
+}
+
+function fpsTick(now, rendered) {
+    if (!(window.NeonSettings && window.NeonSettings.get().showFps)) { fpsHide(); return; }
+
+    if (!_fpsEl) {
+        _fpsEl = document.createElement("div");
+        _fpsEl.id = "neonFps";
+        document.body.appendChild(_fpsEl);
+    }
+
+    _fpsEl.style.display = "block";
+    if (rendered) _fpsFrames++;
+
+    if (now - _fpsLast >= 500) {
+        _fpsEl.textContent = Math.round(_fpsFrames * 1000 / (now - _fpsLast)) + " FPS";
+        _fpsFrames = 0;
+        _fpsLast = now;
+    }
+}
+
+window.addEventListener("neon-settings", e => {
+    const what = e.detail && e.detail.what;
+    if (what === "potato" || what === "all") applyGraphicsSettings();
+});
+
+mergeAllDecor();
+if (isPotato()) applyGraphicsSettings();

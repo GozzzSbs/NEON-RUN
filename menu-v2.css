@@ -78,3 +78,7 @@
 
 /* badges à côté du pseudo */
 #menu.nr2 .nr2-badge{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:6px;border-radius:50%;font-size:11px;font-weight:900;color:#fff;vertical-align:middle}
+
+/* mode potato : le lobby devient simple et léger */
+body.potato #menu.nr2 #nr2Bg{display:none}
+body.potato #menu.nr2{background:linear-gradient(180deg,#1b1250,#07031c)!important}
