@@ -8707,7 +8707,7 @@ async function loginPlayer() {
 
     try {
 
-        const email = pseudo.toLowerCase() + "@accounts.neonrun.invalid";
+        const email = pseudoToLoginEmail(pseudo);
 
         const { data, error: loginError } =
             await supabaseClient.auth.signInWithPassword({
@@ -8773,7 +8773,7 @@ window.changePlayerPseudo = async function (newPseudo) {
             return { error: "Ce pseudo est déjà utilisé." };
         }
 
-        const newEmail = newPseudo.toLowerCase() + "@accounts.neonrun.invalid";
+        const newEmail = pseudoToLoginEmail(newPseudo);
 
         const { error: authError } = await supabaseClient.auth.updateUser({
             email: newEmail
