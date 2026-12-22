@@ -8771,7 +8771,7 @@ window.changePlayerPseudo = async function (newPseudo) {
             await supabaseClient.auth.getUser();
 
         const user = authData.user;
-
+console.log("ID utilisateur connecté :", user.id);
         if (userError || !user) {
             return { error: "Tu dois être connecté." };
         }
