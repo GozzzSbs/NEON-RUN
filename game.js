@@ -8028,7 +8028,35 @@ async function restoreDeveloperSession() {
         createDeveloperTools();
     }
 }
+// RÉCUPÉRER AUTOMATIQUEMENT LES CADEAUX AU RECHARGEMENT
+async function restorePlayerGiftItems() {
+    if (!supabaseClient) return;
 
+    const { data: authData, error: authError } =
+        await supabaseClient.auth.getUser();
+
+    if (authError || !authData.user) return;
+
+    const { data: player, error: playerError } =
+        await supabaseClient
+            .from("neon_players")
+            .select("id, pseudo")
+            .eq("auth_user_id", authData.user.id)
+            .maybeSingle();
+
+    if (playerError) {
+        console.error("Erreur récupération du joueur :", playerError);
+        return;
+    }
+
+    if (!player) return;
+
+    await syncGrantedItems(player.id);
+
+    saveShop();
+
+    console.log("🎁 Cadeaux automatiquement synchronisés !");
+}
 // Raccourci CTRL + MAJ + D pour se connecter
 window.addEventListener("keydown", event => {
     if (
