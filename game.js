@@ -8628,7 +8628,7 @@ async function registerPlayer() {
             return;
         }
 
-        const email = pseudo.toLowerCase() + "@accounts.neonrun.invalid";
+        const email = pseudoToLoginEmail(pseudo);
 
         const { data, error: authError } =
             await supabaseClient.auth.signUp({
@@ -8677,6 +8677,21 @@ async function registerPlayer() {
 
 
 // CONNEXION
+function pseudoToLoginEmail(pseudo) {
+    const bytes = new TextEncoder().encode(pseudo.trim().toLowerCase());
+    let binary = "";
+
+    bytes.forEach(byte => {
+        binary += String.fromCharCode(byte);
+    });
+
+    const encoded = btoa(binary)
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/g, "");
+
+    return "p-" + encoded + "@accounts.neonrun.invalid";
+}
 async function loginPlayer() {
 
     const pseudo = document.getElementById("loginPseudo").value.trim();
