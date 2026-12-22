@@ -270,7 +270,71 @@ let maxSpeedMultiplier = 2;
 
 const SPEED_INCREASE = 0.00008;
 const animationClock = new THREE.Clock();
+// ======================================================
+// RÉINITIALISATION DU MOT DE PASSE
+// ======================================================
 
+supabaseClient?.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+        afficherFormulaireNouveauMotDePasse();
+    }
+});
+
+function afficherFormulaireNouveauMotDePasse() {
+    const formulaire = document.createElement("div");
+
+    formulaire.style.cssText = `
+        position:fixed;
+        inset:0;
+        z-index:99999;
+        background:#101020;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        align-items:center;
+        gap:15px;
+        color:white;
+        font-family:Arial;
+    `;
+
+    formulaire.innerHTML = `
+        <h2>NOUVEAU MOT DE PASSE</h2>
+        <input id="nouveauMotDePasse" type="password"
+            placeholder="Nouveau mot de passe">
+        <button id="validerNouveauMotDePasse">
+            VALIDER
+        </button>
+        <p id="erreurNouveauMotDePasse"></p>
+    `;
+
+    document.body.appendChild(formulaire);
+
+    document.getElementById("validerNouveauMotDePasse")
+        .onclick = async () => {
+            const password =
+                document.getElementById("nouveauMotDePasse").value;
+
+            const erreur =
+                document.getElementById("erreurNouveauMotDePasse");
+
+            if (password.length < 10) {
+                erreur.textContent =
+                    "10 caractères minimum.";
+                return;
+            }
+
+            const { error } =
+                await supabaseClient.auth.updateUser({ password });
+
+            if (error) {
+                erreur.textContent = error.message;
+                return;
+            }
+
+            erreur.textContent =
+                "Mot de passe modifié ! Tu peux maintenant te connecter.";
+        };
+}
 // ======================================================
 // RÉGLAGES DU FEELING (saut, trains, caméra, boucle de jeu)
 // ======================================================
