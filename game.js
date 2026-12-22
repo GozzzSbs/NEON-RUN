@@ -8707,13 +8707,25 @@ async function loginPlayer() {
 
     try {
 
-        const email = pseudoToLoginEmail(pseudo);
+        const emails = [
+    pseudoToLoginEmail(pseudo),
+    pseudo.toLowerCase() + "@accounts.neonrun.invalid"
+];
 
-        const { data, error: loginError } =
-            await supabaseClient.auth.signInWithPassword({
-                email: email,
-                password: password
-            });
+let data = null;
+let loginError = null;
+
+for (const email of [...new Set(emails)]) {
+    const result = await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+    });
+
+    data = result.data;
+    loginError = result.error;
+
+    if (!loginError) break;
+}
 
         if (loginError) {
             error.textContent = "Pseudo ou mot de passe incorrect.";
