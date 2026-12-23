@@ -1572,6 +1572,7 @@ new THREE.GLTFLoader().load("st-petersburg.glb", gltf => {
     model.position.set(109.6, -0.21, 23.65);   // voie du milieu au centre, rails au niveau du jeu
     const segment = new THREE.Group();
     segment.add(model);
+    closeStpeteSides(segment);
 
     for (let i = 0; i < SUBWAY_COUNT; i++) {
         const piece = segment.clone();
@@ -1582,6 +1583,47 @@ new THREE.GLTFLoader().load("st-petersburg.glb", gltf => {
     }
     NeonWorld.smooth(stpeteDecor);
 }, undefined, err => console.error("Impossible de charger st-petersburg.glb", err));
+
+// ferme les côtés : sol enneigé au bord de la route + falaise derrière les piliers
+function closeStpeteSides(segment) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#6e4c34";
+    g.fillRect(0, 0, 256, 256);
+    const shades = ["#5c3d2a", "#7d583b", "#8a6342", "#634330"];
+    for (let i = 0; i < 220; i++) {
+        const x = Math.random() * 256, y = Math.random() * 256, r = 8 + Math.random() * 18;
+        g.fillStyle = shades[i % shades.length];
+        g.beginPath();
+        g.moveTo(x - r, y);
+        g.lineTo(x, y - r * 0.7);
+        g.lineTo(x + r, y + r * 0.2);
+        g.lineTo(x - r * 0.2, y + r * 0.7);
+        g.fill();
+    }
+    const rock = new THREE.CanvasTexture(canvas);
+    rock.wrapS = rock.wrapT = THREE.RepeatWrapping;
+    rock.repeat.set(5, 1);
+
+    const rockMaterial = new THREE.MeshBasicMaterial({ map: rock });
+    const snowMaterial = new THREE.MeshBasicMaterial({ color: 0xdcecff });
+    const length = SUBWAY_STEP / SUBWAY_SCALE + 0.2;   // léger recouvrement entre deux tronçons
+
+    // dimensions données en unités du jeu, converties à l'échelle du tronçon
+    function slab(material, width, bottom, top, x) {
+        const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(length, (top - bottom) / SUBWAY_SCALE, width / SUBWAY_SCALE),
+            material
+        );
+        mesh.position.set(0, (top + bottom) / 2 / SUBWAY_SCALE, x / SUBWAY_SCALE);
+        segment.add(mesh);
+    }
+    for (const side of [-1, 1]) {
+        slab(snowMaterial, 20, -0.6, -0.3, side * 15.9);   // sol : de 5,9 à 25,9
+        slab(rockMaterial, 1, -0.6, 9.5, side * 10.1);     // mur : derrière les piliers
+    }
+}
 
 function updateStpeteDecor() {
     stpeteDecor.children.forEach(piece => {
