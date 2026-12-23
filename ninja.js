@@ -7,7 +7,8 @@
     // mesures de la pose debout, en unités du fichier
     var GROUND = -1.283, TALL = 2.5, CX = -0.05, CZ = 0.15;
 
-    function create(gltf, height) {
+    function create(gltf, height, kind) {
+        var kareem = kind === "kareem"; // même squelette logique, mêmes animations de jeu
         var scene = gltf.scene, root = new THREE.Group(), inner = new THREE.Group();
         var k = height / TALL;
         inner.scale.setScalar(k);
@@ -22,9 +23,58 @@
             if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; }
         });
 
+        var ANKLE = -GROUND - 1.07; // hauteur de la cheville quand le pied touche le sol
+        var rest = [];
+        if (kareem) {
+            var MIXAMO = { Hips: "Root", Spine: "LowerSpine", Head: "Head" };
+            [["Left", "L"], ["Right", "R"]].forEach(function (s) {
+                [["Arm", "Shoulder"], ["ForeArm", "Elbow"], ["Hand", "Hand"], ["HandIndex1", "HandTip"],
+                 ["UpLeg", "Leg"], ["Leg", "Knee"], ["Foot", "Foot"], ["ToeBase", "Toes"]].forEach(function (p) {
+                    MIXAMO[s[0] + p[0]] = s[1] + "_" + p[1];
+                });
+            });
+            var raw = {};
+            scene.traverse(function (o) {
+                var m = /^mixamorig:?(\w+?)_0*\d+$/.exec(o.name);
+                if (!m) return;
+                raw[m[1]] = o;
+                if (MIXAMO[m[1]]) bones[MIXAMO[m[1]]] = o;
+            });
+            // poings : on replie les doigts (mains à plat dans la pose d'origine)
+            ["Left", "Right"].forEach(function (s) {
+                [1, 2, 3].forEach(function (i) {
+                    var f = raw[s + "HandIndex" + i];
+                    if (!f) return;
+                    root.updateMatrixWorld(true);
+                    var q = f.getWorldQuaternion(new THREE.Quaternion());
+                    q.premultiply(new THREE.Quaternion().setFromAxisAngle(
+                        new THREE.Vector3(0, 0, 1), s === "Left" ? -1.25 : 1.25));
+                    f.quaternion.copy(f.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
+                });
+            });
+            // mise à l'échelle et au sol pour avoir les mêmes mesures que le ninja
+            var where = function (o) {
+                root.updateMatrixWorld(true);
+                return inner.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+            };
+            var norm = new THREE.Group();
+            norm.add(scene);
+            inner.add(norm);
+            if (where(raw.LeftToeBase).z < where(raw.LeftFoot).z) norm.rotation.y = Math.PI;
+            var low = where(raw.LeftToe_End || raw.LeftToeBase).y;
+            var size = TALL / (where(raw.HeadTop_End || raw.Head).y - low);
+            norm.scale.setScalar(size);
+            var hips = where(raw.Hips);
+            norm.position.set(CX - hips.x, GROUND - where(raw.LeftToe_End || raw.LeftToeBase).y, CZ - hips.z);
+            ANKLE = where(raw.LeftFoot).y - GROUND;
+            scene.traverse(function (o) {
+                if (o.isBone || o.name.indexOf("mixamorig") === 0) rest.push([o, o.position.clone(), o.quaternion.clone()]);
+            });
+        }
+
         // Les pistes sont lues directement (sans AnimationMixer) : chaque pose écrase
         // complètement les os, y compris ceux modifiés par la course.
-        var clip = gltf.animations[0];
+        var clip = kareem ? { duration: 10, tracks: [] } : gltf.animations[0];
         var tracks = clip.tracks.map(function (track) {
             return { value: track.createInterpolant(), bone: THREE.PropertyBinding.create(scene, track.name) };
         });
@@ -62,6 +112,7 @@
         }
 
         function at(t) {
+            rest.forEach(function (r) { r[0].position.copy(r[1]); r[0].quaternion.copy(r[2]); });
             tracks.forEach(function (tr) { tr.bone.setValue(tr.value.evaluate(t), 0); });
             root.updateWorldMatrix(true, true);
         }
@@ -74,7 +125,7 @@
             var y;
             if (hipY === null) {
                 var low = Math.min(local(bones.L_Foot, v2).y, local(bones.R_Foot, v3).y);
-                y = -GROUND - (low + 1.07); // -1.07 : cheville quand le pied touche le sol
+                y = ANKLE - low;
             } else {
                 y = hipY - v1.y;
             }
@@ -299,7 +350,7 @@
         // PIEDS NUS NOIRS ET POINGS SERRÉS
         // On retire du modèle les chaussures (bottes et sandales) et les mains ouvertes,
         // puis on accroche aux os de nouveaux pieds et des poings.
-        (function () {
+        if (!kareem) (function () {
             var skinMat = null, skinUv = null;
             scene.traverse(function (o) {
                 if (!o.isSkinnedMesh || !o.geometry.index) return;
@@ -382,10 +433,47 @@
             });
         })();
 
+        // LOBBY DE KAREEM (boucle de 10 s) : respire et regarde autour, salue, puis danse
+        function fade(t, a, b) {
+            return smooth(Math.max(0, Math.min(1, (t - a) / 0.5))) * smooth(Math.max(0, Math.min(1, (b - t) / 0.5)));
+        }
+        function mix(a, b, k) { return a + (b - a) * k; }
+
+        function lobby(t) {
+            var hello = fade(t, 2.2, 5.6), dance = fade(t, 6.0, 9.8);
+            var breath = Math.sin(t * Math.PI * 0.8), beat = t * Math.PI * 3.6;
+            var bounce = dance * Math.abs(Math.sin(beat)), sway = dance * Math.sin(beat);
+            at(STAND);
+            rot(bones.LowerSpine, X, 0.04 + 0.02 * breath + 0.12 * bounce);
+            rot(bones.LowerSpine, Y, 0.22 * sway);
+            rot(bones.LowerSpine, Z, 0.03 * Math.sin(t * Math.PI * 0.4) + 0.08 * sway - 0.06 * hello);
+            rot(bones.Head, Y, 0.35 * Math.sin(t * Math.PI * 0.4) * (1 - hello) * (1 - dance));
+            rot(bones.Head, Z, 0.12 * hello - 0.08 * sway);
+            [["L", 1], ["R", -1]].forEach(function (s) {
+                var n = s[0], side = s[1];
+                var thigh = 0.42 * bounce;
+                leg(n, side, thigh, -thigh, 0.11 + 0.05 * dance);
+                var upper = mix(0.05 + 0.03 * breath, 0.35 + 0.55 * side * sway, dance);
+                var fore = mix(0.3, 1.9 + 0.45 * side * sway, dance);
+                var u = [side * mix(0.24, 0.45, dance), -Math.cos(upper), Math.sin(upper)];
+                var f = [side * mix(0.12, 0.05, dance), -Math.cos(fore), Math.sin(fore)];
+                if (n === "R") { // grand salut de la main droite
+                    var w = [-0.95, 0.2, 0.2], h = [-0.15 + 0.5 * Math.sin(t * Math.PI * 4), 1, 0.2];
+                    u = u.map(function (x, i) { return mix(x, w[i], hello); });
+                    f = f.map(function (x, i) { return mix(x, h[i], hello); });
+                }
+                aim(bones[n + "_Shoulder"], bones[n + "_Elbow"], u[0], u[1], u[2]);
+                aim(bones[n + "_Elbow"], bones[n + "_Hand"], f[0], f[1], f[2]);
+            });
+            place(null);
+            placeCape(0.18);
+        }
+
         // toute la chorégraphie, en boucle (menu, boutique)
         var time = 0;
         function show(dt) {
             time = (time + dt) % clip.duration;
+            if (kareem) { lobby(time); return; }
             at(time);
             inner.position.set(-CX * k, -GROUND * k, -CZ * k);
             placeCape(0.18);
@@ -393,7 +481,7 @@
 
         show(0);
         return { model: root, head: head, capeAnchor: capeAnchor, run: run, jump: jump, slide: slide, show: show,
-                 still: function () { at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
+                 still: function () { if (kareem) { lobby(0); return; } at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
     }
 
     window.NinjaSkin = { file: "ninja.glb", create: create };

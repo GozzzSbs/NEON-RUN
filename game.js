@@ -1941,14 +1941,15 @@ function createJacko() {
     createGLBCharacter("grab3d-cozy-character%20(2).glb", "jacko");
 }
 function createNinja() {
+    const skinId = equippedSkin; // "ninja" ou "kareem"
     const holder = new THREE.Group();
     player = holder;
     playerParts = { arms: [], legs: [], body: null, head: null };
 
     new THREE.GLTFLoader().load(
-        NinjaSkin.file,
+        skinId === "kareem" ? "kareem.glb" : NinjaSkin.file,
         function (gltf) {
-            const ninja = NinjaSkin.create(gltf, 3);
+            const ninja = NinjaSkin.create(gltf, 3, skinId);
             holder.add(ninja.model);
             holder.userData.ninja = ninja;
             holder.userData.characterModel = ninja.model;
@@ -1973,7 +1974,7 @@ function createNinja() {
 function createPlayer() {
     player = new THREE.Group();
 
-    if (equippedSkin === "ninja") {
+    if (equippedSkin === "ninja" || equippedSkin === "kareem") {
         createNinja();
         return;
     }
@@ -4198,7 +4199,7 @@ function animateRunner() {
     const bounce = Math.abs(Math.sin(movement * 2));
 
     // ANIMATION DU NINJA
-    if (equippedSkin === "ninja") {
+    if (equippedSkin === "ninja" || equippedSkin === "kareem") {
         const ninja = player.userData.ninja;
         if (ninja) {
             const model = ninja.model;
@@ -5363,6 +5364,7 @@ if (!player || !playerParts ||
      equippedSkin !== "cooker" &&
      equippedSkin !== "shella" &&
      equippedSkin !== "ninja" &&
+     equippedSkin !== "kareem" &&
      !playerParts.body)) {
     console.error("ERREUR : le personnage n'est pas correctement initialisé !");
     return;
@@ -5591,6 +5593,14 @@ const SHOP_CATALOG = {
             currency: "diamonds",
             color: 0x8b0000,
             description: "Saltos, coups de pied et course de ninja."
+        },
+        {
+            id: "kareem",
+            name: "KAREEM",
+            price: 900,
+            currency: "diamonds",
+            color: 0xf59e0b,
+            description: "Kareem salue et danse dans le lobby."
         }
     ],
 
@@ -7159,7 +7169,8 @@ function setupShopSkinPreviews() {
         culprit: "grab3d-cozy-character%20(5).glb",
         cooker: "grab3d-cozy-character%20(6).glb",
         shella: "grab3d-cozy-character%20(7).glb",
-        ninja: "ninja.glb"
+        ninja: "ninja.glb",
+        kareem: "kareem.glb"
     };
 
     const loader = new THREE.GLTFLoader();
@@ -7178,8 +7189,8 @@ function setupShopSkinPreviews() {
         shopSkinItems.push({ id, preview, group });
 
         loader.load(file, function(gltf) {
-            if (id === "ninja") {
-                const ninja = NinjaSkin.create(gltf, 2.5);
+            if (id === "ninja" || id === "kareem") {
+                const ninja = NinjaSkin.create(gltf, 2.5, id);
                 group.add(ninja.model);
                 group.rotation.y = Math.PI;
                 shopSkinItems.forEach(item => {
@@ -7991,7 +8002,7 @@ if (
     cape.position.set(0, -0.30, -0.18);
     cape.scale.set(0.35, 0.22, 0.35);
 
-} else if (equippedSkin === "ninja" && player.userData.ninja) {
+} else if ((equippedSkin === "ninja" || equippedSkin === "kareem") && player.userData.ninja) {
     // accrochée au haut du dos : elle suit la course, le saut et la roulade
     const sx = 0.8, sy = 0.68, sz = 0.6;
     cape.scale.set(sx, sy, sz);

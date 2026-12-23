@@ -12,7 +12,8 @@
         culprit: "grab3d-cozy-character (5).glb",
         cooker: "grab3d-cozy-character (6).glb",
         shella: "grab3d-cozy-character (7).glb",
-        ninja: "ninja.glb"
+        ninja: "ninja.glb",
+        kareem: "kareem.glb"
     };
     var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff, tinso_gold: 0xffffff, krp: 0xffffff };
     var KRP_DUR = [0.15, 0.12, 0.12, 0.12, 0.12, 0.12, 0.7, 0.7];
@@ -70,7 +71,7 @@
         var lo = H * 0.2, hi = H * 0.45, minZ = Infinity, minX = Infinity, maxX = -Infinity, v = new THREE.Vector3();
         model.updateMatrixWorld(true);
         model.traverse(function (o) {
-            if ((o.isSkinnedMesh && read().skin === "ninja") || o.userData.extra) return;
+            if ((o.isSkinnedMesh && (read().skin === "ninja" || read().skin === "kareem")) || o.userData.extra) return;
             if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
             var p = o.geometry.attributes.position;
             for (var i = 0; i < p.count; i++) {
@@ -156,8 +157,8 @@
         var file = SKINS[st.skin] || SKINS["default"];
         loader.load(encodeURI(file), function (gltf) {
             if (my !== token) return;
-            if (st.skin === "ninja") {
-                ninja = NinjaSkin.create(gltf, H);
+            if (st.skin === "ninja" || st.skin === "kareem") {
+                ninja = NinjaSkin.create(gltf, H, st.skin);
                 hero.add(ninja.model);
                 var nbox = new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.3), new THREE.Vector3(0.5, H, 0.3));
                 if (st.cape) addCape(st.cape, nbox, ninja.model);

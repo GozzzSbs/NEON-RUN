@@ -8,7 +8,8 @@
         culprit: "grab3d-cozy-character (5).glb",
         cooker: "grab3d-cozy-character (6).glb",
         shella: "grab3d-cozy-character (7).glb",
-        ninja: "ninja.glb"
+        ninja: "ninja.glb",
+        kareem: "kareem.glb"
     };
 
     var screen, body, tabsEl, opener = null, currentTab = "skins", thumbs = {}, queue = Promise.resolve(), rig = null;
@@ -81,8 +82,8 @@
             if (!rig) { resolve(null); return; }
             rig.loader.load(encodeURI(GLB[id] || GLB["default"]), function (g) {
                 var m;
-                if (id === "ninja") {
-                    var ninja = NinjaSkin.create(g, 2);
+                if (id === "ninja" || id === "kareem") {
+                    var ninja = NinjaSkin.create(g, 2, id);
                     ninja.still();
                     m = ninja.model;
                 } else {
