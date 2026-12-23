@@ -2438,28 +2438,28 @@ function buildSubwayRamp(ramp) {
         (parent || ramp).add(m);
         return m;
     }
-    part(p.floor, 2.1, 0.16, 4.8, 0, 0, 0);
+    part(p.floor, 2.1, 0.16, 6.65, 0, 0, 0);
     for (const side of [-1, 1]) {
-        part(p.metal, 0.26, 0.46, 4.9, side * 1.17, 0.12, 0);   // flanc
-        part(p.light, 0.32, 0.09, 4.95, side * 1.17, 0.39, 0);  // dessus clair
-        part(p.dark, 0.05, 0.3, 4.7, side * 1.03, 0.12, 0);     // creux intérieur
-        for (let i = 0; i < 6; i++) {                            // rivets
-            part(p.light, 0.05, 0.08, 0.08, side * 1.31, 0.14, -2.05 + i * 0.82);
+        part(p.metal, 0.26, 0.46, 6.75, side * 1.17, 0.12, 0);   // flanc
+        part(p.light, 0.32, 0.09, 6.8, side * 1.17, 0.39, 0);  // dessus clair
+        part(p.dark, 0.05, 0.3, 6.55, side * 1.03, 0.12, 0);     // creux intérieur
+        for (let i = 0; i < 8; i++) {                            // rivets
+            part(p.light, 0.05, 0.08, 0.08, side * 1.31, 0.14, -2.9 + i * 0.83);
         }
     }
-    part(p.light, 2.6, 0.14, 0.22, 0, 0.03, 2.42); // lèvre du bas
-    part(p.metal, 2.6, 0.2, 0.3, 0, 0.02, -2.4);   // barre du haut
+    part(p.light, 2.6, 0.14, 0.22, 0, 0.03, 3.34); // lèvre du bas
+    part(p.metal, 2.6, 0.2, 0.3, 0, 0.02, -3.32);   // barre du haut
 
     // support vertical (on annule l'inclinaison de la rampe)
     const support = new THREE.Group();
     const angle = ramp.rotation.x;
-    const dy = 1.25 - ramp.position.y, dz = 7.3 - ramp.position.z;
+    const dy = 1.55 - ramp.position.y, dz = 7.3 - ramp.position.z;
     support.position.set(0, dy * Math.cos(angle) + dz * Math.sin(angle),
                             -dy * Math.sin(angle) + dz * Math.cos(angle));
     support.rotation.x = -angle;
     ramp.add(support);
     for (const side of [-1, 1]) {
-        part(p.dark, 0.2, 2.3, 0.2, side * 1.05, 0, 0, support);
+        part(p.dark, 0.2, 3.0, 0.2, side * 1.05, 0, 0, support);
     }
     part(p.metal, 2.3, 0.35, 0.25, 0, 0.35, 0, support);
     part(p.metal, 2.4, 0.3, 0.5, 0, -1.05, 0, support);
@@ -2533,8 +2533,8 @@ if (hasRamp) {
 
     const ramp = new THREE.Group();
 
-    ramp.position.set(0, 1.88, 8);
-    ramp.rotation.x = 0.89;
+    ramp.position.set(0, 1.88, 9.25);
+    ramp.rotation.x = 0.6;
 
     buildSubwayRamp(ramp);
 
@@ -2671,7 +2671,7 @@ for (const side of [-1, 1]) {
     train.userData.hasRamp = hasRamp;
     train.userData.shake = Math.random() * Math.PI * 2;
     train.userData.style = style.name;
-    train.userData.front = hasRamp ? 10.8 : 6.8;   // jusqu'où le train avance vers le joueur
+    train.userData.front = hasRamp ? 13.3 : 6.8;   // jusqu'où le train avance vers le joueur
     train.userData.rear = 6.8;
     useSubwayTrain(train);
     if (isPotato()) simplifyForPotato(train, 1.2);
@@ -5149,8 +5149,8 @@ if (!jumping && !ridingTrain && !rampClimbingTrain) {
         obstacle.type === "train" &&
         obstacle.object.userData.hasRamp === true &&
         Math.abs(player.position.x - obstacle.object.position.x) < 1.25 &&
-        obstacle.object.position.z > -10.5 &&
-obstacle.object.position.z < -5.5
+        obstacle.object.position.z > -12 &&
+obstacle.object.position.z < -6.5
     );
 
     if (rampTrain) {
@@ -5165,7 +5165,7 @@ if (rampClimbingTrain) {
 
     if (trainExists) {
         const progress = THREE.MathUtils.clamp(
-            (rampClimbingTrain.position.z + 10.5) / 5,
+            (rampClimbingTrain.position.z + 12) / 5.5,
             0,
             1
         );
@@ -5174,7 +5174,7 @@ if (rampClimbingTrain) {
         jumping = false;
 
         // ARRIVÉE SUR LE TOIT
-        if (rampClimbingTrain.position.z >= -5.5) {
+        if (rampClimbingTrain.position.z >= -6.5) {
             ridingTrain = rampClimbingTrain;
             rampClimbingTrain = null;
             player.position.y = TRAIN_ROOF_Y + ridingTrain.position.y;
