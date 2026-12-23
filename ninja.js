@@ -89,7 +89,7 @@
             }
         }
 
-        var X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+        var X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
         function rot(bone, axis, angle) {
             if (bone) turn(bone, new THREE.Quaternion().setFromAxisAngle(axis, angle));
@@ -161,29 +161,67 @@
 
         var landing = 0; // 1 juste après un saut, puis revient à 0
 
-        // COURSE : allure de coureur humain (foulée posée, bras près du corps)
+        // COURSE : un cycle = deux pas. 8 instants par jambe, à partir de la pose du pied :
+        // appui, passage, poussée, décollage, talon vers les fesses, genou qui monte, pied qui se tend.
+        var THIGH = [0.48, 0.08, -0.38, -0.62, -0.22, 0.48, 0.98, 0.82];
+        var KNEE  = [0.35, 0.72,  0.35,  1.05,  1.90, 2.15, 1.45, 0.50];
+        var FOOT  = [-0.2, 0.0,   0.45,  0.90,  0.65, 0.30, 0.0, -0.20]; // + = pointe vers le bas
+
+        // courbe lisse et bouclée à travers les 8 instants (t : 0 -> 1)
+        function cycle(k8, t) {
+            var x = (t - Math.floor(t)) * 8, i = Math.floor(x), u = x - i;
+            var a = k8[(i + 7) % 8], b = k8[i % 8], c = k8[(i + 1) % 8], d = k8[(i + 2) % 8];
+            return b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+        }
+
         function run(phase) {
-            phase *= 0.6; // cycle complet (deux pas) en environ 0,67 s
+            var t = phase * 0.6 / (Math.PI * 2); // cycle complet en environ 0,67 s
+            var w = t * Math.PI * 2;
+            // +1 = bras gauche devant (en même temps que la jambe droite), -1 = derrière
+            var swingL = Math.cos(w - Math.PI * 2 * 0.25);
+
             at(STAND);
-            rot(bones.LowerSpine, X, 0.17 + 0.02 * Math.cos(phase * 2) + 0.3 * landing);
-            rot(bones.LowerSpine, Y, 0.07 * Math.sin(phase));
-            [["L", 1, 0], ["R", -1, Math.PI]].forEach(function (s) {
-                var p = phase + s[2];
-                var thigh = 0.12 + 0.55 * Math.sin(p) + 0.45 * landing;
-                var swing = Math.max(0, Math.cos(p));      // jambe qui revient vers l'avant
-                var knee = 0.25 + 1.45 * swing * swing + 0.8 * landing;
-                var upper = -0.1 - 0.5 * Math.sin(p);
-                leg(s[0], s[1], thigh, thigh - knee, 0.05);
-                var fore = upper + 1.15;
-                aim(bones[s[0] + "_Shoulder"], bones[s[0] + "_Elbow"], s[1] * 0.28, -Math.cos(upper), Math.sin(upper));
-                aim(bones[s[0] + "_Elbow"], bones[s[0] + "_Hand"], s[1] * 0.02, -Math.cos(fore), Math.sin(fore));
-                wrist(s[0], fore);
+            var feet = ["L", "R"].map(function (n) {
+                var f = bones[n + "_Foot"], toe = bones[n + "_Toes"];
+                return f && toe ? local(toe, new THREE.Vector3()).sub(local(f, v3)).normalize() : null;
             });
+
+            // buste penché, épaules qui tournent avec les bras, léger roulis
+            rot(bones.LowerSpine, X, 0.22 + 0.03 * Math.cos(w * 2) + 0.3 * landing);
+            rot(bones.LowerSpine, Y, -0.20 * swingL);
+            rot(bones.LowerSpine, Z, 0.04 * Math.sin(w));
+            // la tête reste droite et regarde devant
+            rot(bones.Head, Y, 0.18 * swingL);
+            rot(bones.Head, X, -0.14);
+
+            [["L", 1, 0], ["R", -1, 0.5]].forEach(function (s, i) {
+                var n = s[0], side = s[1], q = t + s[2];
+                var thigh = cycle(THIGH, q) + 0.45 * landing;
+                var knee = cycle(KNEE, q) + 0.8 * landing;
+                leg(n, side, thigh, thigh - knee, 0.04);
+                if (feet[i]) {
+                    var d = feet[i].clone().applyAxisAngle(X, cycle(FOOT, q));
+                    aim(bones[n + "_Foot"], bones[n + "_Toes"], d.x, d.y, d.z);
+                }
+
+                // bras : grand balancier, coude plié (plus fermé devant, plus ouvert derrière)
+                var sw = swingL * side;
+                var upper = -0.12 + 0.88 * sw;
+                var fore = upper + 1.45 + 0.35 * sw;
+                // coudes un peu écartés (visibles de dos), mains qui rentrent vers le torse devant
+                aim(bones[n + "_Shoulder"], bones[n + "_Elbow"],
+                    side * (0.34 - 0.08 * sw), -Math.cos(upper), Math.sin(upper));
+                aim(bones[n + "_Elbow"], bones[n + "_Hand"],
+                    -side * (0.05 + 0.20 * Math.max(0, sw)), -Math.cos(fore), Math.sin(fore));
+                wrist(n, fore);
+            });
+
             place(null);
-            var air = Math.sin(phase); // le plus haut quand les jambes sont écartées
-            inner.position.y += 0.08 * air * air * (1 - landing) * height / 3;
+            // petit temps de suspension juste après chaque poussée
+            var air = Math.max(0, -Math.cos((t - 0.125) * Math.PI * 4));
+            inner.position.y += 0.13 * air * air * (1 - landing) * height / 3;
             inner.updateMatrixWorld(true);
-            placeCape(0.22 + 0.04 * Math.sin(phase * 2));
+            placeCape(0.26 + 0.05 * Math.sin(w * 2));
             landing = Math.max(0, landing - 0.12);
             last = 1;
         }
