@@ -1455,6 +1455,8 @@ function useSubwayTrain(train) {
     for (const z of [-3.25, 3.25]) {
         const wagon = subwayMesh(part);
         wagon.position.z = z;
+        // le modèle n'est fermé qu'à un bout : on retourne le wagon côté joueur
+        if (z > 0) wagon.rotation.y = Math.PI;
         train.add(wagon);
     }
     train.userData.wheels = [];
