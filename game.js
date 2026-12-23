@@ -8049,8 +8049,8 @@ if (equippedCape === "certified") {
     }
 
     // TISSU SOUPLE ET ANIMABLE
-const widthSegments = 10;
-const heightSegments = 14;
+const widthSegments = 16;
+const heightSegments = 22;
 
 const geometry = new THREE.BufferGeometry();
 
@@ -8376,6 +8376,125 @@ shopCapeObject = cape;
     shopCapeObject.userData.lastPhase = -1;
 }
 // ======================================================
+// TISSU MOU : la cape traîne, rebondit et ondule
+// ======================================================
+const CAPE_NODES = 5;   // points "ressorts" du haut vers le bas
+
+function softCape(cape, cloth, time) {
+    const data = cape.userData;
+    const onNinja = !!data.onNinja;
+
+    let m = data.motion;
+    if (!m) {
+        m = data.motion = {
+            time, x: player.position.x, y: player.position.y,
+            side: new Array(CAPE_NODES + 1).fill(0), sideSpeed: new Array(CAPE_NODES + 1).fill(0),
+            lift: new Array(CAPE_NODES + 1).fill(0), liftSpeed: new Array(CAPE_NODES + 1).fill(0)
+        };
+    }
+
+    const dt = Math.min(time - m.time, 0.05);
+    if (dt > 0) {
+        const vx = THREE.MathUtils.clamp((player.position.x - m.x) / dt, -9, 9);
+        const vy = THREE.MathUtils.clamp((player.position.y - m.y) / dt, -9, 9);
+        m.time = time;
+        m.x = player.position.x;
+        m.y = player.position.y;
+
+        // chaque point suit celui du dessus avec du retard : c'est ce qui donne l'effet mou
+        const steps = Math.ceil(dt / 0.008);
+        const h = dt / steps;
+        for (let step = 0; step < steps; step++) {
+            for (let n = 1; n <= CAPE_NODES; n++) {
+                const sideTarget = m.side[n - 1] - vx * 0.011;
+                const liftTarget = m.lift[n - 1] - vy * 0.011;
+                m.sideSpeed[n] += ((sideTarget - m.side[n]) * 230 - m.sideSpeed[n] * 11) * h;
+                m.liftSpeed[n] += ((liftTarget - m.lift[n]) * 230 - m.liftSpeed[n] * 11) * h;
+                m.side[n] += m.sideSpeed[n] * h;
+                m.lift[n] += m.liftSpeed[n] * h;
+            }
+        }
+    }
+
+    // déplacement d'un point du tissu (u = largeur, v = hauteur, de 0 à 1)
+    function offset(u, v) {
+        const at = v * CAPE_NODES;
+        const n = Math.min(Math.floor(at), CAPE_NODES - 1);
+        const side = THREE.MathUtils.lerp(m.side[n], m.side[n + 1], at - n);
+        const lift = THREE.MathUtils.lerp(m.lift[n], m.lift[n + 1], at - n);
+
+        const wave = Math.sin(time * 9 - v * 7 + u * 2.5) * 0.09 * v
+                   + Math.sin(time * 5.5 - v * 4 - u * 4) * 0.06 * v;
+        const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI * 0.85) * 0.14;   // ventre rond
+        const folds = Math.sin(u * Math.PI * 4 + Math.sin(time * 3) * 0.6) * 0.035 * v;
+
+        // toujours vers l'arrière, pour ne pas traverser le personnage
+        let push = Math.max(0, v * v * 0.2 + belly + wave + folds + (sliding ? v * 0.12 : 0));
+        push *= onNinja ? 0.8 : 1;
+
+        return [
+            side + Math.sin(time * 4.5 - v * 5) * 0.07 * v * v,
+            lift + push * v * 0.45 + Math.sin(u * Math.PI * 3 + time * 8) * 0.045 * v * v * v,
+            -push
+        ];
+    }
+
+    const positions = cloth.geometry.attributes.position;
+    const base = data.clothBasePositions;
+    const columns = data.widthSegments;
+    const rows = data.heightSegments;
+
+    for (let y = 0; y <= rows; y++) {
+        for (let x = 0; x <= columns; x++) {
+            const i = y * (columns + 1) + x;
+            const [dx, dy, dz] = y === 0 ? [0, 0, 0] : offset(x / columns, y / rows);
+            positions.setXYZ(i, base[i * 3] + dx, base[i * 3 + 1] + dy, base[i * 3 + 2] + dz);
+        }
+    }
+    positions.needsUpdate = true;
+    cloth.geometry.computeVertexNormals();
+    cloth.frustumCulled = false;
+
+    // les logos sont collés au tissu et se plient avec lui
+    if (!data.decals) {
+        data.decals = cape.children
+            .filter(child => child !== cloth && child.isMesh && child.geometry.parameters)
+            .map(mesh => {
+                const { width, height } = mesh.geometry.parameters;
+                const x = mesh.position.x, y = mesh.position.y;
+                mesh.geometry.dispose();
+                mesh.geometry = new THREE.PlaneGeometry(width, height, 12, 8);
+                mesh.position.set(0, 0, 0);
+                mesh.frustumCulled = false;
+                return { mesh, x, y, flat: mesh.geometry.attributes.position.array.slice() };
+            });
+    }
+
+    // position d'un point (x, y) posé sur le tissu
+    function onCloth(x, y) {
+        const v = THREE.MathUtils.clamp((2.25 - y) / 2, 0, 1);
+        const u = THREE.MathUtils.clamp(0.5 + x / THREE.MathUtils.lerp(0.76, 1.24, v), 0, 1);
+        const [dx, dy, dz] = offset(u, v);
+        return [x + dx, y + dy, -0.05 - v * 0.43 + dz - 0.03];
+    }
+
+    data.decals.forEach(decal => {
+        const p = decal.mesh.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+            const [x, y, z] = onCloth(decal.x + decal.flat[i * 3], decal.y + decal.flat[i * 3 + 1]);
+            p.setXYZ(i, x, y, z);
+        }
+        p.needsUpdate = true;
+    });
+
+    // l'anneau du badge certifié suit le centre
+    if (data.badgeRing) {
+        const [x, y, z] = onCloth(0, 1.35);
+        data.badgeRing.position.set(x, y, z - 0.03);
+    }
+}
+
+// ======================================================
 // ANIMATION CAPE
 // ======================================================
 
@@ -8387,57 +8506,7 @@ function animateCape() {
     const cloth = shopCapeObject.userData.cloth;
 
     if (cloth) {
-        const geometry = cloth.geometry;
-        const positions = geometry.attributes.position;
-        const base = shopCapeObject.userData.clothBasePositions;
-
-        const widthSegments = shopCapeObject.userData.widthSegments;
-        const heightSegments = shopCapeObject.userData.heightSegments;
-
-        const jumpingFactor = jumping ? 1 : 0;
-        const slidingFactor = sliding ? 0.3 : 0;
-
-        for (let y = 0; y <= heightSegments; y++) {
-            const v = y / heightSegments;
-
-            for (let x = 0; x <= widthSegments; x++) {
-                const index = y * (widthSegments + 1) + x;
-                const offset = index * 3;
-
-                // Le haut reste fixé au dos
-                if (y === 0) {
-                    positions.array[offset] = base[offset];
-                    positions.array[offset + 1] = base[offset + 1];
-                    positions.array[offset + 2] = base[offset + 2];
-                    continue;
-                }
-
-                const wave = Math.sin(time * 5 - v * 4 + x * 0.25);
-                const jumpWave = Math.sin(time * 7 - v * 3);
-
-                // sur le ninja, le tissu ondule moins pour ne pas traverser le corps
-                const influence = v * v * (shopCapeObject.userData.onNinja ? 0.45 : 1);
-
-                positions.array[offset] =
-                    base[offset] + wave * 0.09 * influence;
-
-                positions.array[offset + 1] =
-                    base[offset + 1] +
-                    influence * (jumpingFactor * jumpWave * 0.16);
-
-                positions.array[offset + 2] =
-                    base[offset + 2] -
-                    influence * (
-                        0.08 +
-                       wave * 0.18 +
-                        jumpingFactor * 0.28 -
-                        slidingFactor * 0.08
-                    );
-            }
-        }
-
-        positions.needsUpdate = true;
-        geometry.computeVertexNormals();
+        softCape(shopCapeObject, cloth, time);
     }
 
     // Mouvement général de la cape (sur le ninja, c'est le dos qui la porte)
