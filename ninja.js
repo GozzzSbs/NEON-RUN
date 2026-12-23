@@ -148,23 +148,29 @@
             inner.updateMatrixWorld(true);
         }
 
-        // COURSE : petites foulées rapides, talons hauts, bras bas un peu écartés
+        var landing = 0; // 1 juste après un saut, puis revient à 0
+
+        // COURSE : grandes foulées souples, coudes pliés, léger écrasement à la réception
         function run(phase) {
             at(STAND);
-            rot(bones.LowerSpine, X, 0.28);
-            rot(bones.LowerSpine, Y, 0.12 * Math.sin(phase));
+            rot(bones.LowerSpine, X, 0.3 + 0.04 * Math.cos(phase * 2) + 0.35 * landing);
+            rot(bones.LowerSpine, Y, 0.18 * Math.sin(phase));
             [["L", 1, 0], ["R", -1, Math.PI]].forEach(function (s) {
                 var p = phase + s[2];
-                var thigh = 0.2 + 0.7 * Math.sin(p);
-                var shin = thigh - 0.2 - 1.9 * Math.max(0, Math.cos(p));
-                var upper = -0.1 - 0.7 * Math.sin(p);
-                leg(s[0], s[1], thigh, shin, 0.08);
-                arm(s[0], s[1], upper, upper + 1.3, 0.6);
+                var thigh = 0.15 + 0.85 * Math.sin(p) + 0.5 * landing;
+                var lift = Math.max(0, Math.cos(p));       // jambe qui revient vers l'avant
+                var shin = thigh - 0.15 - 2.0 * lift * Math.sqrt(lift) - 0.9 * landing;
+                var upper = -0.05 - 0.9 * Math.sin(p);
+                leg(s[0], s[1], thigh, shin, 0.07);
+                arm(s[0], s[1], upper, upper + 1.45 + 0.25 * Math.sin(p), 0.35);
             });
             place(null);
-            inner.position.y += (0.04 + 0.12 * Math.abs(Math.cos(phase))) * height / 3; // rebond
+            var air = Math.cos(phase);
+            inner.position.y += (0.03 + 0.16 * air * air) * (1 - landing) * height / 3; // rebond
             inner.updateMatrixWorld(true);
-            placeCape(0.22 + 0.08 * Math.sin(phase * 2));
+            placeCape(0.25 + 0.1 * Math.sin(phase * 2));
+            landing = Math.max(0, landing - 0.12);
+            last = 1;
         }
 
         // position groupée (salto et roulade)
@@ -183,11 +189,11 @@
         // Deux sauts en alternance. Chaque ligne : [instant, buste,
         //   cuisseG, tibiaG, cuisseD, tibiaD, écartJambes, brasG, avantBrasG, brasD, avantBrasD, écartBras]
         var JUMPS = [
-            [   // bras levés en V, genoux pliés et écartés
+            [   // salto avant : appel, corps groupé, réception
                 [0.00, 0.28,  0.7, -0.2, -0.3, -1.1, 0.10,  0.5, 1.6, -0.5, 0.6, 0.6],
-                [0.22, 0.20,  1.4, -0.1,  1.2, -0.3, 0.50,  2.2, 2.6,  2.2, 2.6, 1.3],
-                [0.55, 0.15,  1.5,  0.0,  1.3, -0.2, 0.55,  2.4, 2.8,  2.4, 2.8, 1.0],
-                [0.80, 0.20,  1.1, -0.2,  0.8, -0.5, 0.35,  1.9, 2.4,  1.9, 2.4, 1.3],
+                [0.22, 0.55,  1.7, -0.3,  1.6, -0.4, 0.18,  1.2, 2.2,  1.2, 2.2, 0.4],
+                [0.55, 0.75,  2.0, -0.35, 1.85, -0.5, 0.18, 0.9, 2.1,  0.9, 2.1, 0.3],
+                [0.80, 0.40,  1.1, -0.3,  0.9, -0.5, 0.20,  1.2, 1.8,  1.2, 1.8, 1.0],
                 [1.00, 0.35,  0.6, -0.3,  0.0, -0.8, 0.10,  0.4, 1.5, -0.3, 0.9, 0.7]
             ],
             [   // grande enjambée : un genou devant, l'autre jambe qui traîne
@@ -216,6 +222,10 @@
             leg("R", -1, v[4], v[5], v[6]);
             arm("L", 1, v[7], v[8], v[11]);
             arm("R", -1, v[9], v[10], v[11]);
+            if (style === 0) { // un tour complet au milieu du saut
+                rot(bones.Root, X, Math.PI * 2 * smooth(Math.max(0, Math.min(1, (p - 0.12) / 0.74))));
+            }
+            landing = p > 0.6 ? 1 : 0;
             place(1.25 * height / 3 / k); // hanches au-dessus du sol
             placeCape(0.45);
         }
@@ -224,7 +234,10 @@
         function slide(progress) {
             var p = Math.max(0, Math.min(1, progress));
             curl();
-            rot(bones.Root, X, Math.PI * 2 * p);
+            // la roulade démarre vite puis freine avant de se relever
+            var turnP = Math.min(1, p / 0.85);
+            rot(bones.Root, X, Math.PI * 2 * (1 - Math.pow(1 - turnP, 1.6)));
+            landing = p > 0.7 ? 1 : 0; // on se relève en douceur dans la course
             place(0.8 * height / 3 / k);
             settle();
             placeCape(0.15);
