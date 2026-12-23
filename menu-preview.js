@@ -70,7 +70,7 @@
         var lo = H * 0.2, hi = H * 0.45, minZ = Infinity, minX = Infinity, maxX = -Infinity, v = new THREE.Vector3();
         model.updateMatrixWorld(true);
         model.traverse(function (o) {
-            if (o.isSkinnedMesh && read().skin === "ninja") return;
+            if ((o.isSkinnedMesh && read().skin === "ninja") || o.userData.extra) return;
             if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
             var p = o.geometry.attributes.position;
             for (var i = 0; i < p.count; i++) {

@@ -296,6 +296,92 @@
             placeCape(0.15);
         }
 
+        // PIEDS NUS NOIRS ET POINGS SERRÉS
+        // On retire du modèle les chaussures (bottes et sandales) et les mains ouvertes,
+        // puis on accroche aux os de nouveaux pieds et des poings.
+        (function () {
+            var skinMat = null, skinUv = null;
+            scene.traverse(function (o) {
+                if (!o.isSkinnedMesh || !o.geometry.index) return;
+                var g = o.geometry, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
+                var names = [], isOutfit = false;
+                for (var i = 0; i < J.count; i++) {
+                    var w = [W.getX(i), W.getY(i), W.getZ(i), W.getW(i)];
+                    var j = [J.getX(i), J.getY(i), J.getZ(i), J.getW(i)];
+                    var b = o.skeleton.bones[j[w.indexOf(Math.max.apply(null, w))]];
+                    names.push(b ? b.name : "");
+                    if (/_Hand_jnt/.test(names[i])) {
+                        isOutfit = true;
+                        if (!skinUv && g.attributes.uv) {
+                            skinMat = o.material;
+                            skinUv = [g.attributes.uv.getX(i), g.attributes.uv.getY(i)];
+                        }
+                    }
+                }
+                if (!isOutfit) return; // corps et tête : inchangés
+                var cut = /_(Hand|HandTip|Index|Thumb|Foot|Toes|Knee)_jnt/;
+                var old = g.index.array, keep = [];
+                for (var t = 0; t < old.length; t += 3) {
+                    if (cut.test(names[old[t]]) && cut.test(names[old[t + 1]]) && cut.test(names[old[t + 2]])) continue;
+                    keep.push(old[t], old[t + 1], old[t + 2]);
+                }
+                o.geometry = g.clone();
+                o.geometry.setIndex(keep);
+            });
+
+            at(STAND);
+            inner.updateMatrixWorld(true);
+            var black = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.9, metalness: 0 });
+            var skin = skinMat ? skinMat.clone() : new THREE.MeshStandardMaterial({ color: 0xaf5d40 });
+            skin.skinning = false;
+
+            // boule facettée ; si uv est donné, elle prend la couleur de peau de la texture
+            function blob(mat, sx, sy, sz, uv) {
+                var geo = new THREE.SphereGeometry(1, 10, 8);
+                if (uv) for (var i = 0; i < geo.attributes.uv.count; i++) geo.attributes.uv.setXY(i, uv[0], uv[1]);
+                var m = new THREE.Mesh(geo, mat);
+                m.scale.set(sx, sy, sz);
+                m.castShadow = true;
+                m.frustumCulled = false;
+                m.userData.extra = true;
+                return m;
+            }
+            function put(bone, mesh) {
+                inner.add(mesh);
+                inner.updateMatrixWorld(true);
+                bone.attach(mesh);
+            }
+
+            ["L", "R"].forEach(function (n) {
+                var foot = bones[n + "_Foot"], hand = bones[n + "_Hand"];
+                var tip = bones[n + "_HandTip"], thumb = bones[n + "_Thumb"];
+                if (foot) {
+                    var a = local(foot, new THREE.Vector3());
+                    var sole = blob(black, 0.11, 0.085, 0.20);
+                    sole.position.set(a.x, GROUND + 0.085, a.z + 0.09);
+                    put(foot, sole);
+                    var ankle = blob(black, 0.085, 0.14, 0.09);
+                    ankle.position.set(a.x, a.y - 0.04, a.z);
+                    put(foot, ankle);
+                }
+                if (hand && tip && thumb) {
+                    var h = local(hand, new THREE.Vector3());
+                    var dir = local(tip, new THREE.Vector3()).sub(h).normalize();
+                    var side = local(thumb, new THREE.Vector3()).sub(h).projectOnPlane(dir).normalize();
+                    // poing : masse compacte dans l'axe de l'avant-bras
+                    var fist = blob(skin, 0.095, 0.085, 0.11, skinUv);
+                    fist.position.copy(h).addScaledVector(dir, 0.08);
+                    fist.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+                    put(hand, fist);
+                    // pouce replié par-dessus les doigts
+                    var th = blob(skin, 0.038, 0.038, 0.075, skinUv);
+                    th.position.copy(h).addScaledVector(dir, 0.11).addScaledVector(side, 0.075);
+                    th.quaternion.copy(fist.quaternion);
+                    put(hand, th);
+                }
+            });
+        })();
+
         // toute la chorégraphie, en boucle (menu, boutique)
         var time = 0;
         function show(dt) {
