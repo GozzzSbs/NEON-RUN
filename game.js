@@ -5999,6 +5999,14 @@ const SHOP_CATALOG = {
         currency: "diamonds",
         color: 0xffffff,
         description: "Cape animée : le logo KRP se désintègre et se reforme."
+    },
+    {
+        id: "rxn_ink",
+        name: "RXN INK",
+        price: 500,
+        currency: "diamonds",
+        color: 0xffffff,
+        description: "Cape animée : RXN rouge en coulures d'encre."
     }
 ],
 
@@ -7187,6 +7195,12 @@ cloth.material.needsUpdate = true;
             cloth.material.emissiveIntensity = 0.9;
             setKrpFrame(cloth.material, 0);
         }
+
+        if (id === "rxn_ink") {
+            cloth.material.emissive = new THREE.Color(0xffffff);
+            cloth.material.emissiveIntensity = 0.85;
+            setRxnInkFrame(cloth.material, 0);
+        }
     
 
         // BADGE DE LA CAPE CERTIFIÉE
@@ -7382,6 +7396,10 @@ const h = rect.height * pixelRatio;
                         item.cloth.material,
                         krpFrameAt(time)
                     );
+                }
+
+                if (item.id === "rxn_ink") {
+                    setRxnInkFrame(item.cloth.material, rxnInkFrameAt(time));
                 }
 
                 if (item.ring) {
@@ -7961,6 +7979,34 @@ function setKrpFrame(material, index) {
     if (first) material.needsUpdate = true;
 }
 
+// ======================================================
+// CAPE RXN INK (ANIMÉE : 12 IMAGES)
+// ======================================================
+let rxnInkFrames = null;
+
+function getRxnInkFrames() {
+    if (!rxnInkFrames) {
+        const loader = new THREE.TextureLoader();
+        rxnInkFrames = Array.from({ length: 12 }, (_, i) =>
+            loader.load("rxn-ink-" + String(i).padStart(2, "0") + ".webp"));
+    }
+    return rxnInkFrames;
+}
+
+function rxnInkFrameAt(seconds) {
+    return Math.floor(seconds * 10) % 12;
+}
+
+function setRxnInkFrame(material, index) {
+    const tex = getRxnInkFrames()[index];
+    if (!tex || material.userData.rxnInkFrame === index) return;
+    const first = !material.map;
+    material.userData.rxnInkFrame = index;
+    material.map = tex;
+    material.emissiveMap = tex;
+    if (first) material.needsUpdate = true;
+}
+
 function createCape() {
     if (!player) return;
 
@@ -7986,7 +8032,7 @@ function createCape() {
     }
 
     if (
-        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp"].includes(equippedCape) ||
+        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink"].includes(equippedCape) ||
         !ownedCapes.includes(equippedCape)
     ) {
         return;
@@ -8052,7 +8098,7 @@ geometry.setIndex(indices);
 geometry.computeVertexNormals();
 
 const capeMaterial = new THREE.MeshStandardMaterial({
-    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp"].includes(equippedCape)
+    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink"].includes(equippedCape)
         ? 0xffffff
         : 0x030303,
     roughness: 0.85,
@@ -8077,6 +8123,12 @@ if (equippedCape === "krp") {
     capeMaterial.emissive = new THREE.Color(0xffffff);
     capeMaterial.emissiveIntensity = 0.9;
     setKrpFrame(capeMaterial, 0);
+}
+
+if (equippedCape === "rxn_ink") {
+    capeMaterial.emissive = new THREE.Color(0xffffff);
+    capeMaterial.emissiveIntensity = 0.85;
+    setRxnInkFrame(capeMaterial, 0);
 }
 
 const cloth = new THREE.Mesh(geometry, capeMaterial);
@@ -8197,7 +8249,7 @@ cape.userData.badgeRing = ringGroup;
     }
 
     // LOGOS DES AUTRES CAPES
-    else if (equippedCape !== "rs_gold" && equippedCape !== "tinso_gold" && equippedCape !== "krp") {
+    else if (equippedCape !== "rs_gold" && equippedCape !== "tinso_gold" && equippedCape !== "krp" && equippedCape !== "rxn_ink") {
 
         const logoCanvas = document.createElement("canvas");
         logoCanvas.width = 512;
@@ -8433,6 +8485,17 @@ function animateCape() {
         setKrpFrame(
             shopCapeObject.userData.cloth.material,
             krpFrameAt(time)
+        );
+    }
+
+    // Cape RXN INK : les images défilent
+    if (
+        shopCapeObject.userData.capeId === "rxn_ink" &&
+        shopCapeObject.userData.cloth
+    ) {
+        setRxnInkFrame(
+            shopCapeObject.userData.cloth.material,
+            rxnInkFrameAt(time)
         );
     }
 }
