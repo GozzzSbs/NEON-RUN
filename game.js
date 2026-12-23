@@ -29,6 +29,10 @@ const skyGeometry = new THREE.SphereGeometry(350, 32, 32);
 const skyMaterial = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    uniforms: {
+        horizon: { value: new THREE.Color(0.65, 0.85, 1.0) },
+        zenith: { value: new THREE.Color(0.05, 0.35, 0.85) }
+    },
     vertexShader: `
         varying vec3 vWorldPosition;
 
@@ -39,13 +43,14 @@ const skyMaterial = new THREE.ShaderMaterial({
         }
     `,
     fragmentShader: `
+        uniform vec3 horizon;
+        uniform vec3 zenith;
         varying vec3 vWorldPosition;
 
         void main() {
             float height = normalize(vWorldPosition).y;
 
-            vec3 horizon = vec3(0.65, 0.85, 1.0);
-            vec3 zenith = vec3(0.05, 0.35, 0.85);
+
 
             float gradient = smoothstep(-0.05, 0.8, height);
 
@@ -89,7 +94,8 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 // LUMIÈRES
 // ======================================================
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7189a0, 1.8));
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x7189a0, 1.8);
+scene.add(hemiLight);
 
 const mainLight = new THREE.DirectionalLight(0xffffff, 2);
 mainLight.position.set(-10, 25, 10);
@@ -1515,7 +1521,7 @@ new THREE.GLTFLoader().load("st-petersburg.glb", gltf => {
     function basic(src) {
         if (!materials.has(src)) {
             if (src.map) src.map.encoding = THREE.LinearEncoding;
-            const m = new THREE.MeshBasicMaterial({ map: src.map || null, side: THREE.DoubleSide });
+            const m = new THREE.MeshBasicMaterial({ map: src.map || null, color: 0x6675ad, side: THREE.DoubleSide });
             m.userData.shared = true;
             materials.set(src, m);
         }
@@ -1606,8 +1612,8 @@ function closeStpeteSides(segment) {
     rock.wrapS = rock.wrapT = THREE.RepeatWrapping;
     rock.repeat.set(5, 1);
 
-    const rockMaterial = new THREE.MeshBasicMaterial({ map: rock });
-    const snowMaterial = new THREE.MeshBasicMaterial({ color: 0xdcecff });
+    const rockMaterial = new THREE.MeshBasicMaterial({ map: rock, color: 0x596599 });
+    const snowMaterial = new THREE.MeshBasicMaterial({ color: 0x7d8fc4 });
     const length = SUBWAY_STEP / SUBWAY_SCALE + 0.2;   // léger recouvrement entre deux tronçons
 
     // dimensions données en unités du jeu, converties à l'échelle du tronçon
@@ -1626,19 +1632,83 @@ function closeStpeteSides(segment) {
 }
 
 function updateStpeteDecor() {
+    updateSnow();
     stpeteDecor.children.forEach(piece => {
         piece.position.z += speed;
         if (piece.position.z > SUBWAY_STEP) piece.position.z -= SUBWAY_COUNT * SUBWAY_STEP;
     });
 }
 
+// ======================================================
+// NUIT ET NEIGE (map ST. PETERSBURG uniquement)
+// ======================================================
+const SNOW_COUNT = 1800;
+const snow = (function () {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    const g = canvas.getContext("2d");
+    const gradient = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gradient.addColorStop(0, "rgba(255,255,255,1)");
+    gradient.addColorStop(0.5, "rgba(255,255,255,0.8)");
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 32, 32);
+
+    const positions = new Float32Array(SNOW_COUNT * 3);
+    for (let i = 0; i < SNOW_COUNT; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 36;
+        positions[i * 3 + 1] = Math.random() * 18;
+        positions[i * 3 + 2] = 10 - Math.random() * 80;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+        map: new THREE.CanvasTexture(canvas), size: 0.22, transparent: true, depthWrite: false
+    }));
+    points.frustumCulled = false;
+    points.visible = false;
+    scene.add(points);
+    return points;
+})();
+
+function setStpeteNight(night) {
+    snow.visible = night;
+    skyMaterial.uniforms.horizon.value.setRGB(...(night ? [0.12, 0.18, 0.36] : [0.65, 0.85, 1.0]));
+    skyMaterial.uniforms.zenith.value.setRGB(...(night ? [0.01, 0.02, 0.09] : [0.05, 0.35, 0.85]));
+    hemiLight.intensity = night ? 0.9 : 1.8;
+    mainLight.intensity = night ? 0.7 : 2;
+    // le soleil devient une lune
+    sun.material.color.setHex(night ? 0xe8eeff : 0xffee88);
+    sun.scale.setScalar(night ? 0.55 : 1);
+    sunGlow.color.setHex(night ? 0x8aa4ff : 0xffe6a3);
+    sunGlow.intensity = night ? 0.5 : 1.5;
+    movingClouds.forEach(cloud => cloud.traverse(o => {
+        if (o.isMesh) o.material.color.setHex(night ? 0x3b4a75 : 0xffffff);
+    }));
+}
+
+function updateSnow() {
+    const pos = snow.geometry.attributes.position;
+    for (let i = 0; i < SNOW_COUNT; i++) {
+        let x = pos.getX(i) + Math.sin(pos.getY(i) * 1.3 + i) * 0.012;
+        let y = pos.getY(i) - 0.045 - (i % 5) * 0.008;
+        let z = pos.getZ(i) + speed * 0.35;   // les flocons viennent vers le joueur
+        if (y < 0) y += 18;
+        if (z > 10) z -= 80;
+        pos.setXYZ(i, x, y, z);
+    }
+    pos.needsUpdate = true;
+}
+
 // Ciel / brouillard / sol selon la map
 function applyMapSky() {
+    setStpeteNight(selectedMap === "stpete");
     const fg = selectedMap === "fallguys", ds = selectedMap === "desert";
     if (selectedMap === "stpete") {
-        scene.background = new THREE.Color(0xbfe3ff);
-        scene.fog = new THREE.Fog(0xbfe3ff, 70, 230);
-        floor.material.color.setHex(0x8a8f9c);
+        scene.background = new THREE.Color(0x16234a);
+        scene.fog = new THREE.Fog(0x16234a, 60, 210);
+        floor.material.color.setHex(0x3a4266);
+        setStpeteNight(true);
         return;
     }
     if (selectedMap === "subway") {
@@ -5564,6 +5634,7 @@ movingBirds.forEach(bird => {
 
 // Ambiance souterraine
 if (metroActive) {
+    setStpeteNight(false);
     scene.background = new THREE.Color(0x101522);
     scene.fog = new THREE.Fog(0x101522, 20, 130);
 } else {
