@@ -148,21 +148,21 @@
             inner.updateMatrixWorld(true);
         }
 
-        // COURSE : grandes foulées, talons qui remontent, bras qui pompent
+        // COURSE : petites foulées rapides, talons hauts, bras bas un peu écartés
         function run(phase) {
             at(STAND);
-            rot(bones.LowerSpine, X, 0.38);
-            rot(bones.LowerSpine, Y, 0.18 * Math.sin(phase));
+            rot(bones.LowerSpine, X, 0.28);
+            rot(bones.LowerSpine, Y, 0.12 * Math.sin(phase));
             [["L", 1, 0], ["R", -1, Math.PI]].forEach(function (s) {
                 var p = phase + s[2];
-                var thigh = 0.15 + 0.95 * Math.sin(p);
-                var shin = thigh - 0.25 - 1.7 * Math.max(0, Math.cos(p));
-                var upper = -0.15 - 1.15 * Math.sin(p);
+                var thigh = 0.2 + 0.7 * Math.sin(p);
+                var shin = thigh - 0.2 - 1.9 * Math.max(0, Math.cos(p));
+                var upper = -0.1 - 0.7 * Math.sin(p);
                 leg(s[0], s[1], thigh, shin, 0.08);
-                arm(s[0], s[1], upper, upper + 1.6, 0.42);
+                arm(s[0], s[1], upper, upper + 1.3, 0.6);
             });
             place(null);
-            inner.position.y += (0.08 + 0.16 * Math.abs(Math.cos(phase))) * height / 3; // rebond
+            inner.position.y += (0.04 + 0.12 * Math.abs(Math.cos(phase))) * height / 3; // rebond
             inner.updateMatrixWorld(true);
             placeCape(0.22 + 0.08 * Math.sin(phase * 2));
         }
@@ -180,42 +180,44 @@
         function smooth(t) { return t * t * (3 - 2 * t); }
 
         // SAUT. progress : 0 (décollage) -> 1 (atterrissage)
-        // Deux figures en alternance : salto puis réception bras ouverts, ou grand écart en l'air.
+        // Deux sauts en alternance. Chaque ligne : [instant, buste,
+        //   cuisseG, tibiaG, cuisseD, tibiaD, écartJambes, brasG, avantBrasG, brasD, avantBrasD, écartBras]
+        var JUMPS = [
+            [   // bras levés en V, genoux pliés et écartés
+                [0.00, 0.28,  0.7, -0.2, -0.3, -1.1, 0.10,  0.5, 1.6, -0.5, 0.6, 0.6],
+                [0.22, 0.20,  1.4, -0.1,  1.2, -0.3, 0.50,  2.2, 2.6,  2.2, 2.6, 1.3],
+                [0.55, 0.15,  1.5,  0.0,  1.3, -0.2, 0.55,  2.4, 2.8,  2.4, 2.8, 1.0],
+                [0.80, 0.20,  1.1, -0.2,  0.8, -0.5, 0.35,  1.9, 2.4,  1.9, 2.4, 1.3],
+                [1.00, 0.35,  0.6, -0.3,  0.0, -0.8, 0.10,  0.4, 1.5, -0.3, 0.9, 0.7]
+            ],
+            [   // grande enjambée : un genou devant, l'autre jambe qui traîne
+                [0.00, 0.28,  0.8, -0.2, -0.4, -1.2, 0.08, -0.6, 0.6,  0.6, 1.8, 0.6],
+                [0.22, 0.25,  1.5,  0.0, -0.4, -1.6, 0.12,  0.2, 1.1,  0.4, 1.3, 1.5],
+                [0.55, 0.20,  1.4,  0.1, -0.5, -1.4, 0.15,  0.3, 1.0,  0.3, 1.0, 1.7],
+                [0.80, 0.22,  1.0, -0.1, -0.3, -1.1, 0.12,  0.2, 1.1,  0.2, 1.1, 1.3],
+                [1.00, 0.30,  0.5, -0.3,  0.1, -0.7, 0.08,  0.3, 1.5, -0.3, 1.0, 0.7]
+            ]
+        ];
         var style = 1, last = 1;
         function jump(progress) {
             var p = Math.max(0, Math.min(1, progress));
             if (p < last - 0.3) style = 1 - style; // nouveau saut
             last = p;
 
-            var tilt = 0.45;
-            if (style === 0 && p >= 0.18 && p < 0.68) {
-                curl();
-                rot(bones.Root, X, Math.PI * 2 * smooth((p - 0.18) / 0.5));
-                tilt = 0.25;
-            } else {
-                at(STAND);
-                if (p < 0.18) {            // impulsion : un genou monte, bras en l'air
-                    rot(bones.LowerSpine, X, 0.25);
-                    leg("L", 1, 1.5, -0.1, 0.1);
-                    leg("R", -1, -0.5, -1.3, 0.1);
-                    arm("L", 1, 2.3, 2.7, 0.5);
-                    arm("R", -1, -0.7, 0.3, 0.5);
-                } else if (p < 0.82) {     // en l'air : bras écartés, jambes ouvertes
-                    rot(bones.LowerSpine, X, 0.15);
-                    leg("L", 1, 0.9, -0.4, 0.45);
-                    leg("R", -1, -0.6, -1.5, 0.45);
-                    arm("L", 1, 1.6, 2.1, 2.6);
-                    arm("R", -1, 1.6, 2.1, 2.6);
-                } else {                   // réception
-                    rot(bones.LowerSpine, X, 0.45);
-                    leg("L", 1, 0.8, -0.3, 0.25);
-                    leg("R", -1, 0.2, -0.9, 0.25);
-                    arm("L", 1, 0.4, 1.3, 1.1);
-                    arm("R", -1, 0.4, 1.3, 1.1);
-                }
-            }
+            var keys = JUMPS[style], i = 1;
+            while (i < keys.length - 1 && p > keys[i][0]) i++;
+            var a = keys[i - 1], b = keys[i];
+            var t = smooth((p - a[0]) / (b[0] - a[0]));
+            var v = a.map(function (x, n) { return x + (b[n] - x) * t; });
+
+            at(STAND);
+            rot(bones.LowerSpine, X, v[1]);
+            leg("L", 1, v[2], v[3], v[6]);
+            leg("R", -1, v[4], v[5], v[6]);
+            arm("L", 1, v[7], v[8], v[11]);
+            arm("R", -1, v[9], v[10], v[11]);
             place(1.25 * height / 3 / k); // hanches au-dessus du sol
-            placeCape(tilt);
+            placeCape(0.45);
         }
 
         // ROULADE. progress : 0 -> 1 ; boule serrée près du sol, un tour complet
