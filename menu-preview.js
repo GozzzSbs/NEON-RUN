@@ -11,7 +11,8 @@
         astronaut: "grab3d-cozy-character (1).glb",
         culprit: "grab3d-cozy-character (5).glb",
         cooker: "grab3d-cozy-character (6).glb",
-        shella: "grab3d-cozy-character (7).glb"
+        shella: "grab3d-cozy-character (7).glb",
+        ninja: "ninja.glb"
     };
     var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff, tinso_gold: 0xffffff, krp: 0xffffff };
     var KRP_DUR = [0.15, 0.12, 0.12, 0.12, 0.12, 0.12, 0.7, 0.7];
@@ -40,7 +41,7 @@
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
 
     var hero = new THREE.Group(); scene.add(hero);
-    var mixer = null, capeMesh = null, capeBase = null, token = 0;
+    var ninja = null, mixer = null, capeMesh = null, capeBase = null, token = 0;
     var loader = new THREE.GLTFLoader();
     var clock = new THREE.Clock();
     var yaw = 0, dragging = false, lastX = 0, stateKey = "";
@@ -54,7 +55,7 @@
     }
 
     function clearHero() {
-        mixer = null; capeMesh = null; capeBase = null;
+        ninja = null; mixer = null; capeMesh = null; capeBase = null;
         while (hero.children.length) {
             var o = hero.children.pop();
             o.traverse(function (n) {
@@ -69,6 +70,7 @@
         var lo = H * 0.2, hi = H * 0.45, minZ = Infinity, minX = Infinity, maxX = -Infinity, v = new THREE.Vector3();
         model.updateMatrixWorld(true);
         model.traverse(function (o) {
+            if (o.isSkinnedMesh && read().skin === "ninja") return;
             if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
             var p = o.geometry.attributes.position;
             for (var i = 0; i < p.count; i++) {
@@ -148,6 +150,14 @@
         var file = SKINS[st.skin] || SKINS["default"];
         loader.load(encodeURI(file), function (gltf) {
             if (my !== token) return;
+            if (st.skin === "ninja") {
+                ninja = NinjaSkin.create(gltf, H);
+                hero.add(ninja.model);
+                var nbox = new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.3), new THREE.Vector3(0.5, H, 0.3));
+                if (st.cape) addCape(st.cape, nbox, ninja.model);
+                if (st.acc === "royal_crown") addCrown(nbox);
+                return;
+            }
             var model = gltf.scene;
             var box = new THREE.Box3().setFromObject(model);
             var s = H / (box.max.y - box.min.y);
@@ -213,6 +223,7 @@
         resize();
         var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
         if (mixer) mixer.update(dt);
+        if (ninja) ninja.show(dt);
         if (!dragging) yaw += (0 - yaw) * Math.min(1, dt * 2.5);
         hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
         ring.rotation.z = t * 0.5;

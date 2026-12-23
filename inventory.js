@@ -7,7 +7,8 @@
         astronaut: "grab3d-cozy-character (1).glb",
         culprit: "grab3d-cozy-character (5).glb",
         cooker: "grab3d-cozy-character (6).glb",
-        shella: "grab3d-cozy-character (7).glb"
+        shella: "grab3d-cozy-character (7).glb",
+        ninja: "ninja.glb"
     };
 
     var screen, body, tabsEl, opener = null, currentTab = "skins", thumbs = {}, queue = Promise.resolve(), rig = null;
@@ -76,10 +77,18 @@
             ensureRig();
             if (!rig) { resolve(null); return; }
             rig.loader.load(encodeURI(GLB[id] || GLB["default"]), function (g) {
-                var m = g.scene, box = new THREE.Box3().setFromObject(m);
-                m.scale.setScalar(2 / (box.max.y - box.min.y));
-                box.setFromObject(m);
-                m.position.set(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2);
+                var m;
+                if (id === "ninja") {
+                    var ninja = NinjaSkin.create(g, 2);
+                    ninja.still();
+                    m = ninja.model;
+                } else {
+                    m = g.scene;
+                    var box = new THREE.Box3().setFromObject(m);
+                    m.scale.setScalar(2 / (box.max.y - box.min.y));
+                    box.setFromObject(m);
+                    m.position.set(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2);
+                }
                 rig.sc.add(m);
                 rig.r.render(rig.sc, rig.cam);
                 var url = rig.r.domElement.toDataURL("image/png");

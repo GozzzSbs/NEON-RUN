@@ -1939,8 +1939,40 @@ function createShella() {
 function createJacko() {
     createGLBCharacter("grab3d-cozy-character%20(2).glb", "jacko");
 }
+function createNinja() {
+    const holder = new THREE.Group();
+    player = holder;
+    playerParts = { arms: [], legs: [], body: null, head: null };
+
+    new THREE.GLTFLoader().load(
+        NinjaSkin.file,
+        function (gltf) {
+            const ninja = NinjaSkin.create(gltf, 3);
+            holder.add(ninja.model);
+            holder.userData.ninja = ninja;
+            holder.userData.characterModel = ninja.model;
+            holder.userData.characterReady = true;
+            ninja.run(0);
+            if (player === holder) applyShopAccessory();
+        },
+        undefined,
+        function (error) {
+            console.error("ERREUR CHARGEMENT ninja :", error);
+        }
+    );
+
+    holder.rotation.y = Math.PI;
+    holder.position.set(0, 0, 0);
+    scene.add(holder);
+}
+
 function createPlayer() {
     player = new THREE.Group();
+
+    if (equippedSkin === "ninja") {
+        createNinja();
+        return;
+    }
 
 if (equippedSkin === "street_king") {
     createStreetKing();
@@ -4161,6 +4193,31 @@ function animateRunner() {
     const swing = Math.sin(movement);
     const bounce = Math.abs(Math.sin(movement * 2));
 
+    // ANIMATION DU NINJA
+    if (equippedSkin === "ninja") {
+        const ninja = player.userData.ninja;
+        if (ninja) {
+            const model = ninja.model;
+            model.rotation.set(0, 0, 0);
+            model.position.set(0, 0, 0);
+
+            if (sliding) {
+                const angle = (1 - slideTimer / 50) * Math.PI * 2;
+                ninja.slide();
+                model.rotation.x = angle;
+                model.position.y = 1.32 - 1.32 * Math.cos(angle);
+                model.position.z = -1.32 * Math.sin(angle);
+            } else if (jumping) {
+                const start = selectedMode === "lava" ? 0.48 : JUMP_VELOCITY;
+                ninja.jump((start - jumpVelocity) / (2 * start));
+            } else {
+                ninja.run(movement * 1.6);
+            }
+        }
+        animateCape();
+        return;
+    }
+
     // ANIMATION DES MODÈLES GLB
     if (
     equippedSkin === "street_king" ||
@@ -5300,6 +5357,7 @@ if (!player || !playerParts ||
      equippedSkin !== "culprit" &&
      equippedSkin !== "cooker" &&
      equippedSkin !== "shella" &&
+     equippedSkin !== "ninja" &&
      !playerParts.body)) {
     console.error("ERREUR : le personnage n'est pas correctement initialisé !");
     return;
@@ -5516,6 +5574,14 @@ const SHOP_CATALOG = {
             currency: "diamonds",
             color: 0xff69b4,
             description: "La Ptite Fille."
+        },
+        {
+            id: "ninja",
+            name: "NINJA",
+            price: 900,
+            currency: "diamonds",
+            color: 0x8b0000,
+            description: "Saltos, coups de pied et course de ninja."
         }
     ],
 
@@ -7071,7 +7137,8 @@ function setupShopSkinPreviews() {
         astronaut: "grab3d-cozy-character%20(1).glb",
         culprit: "grab3d-cozy-character%20(5).glb",
         cooker: "grab3d-cozy-character%20(6).glb",
-        shella: "grab3d-cozy-character%20(7).glb"
+        shella: "grab3d-cozy-character%20(7).glb",
+        ninja: "ninja.glb"
     };
 
     const loader = new THREE.GLTFLoader();
@@ -7090,6 +7157,15 @@ function setupShopSkinPreviews() {
         shopSkinItems.push({ id, preview, group });
 
         loader.load(file, function(gltf) {
+            if (id === "ninja") {
+                const ninja = NinjaSkin.create(gltf, 2.5);
+                group.add(ninja.model);
+                group.rotation.y = Math.PI;
+                shopSkinItems.forEach(item => {
+                    if (item.group === group) item.ninja = ninja;
+                });
+                return;
+            }
             const model = gltf.scene;
 
             if (id === "default") {
@@ -7155,6 +7231,11 @@ function setupShopSkinPreviews() {
                 shopSkinRenderer.clear(true, true, true);
 
                 item.group.rotation.y = Math.PI + time * 0.7;
+                if (item.ninja) {
+                    item.ninja.show(Math.min((time - (item.last || time)), 0.1));
+                    item.last = time;
+                    item.group.rotation.y = 0;
+                }
 
                 shopSkinCamera.aspect = w / h;
                 shopSkinCamera.updateProjectionMatrix();
@@ -7330,7 +7411,12 @@ function handleShopItem(item, category) {
     // ÉQUIPEMENT
     if (isSkin) {
         equippedSkin = item.id;
+        // reconstruit le modèle 3D pour que la partie utilise le nouveau personnage
+        if (player) scene.remove(player);
+        createPlayer();
         applyShopSkin();
+        applyShopCape();
+        applyShopAccessory();
     } else if (isCape) {
         equippedCape = item.id;
         applyShopCape();
@@ -8104,6 +8190,8 @@ const crown = new THREE.Mesh(
                     headBone = obj;
                 }
             });
+
+            if (player.userData.ninja) headBone = player.userData.ninja.head;
 
             if (!headBone) {
                 console.error("OS DE LA TÊTE INTROUVABLE");
