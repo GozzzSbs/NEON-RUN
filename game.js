@@ -4210,7 +4210,7 @@ function animateRunner() {
                 const start = selectedMode === "lava" ? 0.48 : JUMP_VELOCITY;
                 ninja.jump((start - jumpVelocity) / (2 * start));
             } else {
-                ninja.run(movement * 1.7);
+                ninja.run(frame * Math.PI / 12); // un cycle = 0,4 s
             }
         }
         animateCape();
