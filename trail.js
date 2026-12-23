@@ -2,7 +2,7 @@
    restent derrière lui quand il change de voie. */
 (function () {
     "use strict";
-    var LIFE = 18, EVERY = 3, DRIFT = 0.09, COLOR = 0x6fe6ff;
+    var LIFE = 30, EVERY = 2, DRIFT = 0.09, COLOR = 0x35dcff, OPACITY = 0.8;
     var ghosts = [], tick = 0, v = new THREE.Vector3();
 
     function equipped() { return localStorage.getItem("neonEquippedTrail") || ""; }
@@ -19,7 +19,7 @@
     function snapshot(scene, player) {
         var source = player.userData.characterModel || player;
         var material = new THREE.MeshBasicMaterial({
-            color: COLOR, transparent: true, opacity: 0.45, depthWrite: false
+            color: COLOR, transparent: true, opacity: OPACITY, depthWrite: false
         });
         var group = new THREE.Group();
         player.updateMatrixWorld(true);
@@ -49,7 +49,7 @@
             var g = ghosts[i];
             g.life--;
             g.group.position.z += DRIFT;
-            g.material.opacity = 0.45 * g.life / LIFE;
+            g.material.opacity = OPACITY * g.life / LIFE;
             if (g.life <= 0) { remove(g); ghosts.splice(i, 1); }
         }
         if (equipped() !== "lane_echo" || !player) return;
