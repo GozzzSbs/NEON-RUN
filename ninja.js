@@ -72,6 +72,18 @@
             });
         }
 
+        if (kareem) {
+            // ses couleurs de sommets sont à zéro (corps transparent) : seule la texture doit compter
+            scene.traverse(function (o) {
+                if (!o.isMesh) return;
+                if (o.geometry.attributes.color) o.geometry.deleteAttribute("color");
+                o.material.vertexColors = false;
+                o.material.transparent = false;
+                o.material.emissiveIntensity = 0.3; // sinon il brille trop
+                o.material.needsUpdate = true;
+            });
+        }
+
         // Les pistes sont lues directement (sans AnimationMixer) : chaque pose écrase
         // complètement les os, y compris ceux modifiés par la course.
         var clip = kareem ? { duration: 10, tracks: [] } : gltf.animations[0];

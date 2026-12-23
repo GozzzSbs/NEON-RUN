@@ -1,9 +1,9 @@
-/* lobby-bg.js — fond animé du lobby (soleil néon, ville, grille qui défile) */
+/* lobby-bg.js — fond animé du lobby (jungle : temple, arbres, lianes, lucioles) */
 (function () {
     "use strict";
     var cv = document.getElementById("nr2Bg"), menu = document.getElementById("menu");
     if (!cv || !menu) return;
-    var g = cv.getContext("2d"), W = 0, H = 0, stars = [], layers = [], last = 0;
+    var g = cv.getContext("2d"), W = 0, H = 0, layers = [], last = 0;
 
     function rng(seed) {
         return function () {
@@ -14,25 +14,31 @@
         };
     }
 
+    var leaves = [], vines = [], flies = [];
     function build() {
-        var r = rng(11), horizon = H * 0.64, WIN = ["#00e0ff", "#ff3fd0", "#ffd23f"];
-        stars = [];
-        for (var i = 0; i < 140; i++) stars.push({ x: r() * W, y: r() * horizon * 0.95, s: r() * 1.3 + 0.3, p: r() * 6 });
-        layers = [];
-        [0, 1].forEach(function (L) {
-            var arr = [], x = -10;
-            while (x < W + 10) {
-                var w = 26 + r() * 58, h = H * (L ? 0.1 : 0.17) * (0.5 + r() * 1.2), wins = [];
-                for (var wy = 8; wy < h - 6; wy += 11) {
-                    for (var wx = 5; wx < w - 6; wx += 9) {
-                        if (r() < 0.28) wins.push({ x: wx, y: wy, c: WIN[Math.floor(r() * 3)], p: r() * 6 });
-                    }
-                }
-                arr.push({ x: x, w: w, h: h, wins: wins });
-                x += w + (L ? 2 : 4);
+        var r = rng(11), i;
+        layers = []; leaves = []; vines = []; flies = [];
+        // 3 rideaux d'arbres, du plus lointain au plus proche
+        [["#3f8f63", 0.34], ["#1f6a43", 0.25], ["#0e4429", 0.16]].forEach(function (L) {
+            var blobs = [];
+            for (var x = -40; x < W + 40; x += 28 + r() * 34) {
+                // plus bas au milieu pour laisser voir le temple et le perso
+                var side = 0.45 + 1.1 * Math.abs(x / W - 0.5);
+                blobs.push({ x: x, h: H * L[1] * side * (0.7 + r() * 0.6), r: 30 + r() * 46 });
             }
-            layers.push(arr);
+            layers.push({ color: L[0], blobs: blobs });
         });
+        for (i = 0; i < 16; i++) vines.push({ x: r() * W, len: H * (0.08 + r() * 0.26), p: r() * 6 });
+        for (i = 0; i < 90; i++) { // grandes feuilles qui encadrent l'écran
+            var left = i % 2 === 0, top = i < 56;
+            leaves.push({
+                x: top ? r() * W : (left ? r() * W * 0.07 : W - r() * W * 0.07),
+                y: top ? r() * H * 0.08 - 12 : H * (0.1 + r() * 0.9),
+                s: 34 + r() * 52, a: top ? 0.6 + r() * 1.9 : (left ? -0.6 : 3.7) + r() * 1.2,
+                p: r() * 6, c: ["#0b3d22", "#12582e", "#1c7438", "#2b8a3e"][Math.floor(r() * 4)]
+            });
+        }
+        for (i = 0; i < 40; i++) flies.push({ x: r() * W, y: H * (0.25 + r() * 0.65), p: r() * 6 });
     }
 
     function resize() {
@@ -53,69 +59,83 @@
         if (menu.classList.contains("hidden") || document.body.classList.contains("potato") || now - last < 33) return;
         last = now;
         if (!resize()) return;
-        var tt = now / 1000, horizon = H * 0.64;
+        var tt = now / 1000, horizon = H * 0.64, i;
 
-        // ciel
+        // ciel chaud à travers la canopée
         var sky = g.createLinearGradient(0, 0, 0, horizon);
-        sky.addColorStop(0, "#07031c"); sky.addColorStop(0.55, "#251059"); sky.addColorStop(1, "#7a1f8f");
+        sky.addColorStop(0, "#0f4a4a"); sky.addColorStop(0.55, "#4fae82"); sky.addColorStop(1, "#ffe9a3");
         g.fillStyle = sky; g.fillRect(0, 0, W, horizon);
 
-        // étoiles
-        stars.forEach(function (s) {
-            g.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(tt * 1.2 + s.p));
-            g.fillStyle = "#fff"; g.fillRect(s.x, s.y, s.s, s.s);
+        // rayons de soleil
+        for (i = 0; i < 7; i++) {
+            var x = W * (0.2 + i * 0.1) + Math.sin(tt * 0.3 + i) * 14;
+            g.fillStyle = "rgba(255,244,180," + (0.06 + 0.04 * Math.sin(tt * 0.8 + i * 2)) + ")";
+            g.beginPath(); g.moveTo(W / 2, -40); g.lineTo(x - 34, horizon); g.lineTo(x + 34, horizon); g.fill();
+        }
+
+        // temple à degrés au loin
+        g.fillStyle = "#6f9a73";
+        for (i = 0; i < 6; i++) {
+            var tw = H * (0.62 - i * 0.085), th = H * 0.055;
+            g.fillRect(W / 2 - tw / 2, horizon - (i + 1) * th, tw, th + 1);
+        }
+        g.fillStyle = "#4d7656"; g.fillRect(W / 2 - H * 0.035, horizon - H * 0.33, H * 0.07, H * 0.33);
+
+        // arbres
+        layers.forEach(function (L) {
+            g.fillStyle = L.color;
+            L.blobs.forEach(function (b) {
+                g.fillRect(b.x - 6, horizon - b.h, 12, b.h);
+                g.beginPath();
+                g.arc(b.x, horizon - b.h, b.r, 0, 7);
+                g.arc(b.x + b.r * 0.6, horizon - b.h + b.r * 0.5, b.r * 0.7, 0, 7);
+                g.arc(b.x - b.r * 0.6, horizon - b.h + b.r * 0.5, b.r * 0.7, 0, 7);
+                g.fill();
+            });
+            g.fillRect(0, horizon - H * 0.035, W, H * 0.035 + 1);
+        });
+
+        // sol : herbe et sentier de terre
+        var floor = g.createLinearGradient(0, horizon, 0, H);
+        floor.addColorStop(0, "#2f6b2c"); floor.addColorStop(1, "#0b2410");
+        g.fillStyle = floor; g.fillRect(0, horizon, W, H - horizon);
+        var path = g.createLinearGradient(0, horizon, 0, H);
+        path.addColorStop(0, "#c9a45c"); path.addColorStop(1, "#5b3d1c");
+        g.fillStyle = path;
+        g.beginPath(); g.moveTo(W * 0.47, horizon); g.lineTo(W * 0.53, horizon);
+        g.lineTo(W * 0.85, H); g.lineTo(W * 0.15, H); g.fill();
+
+        // lianes
+        g.lineWidth = 3; g.strokeStyle = "#1d5a2a"; g.fillStyle = "#2b8a3e";
+        vines.forEach(function (v) {
+            var sway = Math.sin(tt * 0.9 + v.p) * 14;
+            g.beginPath(); g.moveTo(v.x, -5); g.quadraticCurveTo(v.x - sway, v.len * 0.5, v.x + sway, v.len); g.stroke();
+            g.beginPath(); g.ellipse(v.x + sway, v.len, 6, 12, sway * 0.02, 0, 7); g.fill();
+        });
+
+        // feuillage au premier plan
+        leaves.forEach(function (l) {
+            g.save();
+            g.translate(l.x, l.y); g.rotate(l.a + Math.sin(tt * 0.8 + l.p) * 0.07);
+            g.fillStyle = l.c;
+            g.beginPath(); g.moveTo(0, 0);
+            g.quadraticCurveTo(l.s * 0.5, -l.s * 0.42, l.s * 1.4, 0);
+            g.quadraticCurveTo(l.s * 0.5, l.s * 0.42, 0, 0);
+            g.fill();
+            g.strokeStyle = "rgba(190,255,150,0.25)"; g.lineWidth = 1.5;
+            g.beginPath(); g.moveTo(0, 0); g.lineTo(l.s * 1.2, 0); g.stroke();
+            g.restore();
+        });
+
+        // lucioles
+        g.fillStyle = "#fff2a0";
+        flies.forEach(function (f) {
+            g.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin(tt * 1.5 + f.p));
+            g.beginPath();
+            g.arc(f.x + Math.sin(tt * 0.6 + f.p) * 18, f.y + Math.cos(tt * 0.8 + f.p) * 12, 2.2, 0, 7);
+            g.fill();
         });
         g.globalAlpha = 1;
-
-        // soleil rayé
-        var R = Math.min(W, H) * 0.27, cx = W * 0.5, cy = horizon - R * 0.28;
-        g.save();
-        g.beginPath(); g.rect(0, 0, W, horizon); g.clip();
-        var sun = g.createLinearGradient(0, cy - R, 0, cy + R);
-        sun.addColorStop(0, "#ffd23f"); sun.addColorStop(0.55, "#ff6a5a"); sun.addColorStop(1, "#ff2fa0");
-        g.shadowColor = "#ff3fa0"; g.shadowBlur = 40;
-        g.fillStyle = sun; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
-        g.shadowBlur = 0;
-        g.fillStyle = sky;
-        for (var k = 1; k <= 8; k++) g.fillRect(cx - R, cy + R * (0.02 + k * 0.115), R * 2, k * R * 0.014 + 1);
-        g.restore();
-
-        // villes (2 plans)
-        layers.forEach(function (arr, L) {
-            g.fillStyle = L ? "#130830" : "#0a0420";
-            arr.forEach(function (b) {
-                var by = horizon - b.h;
-                g.fillRect(b.x, by, b.w, b.h + 1);
-                b.wins.forEach(function (w) {
-                    g.globalAlpha = (L ? 0.55 : 0.85) * (0.55 + 0.45 * Math.sin(tt * 1.7 + w.p));
-                    g.fillStyle = w.c; g.fillRect(b.x + w.x, by + w.y, 3, 4);
-                });
-                g.globalAlpha = 1; g.fillStyle = L ? "#130830" : "#0a0420";
-            });
-        });
-
-        // sol
-        var floor = g.createLinearGradient(0, horizon, 0, H);
-        floor.addColorStop(0, "#2a0a52"); floor.addColorStop(1, "#06021a");
-        g.fillStyle = floor; g.fillRect(0, horizon, W, H - horizon);
-
-        // grille en perspective (défile vers nous)
-        var fh = H - horizon, n = 14, off = (tt * 0.35) % 1, i;
-        g.lineWidth = 1.5;
-        for (i = -18; i <= 18; i++) {
-            g.strokeStyle = "rgba(0,224,255,0.38)";
-            g.beginPath(); g.moveTo(W / 2 + i * W * 0.012, horizon); g.lineTo(W / 2 + i * W * 0.11, H); g.stroke();
-        }
-        for (i = 0; i < n; i++) {
-            var p = ((i + off) % n) / n, y = horizon + fh * p * p;
-            g.strokeStyle = "rgba(255,63,208," + (0.15 + 0.7 * p) + ")";
-            g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
-        }
-
-        // lueur d'horizon
-        var glow = g.createLinearGradient(0, horizon - 40, 0, horizon + 30);
-        glow.addColorStop(0, "rgba(255,63,160,0)"); glow.addColorStop(0.55, "rgba(255,63,160,0.55)"); glow.addColorStop(1, "rgba(255,63,160,0)");
-        g.fillStyle = glow; g.fillRect(0, horizon - 40, W, 70);
     }
 
     requestAnimationFrame(draw);
