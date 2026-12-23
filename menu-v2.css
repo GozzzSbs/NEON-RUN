@@ -82,3 +82,9 @@
 /* mode potato : le lobby devient simple et léger */
 body.potato #menu.nr2 #nr2Bg{display:none}
 body.potato #menu.nr2{background:linear-gradient(180deg,#1b1250,#07031c)!important}
+
+/* NOËL : de la neige posée sur les boutons */
+#menu.nr2 .nr2-playbtn,#menu.nr2 .nr2-tabs,#menu.nr2 .nr2-desc,#menu.nr2 .nr2-pill,#menu.nr2 .nr2-keys,#menu.nr2 .nr2-logout,#menu.nr2 .nr2-nav button{position:relative;overflow:visible}
+#menu.nr2 .nr2-nav button{align-self:flex-start}
+#menu.nr2 .nr2-playbtn::before,#menu.nr2 .nr2-tabs::before,#menu.nr2 .nr2-desc::before,#menu.nr2 .nr2-pill::before,#menu.nr2 .nr2-keys::before,#menu.nr2 .nr2-logout::before,#menu.nr2 .nr2-nav button::before{content:"";position:absolute;left:3%;right:3%;top:-8px;height:19px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath fill='%23f4f9ff' d='M2 14C4 4 14 5 24 6C40 0 60 1 74 5C92 0 118 1 132 5C150 0 172 1 184 6C194 5 199 9 198 15C192 19 188 12 180 12C174 12 174 22 167 22C160 22 162 11 152 11C140 11 140 16 128 15C118 14 118 10 108 11C100 12 102 19 95 19C88 19 90 11 80 11C68 10 66 15 54 14C46 13 46 23 39 23C32 23 34 12 24 12C16 12 10 20 2 14Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,30,70,.45))}
+#menu.nr2 .nr2-nav button::before{left:-4px;right:-4px;top:-3px;height:13px}
