@@ -2396,6 +2396,75 @@ function createBarrier(laneIndex, z, forceVariant) {
 
     return barrier;
 }
+// ---------- PENTE FAÇON SUBWAY SURFERS ----------
+// plancher brun usé, gros flancs en métal bleu-gris à rivets, support sous le haut
+let _rampParts = null;
+function rampParts() {
+    if (_rampParts) return _rampParts;
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 256;
+    const g = c.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 128, 0);
+    grad.addColorStop(0, "#5e4320");
+    grad.addColorStop(0.5, "#a9813f");
+    grad.addColorStop(1, "#5e4320");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 256);
+    // taches de rouille et de saleté
+    for (let i = 0; i < 420; i++) {
+        g.fillStyle = i % 3 ? "rgba(60,38,14,0.22)" : "rgba(222,180,100,0.20)";
+        g.fillRect(Math.random() * 128, Math.random() * 256, 2 + Math.random() * 7, 2 + Math.random() * 12);
+    }
+    // joints entre les plaques
+    for (let y = 0; y < 256; y += 42) {
+        g.fillStyle = "#4a3418"; g.fillRect(0, y, 128, 3);
+        g.fillStyle = "rgba(255,220,150,0.35)"; g.fillRect(0, y + 3, 128, 2);
+    }
+    const basic = color => new THREE.MeshBasicMaterial({ color: color });
+    _rampParts = {
+        unit: new THREE.BoxGeometry(1, 1, 1),
+        floor: new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }),
+        metal: basic(0x5f7f9c), light: basic(0x9dbbd2), dark: basic(0x33495f)
+    };
+    return _rampParts;
+}
+
+function buildSubwayRamp(ramp) {
+    const p = rampParts();
+    function part(material, sx, sy, sz, x, y, z, parent) {
+        const m = new THREE.Mesh(p.unit, material);
+        m.scale.set(sx, sy, sz);
+        m.position.set(x, y, z);
+        (parent || ramp).add(m);
+        return m;
+    }
+    part(p.floor, 2.1, 0.16, 4.8, 0, 0, 0);
+    for (const side of [-1, 1]) {
+        part(p.metal, 0.26, 0.46, 4.9, side * 1.17, 0.12, 0);   // flanc
+        part(p.light, 0.32, 0.09, 4.95, side * 1.17, 0.39, 0);  // dessus clair
+        part(p.dark, 0.05, 0.3, 4.7, side * 1.03, 0.12, 0);     // creux intérieur
+        for (let i = 0; i < 6; i++) {                            // rivets
+            part(p.light, 0.05, 0.08, 0.08, side * 1.31, 0.14, -2.05 + i * 0.82);
+        }
+    }
+    part(p.light, 2.6, 0.14, 0.22, 0, 0.03, 2.42); // lèvre du bas
+    part(p.metal, 2.6, 0.2, 0.3, 0, 0.02, -2.4);   // barre du haut
+
+    // support vertical (on annule l'inclinaison de la rampe)
+    const support = new THREE.Group();
+    const angle = ramp.rotation.x;
+    const dy = 1.25 - ramp.position.y, dz = 7.3 - ramp.position.z;
+    support.position.set(0, dy * Math.cos(angle) + dz * Math.sin(angle),
+                            -dy * Math.sin(angle) + dz * Math.cos(angle));
+    support.rotation.x = -angle;
+    ramp.add(support);
+    for (const side of [-1, 1]) {
+        part(p.dark, 0.2, 2.3, 0.2, side * 1.05, 0, 0, support);
+    }
+    part(p.metal, 2.3, 0.35, 0.25, 0, 0.35, 0, support);
+    part(p.metal, 2.4, 0.3, 0.5, 0, -1.05, 0, support);
+}
+
 function createTrain(laneIndex, z, forceRamp) {
 
     const train = new THREE.Group();
@@ -2467,47 +2536,7 @@ if (hasRamp) {
     ramp.position.set(0, 1.88, 8);
     ramp.rotation.x = 0.89;
 
-    // SURFACE DE LA RAMPE
-    const rampSurface = new THREE.Mesh(
-        new THREE.BoxGeometry(2.4, 0.18, 4.8),
-        mat(0x687782)
-    );
-
-    ramp.add(rampSurface);
-
-    // BANDES JAUNES ANTIDÉRAPANTES
-    const stripeMaterial = mat(0xffc928);
-
-    for (let i = 0; i < 5; i++) {
-
-        const stripe = new THREE.Mesh(
-            new THREE.BoxGeometry(2.15, 0.035, 0.12),
-            stripeMaterial
-        );
-
-        stripe.position.set(
-            0,
-            0.105,
-            -1.9 + i * 0.95
-        );
-
-        ramp.add(stripe);
-    }
-
-    // REBORDS LATÉRAUX
-    const railMaterial = mat(0x252c34);
-
-    for (const side of [-1, 1]) {
-
-        const rail = new THREE.Mesh(
-            new THREE.BoxGeometry(0.12, 0.22, 4.8),
-            railMaterial
-        );
-
-        rail.position.set(side * 1.12, 0.11, 0);
-
-        ramp.add(rail);
-    }
+    buildSubwayRamp(ramp);
 
     train.add(ramp);
 
