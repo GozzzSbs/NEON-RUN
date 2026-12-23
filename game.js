@@ -2898,6 +2898,9 @@ new THREE.GLTFLoader().load("coin.glb", gltf => {
 
 function createCoin(laneIndex, z, height = 1.3, onTrain = false, train = null) {
 
+    // en No Coin, pas de pièces sur les toits : on ne pourrait pas les éviter
+    if (onTrain && selectedMode === "nocoin") return;
+
     const coin = new THREE.Group();
 
     if (coinTemplate) {
@@ -3333,7 +3336,7 @@ if (selectedMode === "metro") {
     );
 
     // Pièces dans la voie restée libre
-    if (selectedMode !== "nocoin") {
+    if (selectedMode !== "lava") {
         const coinPattern = Math.floor(Math.random() * 5);
 
 if (coinPattern === 0) {
@@ -3413,7 +3416,6 @@ const patterns = [
 const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * patterns.length)];
 // AJOUT DE PIÈCES DANS LES PARCOURS SANS PIÈCES
 if (
-    selectedMode !== "nocoin" &&
     selectedMode !== "lava" &&
     !["single", "double", "jumps", "arc", "coinZigzag", "wallGap", "stairBarriers", "jumpWall", "trainRun", "zigzagTrains", "roofRun", "corridor", "overUnder", "weaveLoop"].includes(pattern) &&
     Math.random() < 0.75
@@ -3437,7 +3439,7 @@ function createRandomObstacle(lane, z) {
 // =====================================
 // ENCHAÎNEMENTS STYLE "RUNNER" (même obstacles, nouvelles dispositions)
 // =====================================
-const sbCoinsOn = selectedMode !== "nocoin" && selectedMode !== "lava";
+const sbCoinsOn = selectedMode !== "lava";
 const sbCoin = (l, z, h) => { if (sbCoinsOn) createCoin(l, z, h); };
 const sbLine = (l, z0, n, step = 3, h) => {
     for (let i = 0; i < n; i++) sbCoin(l, z0 - i * step, h);
@@ -4803,6 +4805,66 @@ function getFarthestRearZ() {
     return far;
 }
 
+// PIÈCES EN PLUS : des lignes dans les voies libres du nouveau motif
+function addExtraCoins(oStart, cStart) {
+    if (selectedMode === "lava") return;
+    const zs = obstacles.slice(oStart).map(o => o.object.position.z).concat(
+        coinObjects.slice(cStart).filter(c => !c.userData.onTrain).map(c => c.position.z));
+    if (!zs.length) return;
+    const near = Math.max(...zs), far = Math.min(...zs);
+
+    function free(lane, z) {
+        const x = lanePositions[lane];
+        return !obstacles.some(o => {
+            const e = extentOf(o), dz = z - o.object.position.z;
+            return Math.abs(o.object.position.x - x) < 1.6 && dz > -(e.rear + 3) && dz < e.front + 3;
+        }) && !coinObjects.some(c => !c.userData.onTrain &&
+            Math.abs(c.position.x - x) < 1 && Math.abs(c.position.z - z) < 2.5);
+    }
+
+    let lane = Math.floor(Math.random() * 3);
+    for (let start = near; start > far; start -= 26) { // une ligne de 6 pièces tous les 26 m
+        lane = [lane, (lane + 1) % 3, (lane + 2) % 3].find(l => free(l, start - 7));
+        if (lane === undefined) { lane = 0; continue; }
+        for (let i = 0; i < 6; i++) {
+            const z = start - i * 3;
+            if (free(lane, z)) createCoin(lane, z);
+        }
+    }
+}
+
+// NO COIN : on garde toujours un chemin sans pièce, avec le temps de changer de voie
+let noCoinLane = 1;
+function keepNoCoinPath(cStart) {
+    if (selectedMode !== "nocoin") return;
+    const fresh = coinObjects.slice(cStart);
+    if (!fresh.length) return;
+    const near = Math.max(...fresh.map(c => c.position.z)), far = Math.min(...fresh.map(c => c.position.z));
+    const trainAhead = (lane, z) => obstacles.some(o => {
+        if (o.type !== "train" || Math.abs(o.object.position.x - lanePositions[lane]) > 1.6) return false;
+        const e = extentOf(o);
+        return o.object.position.z + e.front > z - 18 && o.object.position.z - e.rear < z;
+    });
+    const clear = (lanes, from, to) => {
+        for (const c of coinObjects.slice()) {
+            if (!c.userData.onTrain && c.position.z <= from && c.position.z >= to &&
+                lanes.some(l => Math.abs(c.position.x - lanePositions[l]) < 1)) removeCoinNow(c);
+        }
+    };
+    for (let z = near; z >= far; z -= 3) {
+        if (trainAhead(noCoinLane, z)) {
+            const next = [1, 0, 2].find(l => l !== noCoinLane && !trainAhead(l, z));
+            if (next !== undefined) {
+                // zone de changement de voie dégagée (en passant par le milieu si besoin)
+                const lanes = Math.abs(next - noCoinLane) === 2 ? [0, 1, 2] : [noCoinLane, next];
+                clear(lanes, z + 6, z - 12);
+                noCoinLane = next;
+            }
+        }
+        clear([noCoinLane], z + 1.5, z - 1.5);
+    }
+}
+
 function settleNewSpawn(oStart, cStart) {
     const fresh = obstacles.slice(oStart);
     const freshSet = new Set(fresh);
@@ -5054,6 +5116,8 @@ if (getFarthestRearZ() > -SPAWN_HORIZON) {
     }
 
     settleNewSpawn(obstacleStartIndex, coinStartIndex);
+    addExtraCoins(obstacleStartIndex, coinStartIndex);
+    keepNoCoinPath(coinStartIndex);
 }
 
     // DÉPLACEMENT FLUIDE ENTRE LES VOIES
