@@ -1,0 +1,6 @@
+Modèles 3D (licence CC BY 4.0, http://creativecommons.org/licenses/by/4.0/)
+- "Sub Way Surf Assets" par Giovanni Messina
+  https://sketchfab.com/3d-models/sub-way-surf-assets-e435b57e2d7f459182b4af0fc3e38540
+- "Subway Surfers Coin" par nirvaraj
+  https://sketchfab.com/3d-models/subway-surfers-coin-0e9142deb008408f8814acd71abf8018
+Modifications : un tronçon du décor réutilisé, matériaux simplifiés, redimensionnement.

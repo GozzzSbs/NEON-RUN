@@ -45,6 +45,7 @@
 #map-screen .map-card.show-info .map-desc{opacity:1}
 
 #map-screen .map-city{--c1:#1fa2ff}
+#map-screen .map-subway{--c1:#e8481f}
 #map-screen .map-desert{--c1:#ff9a1f}
 #map-screen .map-fall{--c1:#ff4fb0}
 #map-screen .map-neon{--c1:#8a3dff}

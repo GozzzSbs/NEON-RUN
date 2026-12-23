@@ -1351,9 +1351,67 @@ function updateFallGuysDecor() {
     });
 }
 
+// ======================================================
+// MAP SUBWAY (modèle subway-map.glb)
+// ======================================================
+const subwayDecor = new THREE.Group();
+subwayDecor.visible = false;
+scene.add(subwayDecor);
+
+const SUBWAY_SCALE = 1.36;               // 3 voies du modèle -> 3 voies du jeu
+const SUBWAY_STEP = 38.5 * SUBWAY_SCALE; // longueur d'un tronçon
+const SUBWAY_COUNT = 9;
+
+// matériau simple qui garde les vraies couleurs du modèle
+function simpleMaterial(src) {
+    if (src.map) src.map.encoding = THREE.LinearEncoding;
+    return new THREE.MeshLambertMaterial({ map: src.map || null, side: THREE.DoubleSide });
+}
+
+new THREE.GLTFLoader().load("subway-map.glb", gltf => {
+    gltf.scene.updateMatrixWorld(true);
+    const source = gltf.scene.getObjectByName("StaticMeshActor_236");
+    if (!source) { console.error("Tronçon introuvable dans subway-map.glb"); return; }
+
+    const model = new THREE.Group();
+    source.traverse(o => {
+        if (!o.isMesh) return;
+        const mesh = new THREE.Mesh(o.geometry, simpleMaterial(o.material));
+        mesh.applyMatrix4(o.matrixWorld);
+        model.add(mesh);
+    });
+
+    const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+    // centre la voie du milieu et met le sol du modèle juste sous la route du jeu
+    model.position.set(-center.x, -1.51, -12.35);
+    const segment = new THREE.Group();
+    segment.add(model);
+
+    for (let i = 0; i < SUBWAY_COUNT; i++) {
+        const piece = segment.clone();
+        piece.rotation.y = Math.PI / 2;
+        piece.scale.setScalar(SUBWAY_SCALE);
+        piece.position.z = -i * SUBWAY_STEP;
+        subwayDecor.add(piece);
+    }
+}, undefined, err => console.error("Impossible de charger subway-map.glb", err));
+
+function updateSubwayDecor() {
+    subwayDecor.children.forEach(piece => {
+        piece.position.z += speed;
+        if (piece.position.z > SUBWAY_STEP) piece.position.z -= SUBWAY_COUNT * SUBWAY_STEP;
+    });
+}
+
 // Ciel / brouillard / sol selon la map
 function applyMapSky() {
     const fg = selectedMap === "fallguys", ds = selectedMap === "desert";
+    if (selectedMap === "subway") {
+        scene.background = new THREE.Color(0x8fd4ff);
+        scene.fog = new THREE.Fog(0x8fd4ff, 150, 420);
+        floor.material.color.setHex(0xb08860);
+        return;
+    }
     scene.background = new THREE.Color(fg ? 0x9fe3ff : ds ? 0xc9a77b : 0x55baff);
     scene.fog = fg ? new THREE.Fog(0xcdeeff, 120, 420)
               : ds ? new THREE.Fog(0xc9a77b, 100, 350)
@@ -2650,46 +2708,77 @@ const logoMaterial = (() => {
     });
 })();
 
+// NOUVELLE PIÈCE (modèle coin.glb). Tant qu'il n'est pas chargé, l'ancienne pièce est utilisée.
+let coinTemplate = null;
+
+new THREE.GLTFLoader().load("coin.glb", gltf => {
+    const model = gltf.scene;
+    let box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+
+    model.traverse(o => {
+        if (!o.isMesh) return;
+        o.material = simpleMaterial(o.material);
+        o.material.emissive.setHex(0x332200);
+    });
+
+    // la face de la pièce doit regarder le joueur (axe le plus fin = z)
+    const turned = new THREE.Group();
+    turned.add(model);
+    if (size.y < size.x && size.y < size.z) turned.rotation.x = Math.PI / 2;
+    else if (size.x < size.y && size.x < size.z) turned.rotation.y = Math.PI / 2;
+    turned.scale.setScalar(1 / Math.max(size.x, size.y, size.z));
+
+    coinTemplate = new THREE.Group();
+    coinTemplate.add(turned);
+}, undefined, err => console.error("Impossible de charger coin.glb", err));
+
 function createCoin(laneIndex, z, height = 1.3, onTrain = false, train = null) {
 
     const coin = new THREE.Group();
 
-    // CORPS DE LA PIÈCE
-    const coinBody = new THREE.Mesh(
-        coinBodyGeometry,
-        goldMaterial
-    );
+    if (coinTemplate) {
+        coin.add(coinTemplate.clone());
+    } else {
+        // CORPS DE LA PIÈCE
+        const coinBody = new THREE.Mesh(
+            coinBodyGeometry,
+            goldMaterial
+        );
 
-    coinBody.rotation.x = Math.PI / 2;
-    coin.add(coinBody);
+        coinBody.rotation.x = Math.PI / 2;
+        coin.add(coinBody);
 
-    // BORDURE EXTÉRIEURE
-    const outerRing = new THREE.Mesh(
-        coinRingGeometry,
-        ringMaterial
-    );
+        // BORDURE EXTÉRIEURE
+        const outerRing = new THREE.Mesh(
+            coinRingGeometry,
+            ringMaterial
+        );
 
-    coin.add(outerRing);
+        coin.add(outerRing);
 
 
-    // LOGO NR AVANT
-    const frontLogo = new THREE.Mesh(
-        coinLogoGeometry,
-        logoMaterial
-    );
+        // LOGO NR AVANT
+        const frontLogo = new THREE.Mesh(
+            coinLogoGeometry,
+            logoMaterial
+        );
 
-    frontLogo.position.z = 0.066;
-    coin.add(frontLogo);
+        frontLogo.position.z = 0.066;
+        coin.add(frontLogo);
 
-    // LOGO NR ARRIÈRE
-    const backLogo = new THREE.Mesh(
-        coinLogoGeometry,
-        logoMaterial
-    );
+        // LOGO NR ARRIÈRE
+        const backLogo = new THREE.Mesh(
+            coinLogoGeometry,
+            logoMaterial
+        );
 
-    backLogo.position.z = -0.066;
-    backLogo.rotation.y = Math.PI;
-    coin.add(backLogo);
+        backLogo.position.z = -0.066;
+        backLogo.rotation.y = Math.PI;
+        coin.add(backLogo);
+    }
 
     // POSITION
     coin.userData.onTrain = onTrain;
@@ -4229,6 +4318,7 @@ movingBuildings.forEach(building => {
     bird.rotation.z = Math.sin(frame * 0.08 + index) * 0.08;
 });
     if (selectedMap === "fallguys") updateFallGuysDecor();
+    if (selectedMap === "subway") updateSubwayDecor();
     // DÉFILEMENT DU DÉCOR DÉSERT
 if (selectedMap === "desert") {
     desertDecor.children.forEach(object => {
@@ -4483,7 +4573,6 @@ function moveCoins() {
         }
 
         coin.rotation.y += 0.08;
-        coin.rotation.z += 0.04;
 
         coin.getWorldPosition(coinWorldPosition);
 
@@ -5057,6 +5146,7 @@ movingGraffiti.forEach(graffiti => {
 
 desertDecor.visible = !metroActive && selectedMap === "desert";
 fallGuysDecor.visible = !metroActive && selectedMap === "fallguys";
+subwayDecor.visible = !metroActive && selectedMap === "subway";
 // Masquer le ciel et les éléments extérieurs
 skyDome.visible = !metroActive;
 sun.visible = !metroActive;
@@ -9092,7 +9182,7 @@ function closeMapSelection() {
 let selectedMap = "city";
 
 function selectMap(mapName) {
-    if (mapName !== "city" && mapName !== "desert" && mapName !== "fallguys") return;
+    if (!["city", "desert", "fallguys", "subway"].includes(mapName)) return;
 
     selectedMap = mapName;
 
@@ -9100,6 +9190,7 @@ function selectMap(mapName) {
 
     desertDecor.visible = mapName === "desert";
     fallGuysDecor.visible = mapName === "fallguys";
+    subwayDecor.visible = mapName === "subway";
 
     // Éléments de la ville : visibles seulement sur la map ville
     streetWalls.forEach(wall => wall.visible = isCity);
@@ -9215,6 +9306,7 @@ function applyPotatoVisibility() {
 
     desertDecor.visible = false;
     fallGuysDecor.visible = false;
+    subwayDecor.visible = false;
     sun.visible = false;
     sunGlow.visible = false;
     purpleLight.visible = false;
