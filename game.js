@@ -3351,98 +3351,544 @@ else {
 
     return;
 }
-    // PARCOURS RELEVÉS SUR LA VIDÉO ET LES PHOTOS (et aucun autre)
-    if (selectedMode === "lava") {
-        createBarrier(laneIndex, -105);
-        return;
+    // CHOIX DU PARCOURS
+const difficultyLevel = Math.min(1, Math.max(0, (score - 5000) / 45000));
+
+const patterns = [
+    "single", "single", "single",
+
+    // enchaînements style "runner"
+    "wallGap", "wallGap",
+    "stairBarriers",
+    "jumpWall",
+    "trainRun", "trainRun",
+    "zigzagTrains",
+    "roofRun", "roofRun",
+    "corridor",
+    "overUnder", "overUnder",
+    "weaveLoop",
+
+    "double",
+    "slalom",
+    "sequence",
+    "mixed",
+    "jumps",
+    "slides",
+    "arc",
+    "coinZigzag",
+
+    ...Array(Math.round(difficultyLevel * 1)).fill("complex"),
+    ...Array(Math.round(difficultyLevel * 1)).fill("rare")
+];
+const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * patterns.length)];
+// AJOUT DE PIÈCES DANS LES PARCOURS SANS PIÈCES
+if (
+    selectedMode !== "nocoin" &&
+    selectedMode !== "lava" &&
+    !["single", "double", "jumps", "arc", "coinZigzag", "wallGap", "stairBarriers", "jumpWall", "trainRun", "zigzagTrains", "roofRun", "corridor", "overUnder", "weaveLoop"].includes(pattern) &&
+    Math.random() < 0.75
+) {
+    const coinLane = Math.floor(Math.random() * 3);
+
+    for (let i = 0; i < 7; i++) {
+        createCoin(coinLane, -55 - i * 3);
     }
-
-    const coinsOn = selectedMode !== "nocoin";
-    const coin = (l, z, h) => { if (coinsOn) createCoin(l, z, h); };
-    const line = (l, z0, n) => { for (let i = 0; i < n; i++) coin(l, z0 - i * 3); };
-    // arc de pièces centré au-dessus d'une barrière
-    const arc = (l, z) => [1.6, 2.4, 2.8, 2.4, 1.6].forEach((h, i) => coin(l, z + 8 - i * 4, h));
-    const jumpBarrier = (l, z) => createBarrier(l, z, 1);
-    // wagons collés et immobiles ; rampe sur le premier et pièces sur les toits en option
-    const wagons = (lane, z0, count, ramp, roofCoins) => {
-        for (let i = 0; i < count; i++) {
-            const t = createTrain(lane, z0 - i * 18.5, ramp && i === 0);
-            t.userData.speedFactor = 1;
-            if (roofCoins && coinsOn) {
-                for (let k = 0; k < 6; k++) createCoin(lane, t.position.z + 5 - k * 2, 5.08, true, t);
-            }
-        }
-    };
-
-    const layouts = {
-        // photos 1 et 2 : 3 lignes de pièces puis 3 barrières côte à côte
-        murBarrieres() {
-            [0, 1, 2].forEach(l => {
-                line(l, -65, 10);
-                jumpBarrier(l, -108);
-                arc(l, -108);
-            });
-        },
-        // photo 4 : 3 lignes de pièces puis barrières décalées
-        barrieresDecalees() {
-            [0, 1, 2].forEach(l => line(l, -65, 10));
-            jumpBarrier(0, -108);
-            arc(0, -108);
-            jumpBarrier(1, -120);
-            jumpBarrier(2, -120);
-        },
-        // photo 3 : barrière à gauche, voie libre au milieu, wagons à rampe à droite
-        barriereEtRampe() {
-            jumpBarrier(0, -115);
-            wagons(2, -135, 3, true, true);
-        },
-        // vidéo 0-6 s : wagon au milieu, barrière + pièces à gauche, wagons à droite
-        departVideo() {
-            jumpBarrier(0, -112);
-            line(0, -125, 10);
-            wagons(1, -130, 1, true, false);
-            wagons(2, -148, 3, true, true);
-        },
-        // vidéo 6-7,5 s : couloir de wagons, puis wagon central entre deux barrières
-        couloir() {
-            wagons(0, -130, 2, false, false);
-            wagons(2, -130, 2, false, false);
-            jumpBarrier(1, -122);
-            line(1, -135, 9);
-            wagons(1, -195, 1, true, false);
-            jumpBarrier(0, -198);
-            jumpBarrier(2, -198);
-        },
-        // vidéo 9-10,5 s : longue file à droite, wagons à rampe décalés
-        wagonsDecales() {
-            wagons(2, -140, 3, false, false);
-            wagons(1, -140, 1, true, false);
-            wagons(0, -185, 1, true, false);
-        },
-        // vidéo 11-11,5 s : deux files parallèles, pièces sur les toits
-        doubleToits() {
-            wagons(1, -135, 3, true, false);
-            wagons(2, -135, 3, true, true);
-        },
-        // vidéo 12-17 s : wagons à droite puis trams qui arrivent en alternance
-        trams() {
-            wagons(2, -130, 2, true, true);
-            [[1, -200], [2, -265], [1, -330]].forEach(([lane, z]) => {
-                const t = createTrain(lane, z, false);
-                if (coinsOn) {
-                    for (let k = 0; k < 6; k++) createCoin(lane, t.position.z + 5 - k * 2, 5.08, true, t);
-                }
-            });
-        }
-    };
-
-    const names = Object.keys(layouts);
-    const name = layouts[window.__forcePattern]
-        ? window.__forcePattern
-        : names[Math.floor(Math.random() * names.length)];
-    layouts[name]();
+}
+// CRÉATION D'UN OBSTACLE ALÉATOIRE
+function createRandomObstacle(lane, z) {
+    if (Math.random() < 0.55) {
+        return createTrain(lane, z);
+    } else {
+        createBarrier(lane, z);
+        return null;
+    }
 }
 
+// =====================================
+// ENCHAÎNEMENTS STYLE "RUNNER" (même obstacles, nouvelles dispositions)
+// =====================================
+const sbCoinsOn = selectedMode !== "nocoin" && selectedMode !== "lava";
+const sbCoin = (l, z, h) => { if (sbCoinsOn) createCoin(l, z, h); };
+const sbLine = (l, z0, n, step = 3, h) => {
+    for (let i = 0; i < n; i++) sbCoin(l, z0 - i * step, h);
+};
+const sbArc = [1.6, 2.4, 2.4, 1.6]; // pièces en arc au-dessus d'une barrière
+const sbLanes = [0, 1, 2].sort(() => Math.random() - 0.5);
+
+// MUR DE TRAINS : 2 voies bloquées, 1 libre ; la voie libre change à chaque rangée
+if (pattern === "wallGap") {
+    const free1 = sbLanes[0];
+    const free2 = sbLanes[1];
+
+    [0, 1, 2].filter(l => l !== free1).forEach(l => createTrain(l, -140));
+    sbLine(free1, -65, 5);
+
+    [0, 1, 2].filter(l => l !== free2).forEach((l, i) => {
+        if (i === 0) createTrain(l, -250);
+        else createBarrier(l, -240);
+    });
+    sbLine(free2, -175, 5);
+
+    return;
+}
+
+// ESCALIER DE BARRIÈRES : une barrière par voie, en diagonale, pièces en arc
+if (pattern === "stairBarriers") {
+    const order = Math.random() < 0.5 ? [0, 1, 2] : [2, 1, 0];
+
+    order.forEach((l, i) => {
+        createBarrier(l, -105 - i * 60);
+        for (let k = 0; k < 4; k++) {
+            sbCoin(l, -90 - i * 60 - k * 5, sbArc[k]);
+        }
+    });
+
+    return;
+}
+
+// MUR DE SAUT : barrières sur les 3 voies, puis mur de trains avec une voie libre
+if (pattern === "jumpWall") {
+    [0, 1, 2].forEach(l => createBarrier(l, -110));
+
+    for (let k = 0; k < 4; k++) {
+        sbCoin(1, -95 - k * 5, sbArc[k]);
+    }
+
+    const free = sbLanes[0];
+    [0, 1, 2].filter(l => l !== free).forEach(l => createTrain(l, -240));
+    sbLine(free, -175, 5);
+
+    return;
+}
+
+// COURSE SUR LE TRAIN : pièces sur le toit, puis barrière dans une autre voie
+if (pattern === "trainRun") {
+    const lane = sbLanes[0];
+    const train = createTrain(lane, -155);
+
+    if (sbCoinsOn && train) {
+        for (let i = 0; i < 6; i++) {
+            createCoin(lane, train.position.z + 5 - i * 2, 5.08, true, train);
+        }
+    }
+
+    createBarrier(sbLanes[1], -260);
+    sbLine(sbLanes[2], -200, 5);
+
+    return;
+}
+
+// TRAINS EN ZIGZAG : un train par voie, on slalome de l'une à l'autre
+if (pattern === "zigzagTrains") {
+    const seq = [sbLanes[0], sbLanes[1], sbLanes[2], sbLanes[1]];
+
+    seq.forEach((l, i) => createTrain(l, -150 - i * 80));
+
+    return;
+}
+
+// ----- motifs « toits » et « boucles » -----
+// chaîne de trains collés : on monte par la rampe, on court sur les toits, petit saut entre les wagons
+const sbChain = (lane, z0, count, withRamp) => {
+    const list = [];
+    for (let i = 0; i < count; i++) {
+        const t = createTrain(lane, z0 - i * 18.5, withRamp && i === 0);
+        if (t) { t.userData.speedFactor = 1; list.push(t); }
+    }
+    return list;
+};
+
+// COURSE SUR LES TOITS : rampe, 3 wagons collés couverts de pièces, obstacles dans les autres voies
+if (pattern === "roofRun") {
+    const lane = sbLanes[0];
+    const chain = sbChain(lane, -150, 3, true);
+
+    if (sbCoinsOn) {
+        chain.forEach(t => {
+            for (let i = 0; i < 6; i++) createCoin(lane, t.position.z + 5 - i * 2, 5.08, true, t);
+        });
+    }
+
+    createBarrier(sbLanes[1], -165, 1);
+    createBarrier(sbLanes[1], -200, 0);
+    sbLine(sbLanes[2], -140, 8, 4);
+    createBarrier(lane, -250, 1);
+
+    return;
+}
+
+// COULOIR : deux murs de trains sur les côtés, parcours d'obstacles dans la voie du milieu
+if (pattern === "corridor") {
+    sbChain(0, -150, 3, false);
+    sbChain(2, -150, 3, false);
+
+    createBarrier(1, -160, 0);
+    createBarrier(1, -186, 1);
+    createBarrier(1, -212, 0);
+
+    sbLine(1, -170, 3, 3);
+    sbLine(1, -196, 3, 3);
+
+    return;
+}
+
+// SAUTER / GLISSER EN BOUCLE : des rangées de barrières sur les 3 voies, une basse puis une haute
+if (pattern === "overUnder") {
+    [1, 0, 1, 0].forEach((variant, i) => {
+        const z = -110 - i * 38;
+        [0, 1, 2].forEach(l => createBarrier(l, z, variant));
+
+        if (variant === 1) {
+            for (let k = 0; k < 4; k++) sbCoin(1, z + 6 - k * 3, sbArc[k]);
+        } else {
+            sbLine(1, z + 4, 3, 2);
+        }
+    });
+
+    return;
+}
+
+// SLALOM EN BOUCLE : un train par voie, dans l'ordre G-M-D-M-G-M-D, avec des pièces sur le chemin
+if (pattern === "weaveLoop") {
+    const flip = Math.random() < 0.5;
+    const order = [0, 1, 2, 1, 0, 1, 2].map(l => flip ? 2 - l : l);
+
+    order.forEach((lane, i) => {
+        const z = -150 - i * 30;
+        createTrain(lane, z, false);
+        if (i < order.length - 1) sbLine(order[i + 1], z - 15, 3, 2);
+    });
+
+    return;
+}
+
+// =====================================
+// PARCOURS SIMPLE
+// =====================================
+
+if (pattern === "single") {
+    const trainSpawned = Math.random() < 0.55;
+    let spawnedTrain = null;
+
+    if (trainSpawned) {
+    spawnedTrain = createTrain(laneIndex, -155);
+} else {
+    createBarrier(laneIndex, -145);
+}
+
+    if (selectedMode === "lava") return;
+
+    if (spawnedTrain) {
+    const coinCount = 6;
+
+    for (let i = 0; i < coinCount; i++) {
+        const coinZ = spawnedTrain.position.z + 5 - i * 2;
+
+        createCoin(
+            laneIndex,
+            coinZ,
+            5.08,
+            true,
+            spawnedTrain
+        );
+    }
+}
+
+    const possibleLanes = [0, 1, 2].filter(l => l !== laneIndex);
+    const laneA = possibleLanes[0];
+    const laneB = possibleLanes[1];
+
+    if (trainSpawned && Math.random() < 0.5) {
+        const safeLane = possibleLanes[Math.floor(Math.random() * 2)];
+
+        for (let i = 0; i < 4; i++) {
+            createCoin(safeLane, -65 - i * 3);
+        }
+    }
+
+    const coinPatterns = [0, 1, 1, 1, 1, 1, 2, 3, 3, 3, 4, 4, 5, 5, 6];
+    const coinPattern = coinPatterns[Math.floor(Math.random() * coinPatterns.length)];
+
+    if (coinPattern === 0) {
+        for (let i = 0; i < 6; i++) {
+            createCoin(laneA, -65 - i * 3);
+            createCoin(laneB, -65 - i * 3);
+        }
+    }
+
+    if (coinPattern === 1) {
+        const zigzag = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1];
+
+        for (let i = 0; i < zigzag.length; i++) {
+            if (zigzag[i] !== laneIndex) {
+                createCoin(zigzag[i], -65 - i * 3);
+            }
+        }
+    }
+
+    if (coinPattern === 2) {
+        for (let i = 0; i < 9; i++) {
+            createCoin(laneA, -65 - i * 3);
+            createCoin(laneB, -65 - i * 3);
+        }
+    }
+
+    if (coinPattern === 3) {
+        for (let i = 0; i < 4; i++) {
+            createCoin(laneA, -65 - i * 3);
+        }
+
+        for (let i = 0; i < 9; i++) {
+            createCoin(laneB, -65 - i * 3);
+        }
+    }
+
+    if (coinPattern === 4) {
+        for (let i = 0; i < 8; i++) {
+            createCoin(i % 2 === 0 ? laneA : laneB, -65 - i * 3);
+        }
+    }
+
+    if (coinPattern === 5) {
+        for (let i = 0; i < 4; i++) {
+            createCoin(laneA, -65 - i * 3);
+            createCoin(laneB, -65 - i * 3);
+        }
+
+        if (laneIndex !== 1) {
+            for (let i = 0; i < 4; i++) {
+                createCoin(1, -77 - i * 3);
+            }
+        }
+    }
+
+    if (coinPattern === 6) {
+        for (let i = 0; i < 8; i++) {
+            createCoin(0, -65 - i * 3);
+            createCoin(1, -65 - i * 3);
+            createCoin(2, -65 - i * 3);
+        }
+    }
+
+    return;
+}
+
+// =====================================
+// MODE LAVE
+// =====================================
+
+if (selectedMode === "lava") {
+    createBarrier(laneIndex, -105);
+    return;
+}
+
+// =====================================
+// DEUX VOIES BLOQUÉES
+// =====================================
+
+if (pattern === "double") {
+    const freeLane = laneIndex;
+    const blockedLanes = [0, 1, 2].filter(l => l !== freeLane);
+
+    createRandomObstacle(blockedLanes[0], -105);
+createRandomObstacle(blockedLanes[1], -205);
+
+    for (let i = 0; i < 5; i++) {
+        createCoin(freeLane, -65 - i * 3);
+    }
+
+    return;
+}
+
+// =====================================
+// SLALOM DE TRAINS
+// =====================================
+
+if (pattern === "slalom") {
+    const firstLane = Math.floor(Math.random() * 3);
+    const secondLane = (firstLane + 1) % 3;
+
+    createTrain(firstLane, -155);
+    createTrain(secondLane, -250);
+
+    return;
+}
+
+// =====================================
+// SAUTS EN SÉRIE
+// =====================================
+
+if (pattern === "jumps") {
+    const lane = Math.floor(Math.random() * 3);
+
+    for (let i = 0; i < 3; i++) {
+        createBarrier(lane, -105 - i * 55);
+    }
+
+    for (let i = 0; i < 10; i++) {
+        createCoin(lane, -85 - i * 7, 2.5);
+    }
+
+    return;
+}
+
+// =====================================
+// VRAIS TUNNELS FUTURISTES
+// =====================================
+
+
+
+// =====================================
+// PIÈCES EN ARC
+// =====================================
+
+if (pattern === "arc") {
+    const lane = Math.floor(Math.random() * 3);
+
+    const heights = [1.3, 2, 2.8, 3.3, 3.5, 3.3, 2.8, 2, 1.3];
+
+    for (let i = 0; i < heights.length; i++) {
+        createCoin(lane, -65 - i * 3, heights[i]);
+    }
+
+    return;
+}
+
+// =====================================
+// PIÈCES EN ZIGZAG
+// =====================================
+
+if (pattern === "coinZigzag") {
+    const zigzag = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1];
+
+    for (let i = 0; i < zigzag.length; i++) {
+        createCoin(zigzag[i], -65 - i * 3);
+    }
+
+    return;
+}
+
+// =====================================
+// COMBINAISON COMPLEXE
+// =====================================
+
+if (pattern === "complex") {
+    const firstLane = Math.floor(Math.random() * 3);
+    const secondLane = (firstLane + 1) % 3;
+
+    createTrain(firstLane, -135);
+    createBarrier(secondLane, -245);
+
+    return;
+}
+
+// =====================================
+// PATTERN RARE
+// =====================================
+
+if (pattern === "rare") {
+    const firstLane = Math.floor(Math.random() * 3);
+    const secondLane = (firstLane + 1) % 3;
+
+    createTrain(firstLane, -135);
+    createBarrier(secondLane, -270);
+
+    return;
+}
+
+// =====================================
+// FAUX PASSAGES
+// =====================================
+
+if (pattern === "fakePassage") {
+    const firstLane = Math.floor(Math.random() * 3);
+    const secondLane = (firstLane + 1) % 3;
+    const thirdLane = (firstLane + 2) % 3;
+
+    createTrain(firstLane, -115);
+    createTrain(secondLane, -115);
+
+    createTrain(firstLane, -185);
+    createBarrier(thirdLane, -185);
+
+    createBarrier(secondLane, -255);
+    createTrain(thirdLane, -255);
+
+    return;
+}
+
+// =====================================
+// LONGUE SÉQUENCE
+// =====================================
+
+if (pattern === "longSequence") {
+    const startLane = Math.floor(Math.random() * 3);
+
+    const sequence = [
+        startLane,
+        (startLane + 1) % 3,
+        (startLane + 2) % 3,
+        startLane,
+        (startLane + 1) % 3
+    ];
+
+    for (let i = 0; i < sequence.length; i++) {
+        createRandomObstacle(
+            sequence[i],
+            -105 - i * 70
+        );
+    }
+
+    return;
+}
+
+// =====================================
+// ENCHAÎNEMENT
+// =====================================
+
+if (pattern === "sequence") {
+    const firstLane = Math.floor(Math.random() * 3);
+    const secondLane = (firstLane + 1) % 3;
+
+    createRandomObstacle(firstLane, -135);
+    createRandomObstacle(secondLane, -270);
+
+    return;
+}
+
+// =====================================
+// ENCHAÎNEMENTS DE GLISSADES
+// =====================================
+
+if (pattern === "slides") {
+    const lane = Math.floor(Math.random() * 3);
+
+    for (let i = 0; i < 3; i++) {
+        createBarrier(lane, -105 - i * 65);
+    }
+
+    return;
+}
+
+// =====================================
+// PARCOURS MIXTE
+// =====================================
+
+if (pattern === "mixed") {
+    const firstLane = Math.floor(Math.random() * 3);
+    const secondLane = (firstLane + 2) % 3;
+
+    createTrain(firstLane, -135);
+    createBarrier(secondLane, -270);
+
+    return;
+}
+    if (pattern === "tunnel") {
+    const lane = Math.floor(Math.random() * 3);
+    createTunnel(lane, -100);
+    return;
+}
+    }
 // ======================================================
 // MODES
 // ======================================================
