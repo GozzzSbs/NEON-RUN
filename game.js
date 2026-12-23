@@ -5186,17 +5186,18 @@ if (ridingTrain) {
 
     if (!running) return;
 
-    // CAMÉRA PLUS HAUTE ET LÉGÈREMENT PLONGEANTE
+    // CAMÉRA FAÇON SUBWAY SURFERS : proche, derrière le joueur, suit les voies et les sauts
+const recul = camera.aspect < 0.8 ? 1 : 0; // écran vertical : on recule un peu
 camera.position.x +=
-    (player.position.x * 0.35 - camera.position.x) * 0.08;
+    (player.position.x * 0.7 - camera.position.x) * 0.12;
 
-camera.position.y = 8.6 + player.position.y * 0.28;
-camera.position.z = 11.4;
+camera.position.y = 6.2 + recul + player.position.y * 0.5;
+camera.position.z = 8 + recul * 2.5;
 
 camera.lookAt(
-    player.position.x * 0.25,
-    0.9 + player.position.y * 0.3,
-    -15
+    camera.position.x,
+    2 + player.position.y * 0.4,
+    -9
 );
 
     updateHUD();
@@ -5389,8 +5390,9 @@ resetLavaPlatforms();
     applyShopAccessory();
     applyShopCape();
 
-    camera.position.set(0, 8.6, 11.4);
-    camera.lookAt(0, 0.9, -15);
+    const recul = camera.aspect < 0.8 ? 1 : 0;
+    camera.position.set(0, 6.2 + recul, 8 + recul * 2.5);
+    camera.lookAt(0, 2, -9);
 
     if (shopCapeObject) {
         shopCapeObject.rotation.set(0, 0, 0);
