@@ -1368,8 +1368,101 @@ function simpleMaterial(src) {
     return new THREE.MeshLambertMaterial({ map: src.map || null, side: THREE.DoubleSide });
 }
 
+// ======================================================
+// TRAINS ET BARRIÈRES DU MODÈLE subway-map.glb
+// Tant que le modèle n'est pas chargé, les anciens obstacles sont utilisés.
+// ======================================================
+const subwayObstacles = {};
+
+function buildSubwayObstacles(gltf) {
+    const materials = new Map();
+
+    // copie un objet du modèle, l'oriente face à la voie et le met à la taille voulue
+    function bake(name, width, height, depth, legs) {
+        const source = gltf.scene.getObjectByName(name);
+        let mesh = null;
+        if (source) source.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+        if (!mesh) { console.error("Objet introuvable dans subway-map.glb :", name); return null; }
+
+        const geo = mesh.geometry.clone();
+        geo.applyMatrix4(mesh.matrixWorld);
+        geo.rotateY(Math.PI / 2);
+        geo.computeBoundingBox();
+        const box3 = geo.boundingBox;
+        const size = box3.getSize(new THREE.Vector3());
+        const center = box3.getCenter(new THREE.Vector3());
+        geo.translate(-center.x, -box3.min.y, -center.z);
+
+        if (legs) {
+            // on allonge seulement les pieds pour laisser la place de glisser dessous
+            const pos = geo.attributes.position;
+            const split = size.y * legs.from;
+            for (let i = 0; i < pos.count; i++) {
+                const y = pos.getY(i);
+                pos.setY(i, y <= split
+                    ? y / split * legs.to
+                    : legs.to + (y - split) / (size.y - split) * (height - legs.to));
+            }
+            geo.scale(width / size.x, 1, depth / size.z);
+        } else {
+            geo.scale(width / size.x, height / size.y, depth / size.z);
+        }
+
+        let material = materials.get(mesh.material);
+        if (!material) {
+            material = simpleMaterial(mesh.material);
+            material.userData.shared = true;
+            materials.set(mesh.material, material);
+        }
+        return { geometry: geo, material };
+    }
+
+    // wagons : 6,5 de long chacun (2 bout à bout = 13), toit à 3,78 avant étirement
+    subwayObstacles.trains = [
+        "StaticMeshActor_253",   // orange
+        "StaticMeshActor_265",   // bleu
+        "StaticMeshActor_274"    // jaune
+    ].map(name => bake(name, 2.6, 3.78, 6.5)).filter(Boolean);
+
+    subwayObstacles.slide = bake("StaticMeshActor_242", 2.25, 4, 1.2, { from: 0.345, to: 1.9 });
+    subwayObstacles.jumpLow = bake("StaticMeshActor_239", 2.25, 1.05, 1.0);
+    subwayObstacles.jumpHigh = bake("StaticMeshActor_239", 2.25, 1.95, 1.2);
+}
+
+function subwayMesh(part) {
+    const mesh = new THREE.Mesh(part.geometry, part.material);
+    mesh.userData.keep = true;   // géométrie partagée : pas de fusion
+    return mesh;
+}
+
+// remplace le dessin d'une barrière (la position et les collisions ne changent pas)
+function useSubwayBarrier(group, part) {
+    if (!part) return;
+    group.children.slice().forEach(child => group.remove(child));
+    group.add(subwayMesh(part));
+}
+
+// remplace le dessin d'un train en gardant sa rampe
+function useSubwayTrain(train) {
+    const list = subwayObstacles.trains;
+    if (!list || !list.length) return;
+
+    train.children.slice().forEach(child => {
+        if (child !== train.userData.rampGroup) train.remove(child);
+    });
+
+    const part = list[Math.floor(Math.random() * list.length)];
+    for (const z of [-3.25, 3.25]) {
+        const wagon = subwayMesh(part);
+        wagon.position.z = z;
+        train.add(wagon);
+    }
+    train.userData.wheels = [];
+}
+
 new THREE.GLTFLoader().load("subway-map.glb", gltf => {
     gltf.scene.updateMatrixWorld(true);
+    buildSubwayObstacles(gltf);
     const source = gltf.scene.getObjectByName("StaticMeshActor_236");
     if (!source) { console.error("Tronçon introuvable dans subway-map.glb"); return; }
 
@@ -2249,6 +2342,7 @@ function createBarrier(laneIndex, z, forceVariant) {
         }
     }
 
+    useSubwayBarrier(barrier, [subwayObstacles.slide, subwayObstacles.jumpLow, subwayObstacles.jumpHigh][variant]);
     if (isPotato()) simplifyForPotato(barrier, 0.12);
     mergeStaticMeshes(barrier);
 
@@ -2513,6 +2607,7 @@ for (const side of [-1, 1]) {
     train.userData.style = style.name;
     train.userData.front = hasRamp ? 10.8 : 6.8;   // jusqu'où le train avance vers le joueur
     train.userData.rear = 6.8;
+    useSubwayTrain(train);
     if (isPotato()) simplifyForPotato(train, 1.2);
     mergeStaticMeshes(train);
 
@@ -3003,6 +3098,8 @@ function createMetroGate(lane, z) {
     box(2.2, 0.35, 0.25, warning, 0, 1.9, 0, obj);
     box(2.3, 0.08, 0.3, neon, 0, 2.15, 0, obj);
 
+    useSubwayBarrier(obj, subwayObstacles.jumpHigh);
+
     obj.position.set(lanePositions[lane], 0, z);
     scene.add(obj);
 
@@ -3054,6 +3151,8 @@ function createMetroCable(lane, z) {
 
     box(2.2, 0.15, 0.18, cable, 0, 2.5, 0, obj);
 
+    useSubwayBarrier(obj, subwayObstacles.slide);
+
     obj.position.set(lanePositions[lane], 0, z);
     scene.add(obj);
 
@@ -3078,6 +3177,8 @@ function createMetroSign(lane, z) {
     for (const side of [-1, 1]) {
         box(0.08, 0.7, 0.12, neon, side * 0.95, 2.7, 0, obj);
     }
+
+    useSubwayBarrier(obj, subwayObstacles.slide);
 
     obj.position.set(lanePositions[lane], 0, z);
     scene.add(obj);
@@ -3115,6 +3216,7 @@ function createMetroTrain(lane, z) {
     train.userData.wheels = [];
     train.userData.shake = Math.random() * Math.PI * 2;
 
+    useSubwayTrain(train);
     scene.add(train);
 
     obstacles.push({
