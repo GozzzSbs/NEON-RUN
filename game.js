@@ -1458,9 +1458,15 @@ function useSubwayTrain(train) {
     });
 
     const part = list[Math.floor(Math.random() * list.length)];
-    for (const z of [-3.25, 3.25]) {
+    // les wagons se chevauchent un peu au milieu pour ne laisser aucun espace,
+    // sans changer la longueur totale du train (13)
+    const length = 7.1;
+    for (const z of [-(13 - length) / 2, (13 - length) / 2]) {
         const wagon = subwayMesh(part);
         wagon.position.z = z;
+        wagon.scale.z = length / 6.5;
+        // très légèrement plus grand à l'avant pour éviter le scintillement
+        if (z > 0) wagon.scale.x = wagon.scale.y = 1.004;
         // le modèle n'est fermé qu'à un bout : on retourne le wagon côté joueur
         if (z > 0) wagon.rotation.y = Math.PI;
         train.add(wagon);
@@ -1557,6 +1563,22 @@ new THREE.GLTFLoader().load("st-petersburg.glb", gltf => {
         geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
         geo.computeVertexNormals();
         geo.rotateY(Math.PI / 2);
+
+        // les trains du modèle sont un peu de travers : on cherche l'angle qui les redresse
+        const p = geo.attributes.position;
+        let angle = 0, narrowest = Infinity;
+        for (let a = -0.06; a <= 0.06; a += 0.00025) {
+            const cos = Math.cos(a), sin = Math.sin(a);
+            let min = Infinity, max = -Infinity;
+            for (let i = 0; i < p.count; i++) {
+                const x = p.getX(i) * cos + p.getZ(i) * sin;
+                if (x < min) min = x;
+                if (x > max) max = x;
+            }
+            if (max - min < narrowest) { narrowest = max - min; angle = a; }
+        }
+        geo.rotateY(angle);
+
         geo.computeBoundingBox();
         const size = geo.boundingBox.getSize(new THREE.Vector3());
         const center = geo.boundingBox.getCenter(new THREE.Vector3());
