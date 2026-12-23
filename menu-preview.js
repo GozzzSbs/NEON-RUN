@@ -122,7 +122,13 @@
         capeMesh = new THREE.Mesh(geo, mat);
         capeMesh.position.set((minX + maxX) / 2, H * 0.46 - h / 2, minZ - 0.025);
         capeBase = geo.attributes.position.array.slice();
-        hero.add(capeMesh);
+        if (ninja) {
+            // sur le ninja : accrochée au dos, elle le suit pendant toute l'animation
+            capeMesh.position.set(0, -h / 2, -0.02);
+            ninja.capeAnchor.add(capeMesh);
+        } else {
+            hero.add(capeMesh);
+        }
     }
 
     function addCrown(box) {

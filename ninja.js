@@ -1,11 +1,9 @@
 /* ninja.js — skin NINJA : chargement et animations (jeu, menu, boutique, inventaire)
-   ninja.glb contient une seule animation (~9,3 s). La course est calculée ici sur le
-   squelette ; le salto et la position groupée sont repris de l'animation d'origine. */
+   ninja.glb contient une seule animation (~9,3 s). En jeu, course, saut et roulade
+   sont calculés ici sur le squelette ; menu et boutique gardent l'animation d'origine. */
 (function () {
     "use strict";
     var STAND = 6.2;                 // pose debout dans l'animation
-    var FLIP_A = 1.22, FLIP_B = 2.05; // salto avant
-    var TUCK = 1.43;                 // position groupée (roulade)
     // mesures de la pose debout, en unités du fichier
     var GROUND = -1.283, TALL = 2.5, CX = -0.05, CZ = 0.15;
 
@@ -91,34 +89,143 @@
             }
         }
 
+        var X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+
+        function rot(bone, axis, angle) {
+            if (bone) turn(bone, new THREE.Quaternion().setFromAxisAngle(axis, angle));
+        }
+
+        // Une jambe / un bras. Angles : 0 = vers le bas, positif = vers l'avant.
+        // out = écartement sur le côté.
+        function leg(n, side, thigh, shin, out) {
+            aim(bones[n + "_Leg"], bones[n + "_Knee"], side * out, -Math.cos(thigh), Math.sin(thigh));
+            aim(bones[n + "_Knee"], bones[n + "_Foot"], side * out * 0.7, -Math.cos(shin), Math.sin(shin));
+        }
+        function arm(n, side, upper, fore, out) {
+            aim(bones[n + "_Shoulder"], bones[n + "_Elbow"], side * out, -Math.cos(upper), Math.sin(upper));
+            aim(bones[n + "_Elbow"], bones[n + "_Hand"], side * out * 0.6, -Math.cos(fore), Math.sin(fore));
+        }
+
+        // Point d'accroche de la cape : haut du dos, orienté comme le torse.
+        var capeAnchor = new THREE.Object3D();
+        root.add(capeAnchor);
+        var up = new THREE.Vector3(), right = new THREE.Vector3(), front = new THREE.Vector3();
+        var basis = new THREE.Matrix4(), tiltQ = new THREE.Quaternion();
+
+        function inRoot(bone, out) {
+            bone.getWorldPosition(out);
+            return root.worldToLocal(out);
+        }
+
+        // tilt : de combien le bas de la cape s'envole vers l'arrière
+        function placeCape(tilt) {
+            var l = bones.L_Shoulder, r = bones.R_Shoulder, spine = bones.LowerSpine;
+            if (!l || !r || !spine) return;
+            root.updateWorldMatrix(true, true);
+            inRoot(l, v1);
+            inRoot(r, v2);
+            right.copy(v1).sub(v2).normalize();
+            v1.add(v2).multiplyScalar(0.5);             // milieu des épaules
+            up.copy(v1).sub(inRoot(spine, v3)).normalize();
+            front.crossVectors(right, up).normalize();
+            up.crossVectors(front, right).normalize();
+            capeAnchor.position.copy(v1)
+                .addScaledVector(front, -0.20 * height / 3)
+                .addScaledVector(up, 0.08 * height / 3);
+            basis.makeBasis(right, up, front);
+            capeAnchor.quaternion.setFromRotationMatrix(basis)
+                .multiply(tiltQ.setFromAxisAngle(X, tilt));
+        }
+
+        // pose la boule sur le sol : ni enfoncée ni flottante pendant qu'elle tourne
+        function settle() {
+            var low = Infinity, s = height / 3;
+            [["Head", 0.55], ["Root", 0.35], ["L_Foot", 0.2], ["R_Foot", 0.2],
+             ["L_Knee", 0.2], ["R_Knee", 0.2], ["L_Hand", 0.15], ["R_Hand", 0.15]].forEach(function (b) {
+                if (bones[b[0]]) low = Math.min(low, inRoot(bones[b[0]], v3).y - b[1] * s);
+            });
+            inner.position.y -= low;
+            inner.updateMatrixWorld(true);
+        }
+
+        // COURSE : grandes foulées, talons qui remontent, bras qui pompent
         function run(phase) {
             at(STAND);
-            var lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.22);
-            if (bones.LowerSpine) turn(bones.LowerSpine, lean);
+            rot(bones.LowerSpine, X, 0.38);
+            rot(bones.LowerSpine, Y, 0.18 * Math.sin(phase));
             [["L", 1, 0], ["R", -1, Math.PI]].forEach(function (s) {
-                var n = s[0], side = s[1], p = phase + s[2];
-                var thigh = 0.75 * Math.sin(p);
-                var shin = thigh - 0.2 - 1.2 * Math.max(0, Math.cos(p));
-                var arm = -0.8 * Math.sin(p);
-                var fore = arm + 1.4;
-                aim(bones[n + "_Leg"], bones[n + "_Knee"], side * 0.08, -Math.cos(thigh), Math.sin(thigh));
-                aim(bones[n + "_Knee"], bones[n + "_Foot"], side * 0.04, -Math.cos(shin), Math.sin(shin));
-                aim(bones[n + "_Shoulder"], bones[n + "_Elbow"], side * 0.35, -Math.cos(arm), Math.sin(arm));
-                aim(bones[n + "_Elbow"], bones[n + "_Hand"], side * 0.1, -Math.cos(fore), Math.sin(fore));
+                var p = phase + s[2];
+                var thigh = 0.15 + 0.95 * Math.sin(p);
+                var shin = thigh - 0.25 - 1.7 * Math.max(0, Math.cos(p));
+                var upper = -0.15 - 1.15 * Math.sin(p);
+                leg(s[0], s[1], thigh, shin, 0.08);
+                arm(s[0], s[1], upper, upper + 1.6, 0.42);
             });
             place(null);
+            inner.position.y += (0.08 + 0.16 * Math.abs(Math.cos(phase))) * height / 3; // rebond
+            inner.updateMatrixWorld(true);
+            placeCape(0.22 + 0.08 * Math.sin(phase * 2));
         }
 
-        // progress : 0 (décollage) -> 1 (atterrissage)
+        // position groupée (salto et roulade)
+        function curl() {
+            at(STAND);
+            rot(bones.LowerSpine, X, 0.75);
+            leg("L", 1, 2.0, -0.35, 0.18);
+            leg("R", -1, 1.85, -0.5, 0.18);
+            arm("L", 1, 0.9, 2.1, 0.3);
+            arm("R", -1, 0.9, 2.1, 0.3);
+        }
+
+        function smooth(t) { return t * t * (3 - 2 * t); }
+
+        // SAUT. progress : 0 (décollage) -> 1 (atterrissage)
+        // Deux figures en alternance : salto puis réception bras ouverts, ou grand écart en l'air.
+        var style = 1, last = 1;
         function jump(progress) {
             var p = Math.max(0, Math.min(1, progress));
-            at(FLIP_A + (FLIP_B - FLIP_A) * p);
-            place(-0.18);
+            if (p < last - 0.3) style = 1 - style; // nouveau saut
+            last = p;
+
+            var tilt = 0.45;
+            if (style === 0 && p >= 0.18 && p < 0.68) {
+                curl();
+                rot(bones.Root, X, Math.PI * 2 * smooth((p - 0.18) / 0.5));
+                tilt = 0.25;
+            } else {
+                at(STAND);
+                if (p < 0.18) {            // impulsion : un genou monte, bras en l'air
+                    rot(bones.LowerSpine, X, 0.25);
+                    leg("L", 1, 1.5, -0.1, 0.1);
+                    leg("R", -1, -0.5, -1.3, 0.1);
+                    arm("L", 1, 2.3, 2.7, 0.5);
+                    arm("R", -1, -0.7, 0.3, 0.5);
+                } else if (p < 0.82) {     // en l'air : bras écartés, jambes ouvertes
+                    rot(bones.LowerSpine, X, 0.15);
+                    leg("L", 1, 0.9, -0.4, 0.45);
+                    leg("R", -1, -0.6, -1.5, 0.45);
+                    arm("L", 1, 1.6, 2.1, 2.6);
+                    arm("R", -1, 1.6, 2.1, 2.6);
+                } else {                   // réception
+                    rot(bones.LowerSpine, X, 0.45);
+                    leg("L", 1, 0.8, -0.3, 0.25);
+                    leg("R", -1, 0.2, -0.9, 0.25);
+                    arm("L", 1, 0.4, 1.3, 1.1);
+                    arm("R", -1, 0.4, 1.3, 1.1);
+                }
+            }
+            place(1.25 * height / 3 / k); // hanches au-dessus du sol
+            placeCape(tilt);
         }
 
-        function slide() {
-            at(TUCK);
-            place(-0.18);
+        // ROULADE. progress : 0 -> 1 ; boule serrée près du sol, un tour complet
+        function slide(progress) {
+            var p = Math.max(0, Math.min(1, progress));
+            curl();
+            rot(bones.Root, X, Math.PI * 2 * p);
+            place(0.8 * height / 3 / k);
+            settle();
+            placeCape(0.15);
         }
 
         // toute la chorégraphie, en boucle (menu, boutique)
@@ -127,11 +234,12 @@
             time = (time + dt) % clip.duration;
             at(time);
             inner.position.set(-CX * k, -GROUND * k, -CZ * k);
+            placeCape(0.18);
         }
 
         show(0);
-        return { model: root, head: head, run: run, jump: jump, slide: slide, show: show,
-                 still: function () { at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); } };
+        return { model: root, head: head, capeAnchor: capeAnchor, run: run, jump: jump, slide: slide, show: show,
+                 still: function () { at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
     }
 
     window.NinjaSkin = { file: "ninja.glb", create: create };

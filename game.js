@@ -1953,7 +1953,10 @@ function createNinja() {
             holder.userData.characterModel = ninja.model;
             holder.userData.characterReady = true;
             ninja.run(0);
-            if (player === holder) applyShopAccessory();
+            if (player === holder) {
+                applyShopAccessory();
+                applyShopCape(); // la cape s'accroche au dos une fois le ninja chargé
+            }
         },
         undefined,
         function (error) {
@@ -4202,16 +4205,12 @@ function animateRunner() {
             model.position.set(0, 0, 0);
 
             if (sliding) {
-                const angle = (1 - slideTimer / 50) * Math.PI * 2;
-                ninja.slide();
-                model.rotation.x = angle;
-                model.position.y = 1.32 - 1.32 * Math.cos(angle);
-                model.position.z = -1.32 * Math.sin(angle);
+                ninja.slide(1 - slideTimer / 50);
             } else if (jumping) {
                 const start = selectedMode === "lava" ? 0.48 : JUMP_VELOCITY;
                 ninja.jump((start - jumpVelocity) / (2 * start));
             } else {
-                ninja.run(movement * 1.6);
+                ninja.run(movement * 1.7);
             }
         }
         animateCape();
@@ -7948,6 +7947,16 @@ if (
     cape.position.set(0, -0.30, -0.18);
     cape.scale.set(0.35, 0.22, 0.35);
 
+} else if (equippedSkin === "ninja" && player.userData.ninja) {
+    // accrochée au haut du dos : elle suit la course, le saut et la roulade
+    const sx = 0.8, sy = 0.68, sz = 0.6;
+    cape.scale.set(sx, sy, sz);
+    cape.position.set(0, -2.25 * sy, 0.05 * sz);
+    cape.children.forEach(child => {
+        if (child !== cloth) child.position.z += 0.2; // logo collé au tissu
+    });
+    player.userData.ninja.capeAnchor.add(cape);
+    cape.userData.onNinja = true;
 } else {
     player.add(cape);
 }
@@ -7998,7 +8007,8 @@ function animateCape() {
                 const wave = Math.sin(time * 5 - v * 4 + x * 0.25);
                 const jumpWave = Math.sin(time * 7 - v * 3);
 
-                const influence = v * v;
+                // sur le ninja, le tissu ondule moins pour ne pas traverser le corps
+                const influence = v * v * (shopCapeObject.userData.onNinja ? 0.45 : 1);
 
                 positions.array[offset] =
                     base[offset] + wave * 0.09 * influence;
@@ -8022,9 +8032,11 @@ function animateCape() {
         geometry.computeVertexNormals();
     }
 
-    // Mouvement général de la cape
-    shopCapeObject.rotation.z = Math.sin(time * 4) * 0.045;
-    shopCapeObject.rotation.x = -0.22 + Math.sin(time * 3) * 0.020;
+    // Mouvement général de la cape (sur le ninja, c'est le dos qui la porte)
+    if (!shopCapeObject.userData.onNinja) {
+        shopCapeObject.rotation.z = Math.sin(time * 4) * 0.045;
+        shopCapeObject.rotation.x = -0.22 + Math.sin(time * 3) * 0.020;
+    }
 
     // Rotation de l'anneau certifié
     if (shopCapeObject.userData.badgeRing) {
