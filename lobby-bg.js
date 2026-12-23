@@ -1,148 +1,126 @@
-/* lobby-bg.js — fond 3D de Noël du lobby (neige, sapins, chalet, bonhomme de neige) */
+/* lobby-bg.js — fond de Noël du lobby : illustration 2D à plat (papier découpé) + neige */
 (function () {
     "use strict";
     var cv = document.getElementById("nr2Bg"), menu = document.getElementById("menu");
-    if (!cv || !menu || !window.THREE) return;
+    if (!cv || !menu) return;
+    var g = cv.getContext("2d"), art = document.createElement("canvas"), a = art.getContext("2d");
+    var W = 0, H = 0, dpr = 1, flakes = [], windows = [], last = 0, seed = 5;
+    function r() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 
-    var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    var scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1a3a);
-    scene.fog = new THREE.Fog(0x1c3562, 22, 70);
-    var camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-    camera.position.set(0, 3, 6);
-
-    scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x46608f, 0.85));
-    var moonLight = new THREE.DirectionalLight(0xdce8ff, 0.55);
-    moonLight.position.set(-6, 10, 5);
-    scene.add(moonLight);
-
-    function lambert(c, glow) {
-        return new THREE.MeshLambertMaterial({ color: c, emissive: glow || 0 });
+    function poly(points, color) {
+        a.fillStyle = color;
+        a.beginPath();
+        points.forEach(function (p, i) { a[i ? "lineTo" : "moveTo"](p[0], p[1]); });
+        a.closePath();
+        a.fill();
     }
-    var snow = lambert(0xeef6ff, 0x1a2540), green = lambert(0x14583a), wood = lambert(0x6b4226),
-        red = lambert(0xc8243a, 0x300008), gold = lambert(0xffd45a, 0xaa7a10), black = lambert(0x151515),
-        orange = lambert(0xff8a1f), lit = new THREE.MeshBasicMaterial({ color: 0xffd676 });
-
-    function add(geo, mat, x, y, z, parent) {
-        var m = new THREE.Mesh(geo, mat);
-        m.position.set(x, y, z);
-        (parent || scene).add(m);
-        return m;
-    }
-    var cone = new THREE.ConeGeometry(1, 1, 10), ball = new THREE.SphereGeometry(1, 14, 10),
-        cube = new THREE.BoxGeometry(1, 1, 1), tube = new THREE.CylinderGeometry(1, 1, 1, 10);
-    function shape(geo, mat, x, y, z, sx, sy, sz, parent) {
-        var m = add(geo, mat, x, y, z, parent);
-        m.scale.set(sx, sy, sz);
-        return m;
-    }
-
-    // sol et collines enneigés
-    add(new THREE.PlaneGeometry(300, 200), snow, 0, 0, -60).rotation.x = -Math.PI / 2;
-    [[-30, -55, 22, 8], [0, -68, 30, 10], [32, -52, 24, 7], [-48, -35, 18, 6], [48, -34, 18, 6]]
-        .forEach(function (h) { shape(ball, snow, h[0], -1, h[1], h[2], h[3], 12); });
-
-    // sapin : 3 étages avec de la neige sur chacun
-    function pine(x, z, s) {
-        var g = new THREE.Group();
-        shape(tube, wood, 0, 0.3, 0, 0.18, 0.6, 0.18, g);
-        for (var i = 0; i < 3; i++) {
-            var r = 1.2 - i * 0.28, y = 1.05 + i * 0.75;
-            shape(cone, green, 0, y, 0, r, 1.3, r, g);
-            shape(cone, snow, 0, y + 0.36, 0, r * 0.52, 0.62, r * 0.52, g);
+    // colline au bord légèrement tremblé, comme découpée aux ciseaux
+    function hill(levels, color) {
+        a.fillStyle = color;
+        a.beginPath();
+        a.moveTo(0, H);
+        a.lineTo(0, H * levels[0]);
+        for (var i = 1; i < levels.length; i++) {
+            var x0 = W * (i - 1) / (levels.length - 1), x1 = W * i / (levels.length - 1);
+            for (var s = 1; s <= 8; s++) {
+                var t = s / 8, e = t * t * (3 - 2 * t);
+                a.lineTo(x0 + (x1 - x0) * t, H * (levels[i - 1] + (levels[i] - levels[i - 1]) * e) + (r() - 0.5) * 3);
+            }
         }
-        g.position.set(x, 0, z);
-        g.scale.setScalar(s);
-        scene.add(g);
-        return g;
+        a.lineTo(W, H);
+        a.fill();
     }
-    var seed = 7;
-    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    for (var i = 0; i < 70; i++) {
-        var side = i % 2 ? 1 : -1;
-        pine(side * (7 + rnd() * 28), -14 - rnd() * 36, 0.9 + rnd() * 1.1);
+    // sapin dessiné étage par étage, jamais deux pareils ; la neige est du côté de la lune
+    function pine(x, base, h, color, snow) {
+        var tiers = 4 + Math.floor(r() * 2), w = h * (0.24 + r() * 0.07), lean = (r() - 0.5) * h * 0.06;
+        a.fillStyle = "#1b2233";
+        a.fillRect(x - h * 0.025, base - h * 0.12, h * 0.05, h * 0.14);
+        for (var i = 0; i < tiers; i++) {
+            var k = i / tiers, y = base - h * 0.1 - h * 0.7 * k;
+            var half = w * (1 - k * 0.72), top = y - h * (0.34 - k * 0.08);
+            var cx = x + lean * k, l = [cx - half, y + (r() - 0.5) * h * 0.05];
+            var rr = [cx + half * (0.88 + r() * 0.2), y + (r() - 0.5) * h * 0.05];
+            var apex = [cx + lean * 0.3, top];
+            poly([l, [cx - half * 0.4, y - h * 0.04], [cx, y + h * 0.015], [cx + half * 0.45, y - h * 0.035], rr, apex], color);
+            if (snow) poly([apex, rr, [cx + half * 0.5, y - h * 0.09], [cx + half * 0.28, y - h * 0.065], [cx + half * 0.12, y - h * 0.15]], snow);
+        }
     }
-    for (i = 0; i < 14; i++) pine(-14 + i * 2.2, -44 - rnd() * 6, 1 + rnd());
-
-    // grand sapin de Noël décoré
-    var bulbs = [], big = pine(7.2, -17, 2.7);
-    var colors = [0xff3b4e, 0xffd23f, 0x3fc8ff, 0xff6ad5];
-    var bulbMats = colors.map(function (c) { return new THREE.MeshBasicMaterial({ color: c }); });
-    for (i = 0; i < 46; i++) {
-        var t = i / 46, a = i * 2.4, y = 0.55 + t * 2.3;
-        var rr = 1.16 * (1 - t) + 0.14;
-        bulbs.push(shape(ball, bulbMats[i % 4], Math.cos(a) * rr, y, Math.sin(a) * rr, 0.07, 0.07, 0.07, big));
+    function house(x, base, w, wall) {
+        var h = w * 0.62, roof = w * 0.5;
+        a.fillStyle = wall;
+        a.fillRect(x, base - h, w, h);
+        a.fillStyle = "#1b2233";
+        a.fillRect(x + w * 0.68, base - h - roof * 0.85, w * 0.12, roof * 0.6);
+        poly([[x - w * 0.1, base - h], [x + w * 0.48, base - h - roof], [x + w * 1.1, base - h]], "#e9eef2");
+        poly([[x - w * 0.1, base - h], [x + w * 1.1, base - h], [x + w * 1.04, base - h + 5], [x - w * 0.04, base - h + 5]], "#aebdd0");
+        [0.14, 0.62].forEach(function (p) {
+            var win = { x: x + w * p, y: base - h * 0.68, s: w * 0.2, p: r() * 6 };
+            windows.push(win);
+            a.fillStyle = "#f2b95a";
+            a.fillRect(win.x, win.y, win.s, win.s);
+            a.fillStyle = wall;
+            a.fillRect(win.x + win.s * 0.45, win.y, win.s * 0.1, win.s);
+            a.fillRect(win.x, win.y + win.s * 0.45, win.s, win.s * 0.1);
+        });
     }
-    shape(new THREE.OctahedronGeometry(1), lit, 0, 3.4, 0, 0.24, 0.36, 0.14, big);
 
-    // chalet aux fenêtres allumées
-    var house = new THREE.Group();
-    shape(cube, wood, 0, 1.3, 0, 4.4, 2.6, 3, house);
-    var roof = new THREE.ConeGeometry(1, 1, 4);
-    roof.rotateY(Math.PI / 4);
-    shape(roof, red, 0, 3.3, 0, 3.6, 1.5, 2.6, house);
-    shape(roof, snow, 0, 3.65, 0, 2.6, 1.1, 1.9, house);
-    [-1.3, 1.3].forEach(function (x) {
-        shape(cube, lit, x, 1.5, 1.52, 0.85, 0.85, 0.05, house);
-        shape(cube, wood, x, 1.5, 1.56, 0.07, 0.85, 0.02, house);
-        shape(cube, wood, x, 1.5, 1.56, 0.85, 0.07, 0.02, house);
-    });
-    shape(cube, red, 0, 0.8, 1.52, 0.8, 1.6, 0.08, house);
-    shape(cube, black, 1.3, 3.5, -0.4, 0.5, 1.3, 0.5, house);
-    house.position.set(-9.5, 0, -22);
-    house.rotation.y = 0.35;
-    scene.add(house);
-    var glow = new THREE.PointLight(0xffb14a, 1.2, 14);
-    glow.position.set(-9, 2, -18.5);
-    scene.add(glow);
+    function build() {
+        var i, x;
+        seed = 5; windows = []; flakes = [];
+        art.width = cv.width; art.height = cv.height;
+        a.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // bonhomme de neige
-    var man = new THREE.Group();
-    [[0.65, 0.8], [1.6, 0.58], [2.35, 0.4]].forEach(function (b) {
-        shape(ball, snow, 0, b[0], 0, b[1], b[1], b[1], man);
-    });
-    shape(tube, black, 0, 2.72, 0, 0.42, 0.07, 0.42, man);
-    shape(tube, black, 0, 3, 0, 0.27, 0.52, 0.27, man);
-    shape(cone, orange, 0, 2.34, 0.6, 0.09, 0.5, 0.09, man).rotation.x = Math.PI / 2;
-    shape(tube, red, 0, 2.02, 0, 0.42, 0.15, 0.42, man);
-    [-0.14, 0.14].forEach(function (x) { shape(ball, black, x, 2.47, 0.36, 0.05, 0.05, 0.05, man); });
-    man.position.set(-4.8, 0, -10);
-    man.rotation.y = 0.35;
-    scene.add(man);
+        var sky = a.createLinearGradient(0, 0, 0, H * 0.7);
+        sky.addColorStop(0, "#141f38"); sky.addColorStop(1, "#4d6788");
+        a.fillStyle = sky; a.fillRect(0, 0, W, H);
+        a.fillStyle = "#dfe6ee";
+        for (i = 0; i < 55; i++) a.fillRect(r() * W, r() * H * 0.45, r() < 0.15 ? 3 : 1.5, 1.5);
+        a.fillStyle = "#f1e9cf";
+        a.beginPath(); a.arc(W * 0.77, H * 0.21, H * 0.07, 0, 7); a.fill();
+        a.fillStyle = "#e2d8ba";
+        [[-0.025, -0.01, 0.015], [0.022, 0.025, 0.01], [0.012, -0.03, 0.007]].forEach(function (c) {
+            a.beginPath(); a.arc(W * 0.77 + H * c[0], H * 0.21 + H * c[1], H * c[2], 0, 7); a.fill();
+        });
 
-    // cadeaux au pied du grand sapin
-    [[5, -13.5, 0.9, red], [6.1, -12.8, 0.6, gold], [9.4, -13.5, 0.8, bulbMats[2]]].forEach(function (p) {
-        shape(cube, p[3], p[0], p[2] / 2, p[1], p[2], p[2], p[2]);
-        shape(cube, snow, p[0], p[2] / 2, p[1], p[2] * 1.03, p[2] * 1.03, p[2] * 0.18);
-    });
+        hill([0.55, 0.43, 0.58, 0.5, 0.62, 0.41, 0.54], "#6b84a3");
+        hill([0.6, 0.64, 0.56, 0.66, 0.6, 0.64, 0.57], "#8ea3bd");
+        for (x = 0; x < W; x += 16 + r() * 26) pine(x, H * (0.635 + r() * 0.025), H * (0.045 + r() * 0.05), "#3d5670");
 
-    // lune et étoiles
-    shape(ball, new THREE.MeshBasicMaterial({ color: 0xfff4cf, fog: false }), 17, 22, -75, 3.2, 3.2, 3.2);
-    function cloud(n, place, size, opacity, fog) {
-        var pos = new Float32Array(n * 3);
-        for (var k = 0; k < n; k++) pos.set(place(), k * 3);
-        var geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-        var dot = document.createElement("canvas");
-        dot.width = dot.height = 32;
-        var d = dot.getContext("2d");
-        d.fillStyle = "#fff"; d.beginPath(); d.arc(16, 16, 14, 0, 7); d.fill();
-        var pts = new THREE.Points(geo, new THREE.PointsMaterial({
-            map: new THREE.CanvasTexture(dot), size: size, transparent: true,
-            opacity: opacity, depthWrite: false, fog: fog
-        }));
-        pts.frustumCulled = false;
-        scene.add(pts);
-        return pts;
+        // village à gauche, avec son clocher
+        hill([0.67, 0.65, 0.68, 0.7, 0.69, 0.66, 0.68], "#c3d0de");
+        var u = Math.min(W * 0.055, H * 0.11);
+        a.fillStyle = "#5b4a55"; a.fillRect(W * 0.2, H * 0.665 - u * 1.5, u * 0.55, u * 1.5);
+        poly([[W * 0.2 - 4, H * 0.665 - u * 1.5], [W * 0.2 + u * 0.275, H * 0.665 - u * 2.5], [W * 0.2 + u * 0.55 + 4, H * 0.665 - u * 1.5]], "#2c3b52");
+        house(W * 0.06, H * 0.685, u, "#8d3b3b");
+        house(W * 0.125, H * 0.67, u * 0.8, "#3f5a55");
+        house(W * 0.215, H * 0.69, u * 1.15, "#6e4a3c");
+        house(W * 0.3, H * 0.678, u * 0.75, "#8d3b3b");
+
+        hill([0.74, 0.78, 0.73, 0.75, 0.74, 0.72, 0.76], "#e4ebf1");
+        // chemin qui mène au podium
+        a.fillStyle = "#cbd7e4";
+        a.beginPath(); a.moveTo(W * 0.245, H * 0.695);
+        a.bezierCurveTo(W * 0.27, H * 0.76, W * 0.46, H * 0.77, W * 0.6, H);
+        a.lineTo(W * 0.4, H);
+        a.bezierCurveTo(W * 0.43, H * 0.82, W * 0.26, H * 0.76, W * 0.238, H * 0.695);
+        a.fill();
+
+        // grands sapins qui encadrent la scène
+        [[-0.005, 0.92, 0.46], [0.045, 0.94, 0.22], [0.69, 0.76, 0.34], [0.74, 0.74, 0.22], [0.93, 0.88, 0.58], [0.995, 0.96, 0.46], [0.865, 0.79, 0.28]]
+            .forEach(function (t) { pine(W * t[0], H * t[1], H * t[2], "#1f3d3a", "#dce5ec"); });
+        hill([0.9, 0.93, 0.97, 1.01, 0.98, 0.95, 0.91], "#f2f5f7");
+
+        // grain de papier
+        for (i = 0; i < W * H / 260; i++) {
+            a.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.05)" : "rgba(10,20,40,0.06)";
+            a.fillRect(r() * W, r() * H, 1.5, 1.5);
+        }
+        for (i = 0; i < 170; i++) {
+            var near = i < 25;
+            flakes.push({ x: r() * W, y: r() * H, s: near ? 2.5 + r() * 2 : 0.8 + r() * 1.3, v: near ? 55 + r() * 30 : 18 + r() * 22, p: r() * 6 });
+        }
     }
-    cloud(260, function () { return [-70 + rnd() * 140, 6 + rnd() * 40, -80]; }, 0.35, 0.8, false);
-    // neige qui tombe
-    var flakes = cloud(1100, function () {
-        return [-22 + rnd() * 44, rnd() * 16, 2 - rnd() * 36];
-    }, 0.12, 0.9, true);
 
-    var W = 0, H = 0, last = 0;
     function draw(now) {
         requestAnimationFrame(draw);
         if (menu.classList.contains("hidden") || document.body.classList.contains("potato") || now - last < 33) return;
@@ -152,20 +130,30 @@
         if (!w || !h) return;
         if (w !== W || h !== H) {
             W = w; H = h;
-            renderer.setSize(W, H, false);
-            camera.aspect = W / H;
-            camera.setViewOffset(W, H, 0, -H * 0.1, W, H); // horizon un peu sous le milieu
+            dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            cv.width = W * dpr; cv.height = H * dpr;
+            build();
         }
-        var tt = now / 1000, a = flakes.geometry.attributes.position;
-        for (var k = 0; k < a.count; k++) {
-            var y = a.getY(k) - dt * (0.7 + (k % 5) * 0.18);
-            a.setY(k, y < 0 ? y + 16 : y);
-            a.setX(k, a.getX(k) + Math.sin(tt + k) * dt * 0.25);
-        }
-        a.needsUpdate = true;
-        bulbs.forEach(function (b, k) { b.scale.setScalar(0.06 + 0.025 * Math.abs(Math.sin(tt * 2 + k))); });
-        camera.position.x = Math.sin(tt * 0.15) * 0.5;
-        renderer.render(scene, camera);
+        var tt = now / 1000;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(art, 0, 0);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // les fenêtres vacillent à peine
+        g.fillStyle = "#ffdc8a";
+        windows.forEach(function (o) {
+            g.globalAlpha = 0.12 + 0.1 * Math.sin(tt * 2 + o.p);
+            g.fillRect(o.x - 3, o.y - 3, o.s + 6, o.s + 6);
+        });
+        g.globalAlpha = 0.9;
+        g.fillStyle = "#fff";
+        flakes.forEach(function (f) {
+            f.y += f.v * dt;
+            if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+            g.beginPath();
+            g.arc(f.x + Math.sin(tt * 0.8 + f.p) * 9, f.y, f.s, 0, 7);
+            g.fill();
+        });
+        g.globalAlpha = 1;
     }
     requestAnimationFrame(draw);
 })();
