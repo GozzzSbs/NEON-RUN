@@ -1444,7 +1444,7 @@ function useSubwayBarrier(group, part) {
 
 // remplace le dessin d'un train en gardant sa rampe
 function useSubwayTrain(train) {
-    const list = subwayObstacles.trains;
+    const list = selectedMap === "stpete" && stpeteTrains.length ? stpeteTrains : subwayObstacles.trains;
     if (!list || !list.length) return;
 
     train.children.slice().forEach(child => {
@@ -1499,9 +1499,106 @@ function updateSubwayDecor() {
     });
 }
 
+// ======================================================
+// MAP ST. PETERSBURG (modèle st-petersburg.glb, avec ses propres trains)
+// "Subway surfers St. Petersburg" par monica.paola.rendon (Sketchfab), CC BY 4.0
+// ======================================================
+const stpeteDecor = new THREE.Group();
+stpeteDecor.visible = false;
+scene.add(stpeteDecor);
+const stpeteTrains = [];   // trains utilisés uniquement sur cette map
+
+new THREE.GLTFLoader().load("st-petersburg.glb", gltf => {
+    gltf.scene.updateMatrixWorld(true);
+
+    const materials = new Map();
+    function basic(src) {
+        if (!materials.has(src)) {
+            if (src.map) src.map.encoding = THREE.LinearEncoding;
+            const m = new THREE.MeshBasicMaterial({ map: src.map || null, side: THREE.DoubleSide });
+            m.userData.shared = true;
+            materials.set(src, m);
+        }
+        return materials.get(src);
+    }
+    function find(name) {
+        let mesh = null;
+        const node = gltf.scene.getObjectByName(name);
+        if (node) node.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+        if (!mesh) console.error("Objet introuvable dans st-petersburg.glb :", name);
+        return mesh;
+    }
+
+    // découpe un train dans un objet qui en contient plusieurs (zone en x et z)
+    function cutTrain(name, x1, x2, z1, z2) {
+        const mesh = find(name);
+        if (!mesh) return;
+        const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+        source.applyMatrix4(mesh.matrixWorld);
+        const pos = source.attributes.position, uv = source.attributes.uv;
+        const points = [], uvs = [];
+        for (let i = 0; i < pos.count; i += 3) {
+            const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3;
+            const z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+            if (x < x1 || x > x2 || z < z1 || z > z2) continue;
+            for (let k = i; k < i + 3; k++) {
+                points.push(pos.getX(k), pos.getY(k), pos.getZ(k));
+                uvs.push(uv.getX(k), uv.getY(k));
+            }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+        geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+        geo.computeVertexNormals();
+        geo.rotateY(Math.PI / 2);
+        geo.computeBoundingBox();
+        const size = geo.boundingBox.getSize(new THREE.Vector3());
+        const center = geo.boundingBox.getCenter(new THREE.Vector3());
+        geo.translate(-center.x, -geo.boundingBox.min.y, -center.z);
+        geo.scale(2.6 / size.x, 3.78 / size.y, 6.5 / size.z);   // même taille que les autres wagons
+        stpeteTrains.push({ geometry: geo, material: basic(mesh.material) });
+    }
+    cutTrain("Object_9", -61.21, -54.95, -22.60, -20.37);      // jaune et rouge
+    cutTrain("Object_17", -342.48, -336.28, -26.47, -24.24);   // marron
+    cutTrain("Object_17", -79.14, -73.24, -26.89, -24.72);     // bleu
+
+    // tronçon de décor répété
+    const source = find("Object_12");
+    if (!source) return;
+    const mesh = new THREE.Mesh(source.geometry, basic(source.material));
+    mesh.applyMatrix4(source.matrixWorld);
+    const model = new THREE.Group();
+    model.add(mesh);
+    model.position.set(109.6, -0.21, 23.65);   // voie du milieu au centre, rails au niveau du jeu
+    const segment = new THREE.Group();
+    segment.add(model);
+
+    for (let i = 0; i < SUBWAY_COUNT; i++) {
+        const piece = segment.clone();
+        piece.rotation.y = Math.PI / 2;
+        piece.scale.setScalar(SUBWAY_SCALE);
+        piece.position.z = -i * SUBWAY_STEP;
+        stpeteDecor.add(piece);
+    }
+    NeonWorld.smooth(stpeteDecor);
+}, undefined, err => console.error("Impossible de charger st-petersburg.glb", err));
+
+function updateStpeteDecor() {
+    stpeteDecor.children.forEach(piece => {
+        piece.position.z += speed;
+        if (piece.position.z > SUBWAY_STEP) piece.position.z -= SUBWAY_COUNT * SUBWAY_STEP;
+    });
+}
+
 // Ciel / brouillard / sol selon la map
 function applyMapSky() {
     const fg = selectedMap === "fallguys", ds = selectedMap === "desert";
+    if (selectedMap === "stpete") {
+        scene.background = new THREE.Color(0xbfe3ff);
+        scene.fog = new THREE.Fog(0xbfe3ff, 70, 230);
+        floor.material.color.setHex(0x8a8f9c);
+        return;
+    }
     if (selectedMap === "subway") {
         scene.background = new THREE.Color(0x8fd4ff);
         scene.fog = new THREE.Fog(0x8fd4ff, 70, 230);
@@ -4512,6 +4609,7 @@ movingBuildings.forEach(building => {
 });
     if (selectedMap === "fallguys") updateFallGuysDecor();
     if (selectedMap === "subway") updateSubwayDecor();
+    if (selectedMap === "stpete") updateStpeteDecor();
     // DÉFILEMENT DU DÉCOR DÉSERT
 if (selectedMap === "desert") {
     desertDecor.children.forEach(object => {
@@ -5125,7 +5223,7 @@ if (getFarthestRearZ() > -SPAWN_HORIZON) {
     // DÉPLACEMENT FLUIDE ENTRE LES VOIES
 player.position.x += (targetX - player.position.x) * 0.18;
 NeonTrail.update(scene, player, targetX);
-NeonWorld.update(scene, speed, selectedMap, selectedMode !== "metro");
+NeonWorld.update(scene, speed, selectedMap, selectedMode !== "metro" && selectedMap !== "stpete");
 
 // INCLINAISON DU PERSONNAGE PENDANT LE VIRAGE
 const laneDelta = targetX - player.position.x;
@@ -5407,6 +5505,7 @@ movingGraffiti.forEach(graffiti => {
 desertDecor.visible = !metroActive && selectedMap === "desert";
 fallGuysDecor.visible = !metroActive && selectedMap === "fallguys";
 subwayDecor.visible = !metroActive && selectedMap === "subway";
+stpeteDecor.visible = !metroActive && selectedMap === "stpete";
 // Masquer le ciel et les éléments extérieurs
 skyDome.visible = !metroActive;
 sun.visible = !metroActive;
@@ -9495,7 +9594,7 @@ function closeMapSelection() {
 let selectedMap = "city";
 
 function selectMap(mapName) {
-    if (!["city", "desert", "fallguys", "subway"].includes(mapName)) return;
+    if (!["city", "desert", "fallguys", "subway", "stpete"].includes(mapName)) return;
 
     selectedMap = mapName;
 
@@ -9504,6 +9603,7 @@ function selectMap(mapName) {
     desertDecor.visible = mapName === "desert";
     fallGuysDecor.visible = mapName === "fallguys";
     subwayDecor.visible = mapName === "subway";
+    stpeteDecor.visible = mapName === "stpete";
 
     // Éléments de la ville : visibles seulement sur la map ville
     streetWalls.forEach(wall => wall.visible = isCity);
@@ -9620,6 +9720,7 @@ function applyPotatoVisibility() {
     desertDecor.visible = false;
     fallGuysDecor.visible = false;
     subwayDecor.visible = false;
+    stpeteDecor.visible = false;
     sun.visible = false;
     sunGlow.visible = false;
     purpleLight.visible = false;
