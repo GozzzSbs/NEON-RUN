@@ -66,6 +66,46 @@
         }
     }
 
+    // dessine le design des capes NR / RXN / certifiée sur toute la toile (1:2, comme les images)
+    function drawnCape(kind) {
+        var c = document.createElement("canvas"); c.width = 512; c.height = 1024;
+        var x = c.getContext("2d");
+        var white = kind.indexOf("white") >= 0 || kind === "certified";
+        var ink = white ? "#000000" : "#ffffff";
+        x.fillStyle = white ? "#ffffff" : "#08080a";
+        x.fillRect(0, 0, 512, 1024);
+        x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = ink;
+        if (kind === "nr") {
+            x.font = "bold 280px Arial"; x.fillText("NR", 256, 440, 440);
+        } else if (kind === "certified") {
+            x.fillStyle = "#1DA1F2";
+            x.beginPath();
+            for (var i = 0; i <= 192; i++) {
+                var an = i / 192 * Math.PI * 2, r = 185 + 10 * Math.cos(14 * an);
+                x.lineTo(256 + Math.cos(an) * r, 440 + Math.sin(an) * r);
+            }
+            x.fill();
+            x.strokeStyle = "#ffffff"; x.lineWidth = 38; x.lineCap = "round"; x.lineJoin = "round";
+            x.beginPath(); x.moveTo(172, 443); x.lineTo(232, 500); x.lineTo(348, 374); x.stroke();
+        } else if (kind.indexOf("moon") === 0) {
+            x.beginPath(); x.arc(256, 440, 175, 0, Math.PI * 2); x.fill();
+            x.fillStyle = white ? "#ffffff" : "#08080a";
+            x.beginPath(); x.arc(346, 370, 158, 0, Math.PI * 2); x.fill();
+        } else {
+            x.font = "bold 210px Arial Black, Arial"; x.fillText("RXN", 256, 440, 440);
+        }
+        return new THREE.CanvasTexture(c);
+    }
+
+    // applique une image à la cape
+    function setCapeMap(mat, tex) {
+        if (mat.map === tex) return;
+        var first = !mat.map;
+        mat.map = tex;
+        if (mat.userData.glow) mat.emissiveMap = tex;
+        if (first) mat.needsUpdate = true;
+    }
+
     function addCape(id, box, model) {
         // mesure le torse réel (sous la grosse tête) pour coller la cape dans le dos
         var lo = H * 0.2, hi = H * 0.45, minZ = Infinity, minX = Infinity, maxX = -Infinity, v = new THREE.Vector3();
@@ -84,44 +124,58 @@
             }
         });
         if (!isFinite(minZ)) { minZ = box.min.z + (box.max.z - box.min.z) * 0.3; minX = box.min.x * 0.6; maxX = box.max.x * 0.6; }
-        var w = (maxX - minX) * 0.85, h = H * 0.36;
-        if (id === "tinso_gold" || id === "krp") w = Math.min(w, h * 0.62); // garde les proportions de l'image
-        var geo = new THREE.PlaneGeometry(w, h, 1, 10);
-        if (id === "rs_gold" || id === "tinso_gold" || id === "krp") {
-            // la cape est vue de dos : on inverse l'image pour que le texte se lise bien
-            var uv = geo.attributes.uv;
-            for (var u = 0; u < uv.count; u++) uv.setX(u, 1 - uv.getX(u));
+        // grande cape : des épaules jusqu'aux chevilles, évasée en bas
+        var h = H * 0.43;
+        var w = Math.max(Math.min((maxX - minX) * 0.9, h * 0.62), h * 0.52);
+        var geo = new THREE.PlaneGeometry(w, h, 8, 14);
+        var pos = geo.attributes.position, uv = geo.attributes.uv;
+        for (var i = 0; i < pos.count; i++) {
+            var down = (h / 2 - pos.getY(i)) / h; // 0 en haut, 1 en bas
+            pos.setX(i, pos.getX(i) * (1 + 0.45 * down));
+            pos.setZ(i, -0.14 * down);
+            // la cape est vue de dos : on inverse l'image pour que le design se lise bien
+            uv.setX(i, 1 - uv.getX(i));
         }
-        var mat = new THREE.MeshLambertMaterial({ color: id === "rs_gold" ? 0xcccccc : (CAPE_COLORS[id] !== undefined ? CAPE_COLORS[id] : 0x030303), side: THREE.DoubleSide });
-        if (id === "rs_gold") {
-            new THREE.TextureLoader().load("cape_rs.webp", function (t) { mat.map = t; mat.needsUpdate = true; });
+        geo.computeVertexNormals();
+        var mat = new THREE.MeshLambertMaterial({ color: id === "rs_gold" ? 0xcccccc : 0xffffff, side: THREE.DoubleSide });
+
+        // images du design (une seule, ou plusieurs pour les capes animées)
+        var loaderTex = new THREE.TextureLoader(), frames = [], frameAt = function () { return 0; };
+        function images(prefix, count) {
+            var list = [];
+            for (var n = 0; n < count; n++) list.push(loaderTex.load(prefix + (n < 10 ? "0" : "") + n + ".webp"));
+            return list;
         }
         if (id === "krp") {
-            if (!krpFrames) {
-                var kl = new THREE.TextureLoader();
-                krpFrames = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return kl.load("krp-0" + i + ".webp"); });
-            }
-            mat.color.setHex(0xffffff);
-            mat.emissive = new THREE.Color(0xffffff);
-            mat.emissiveMap = krpFrames[0];
-            mat.emissiveIntensity = 0.9;
-            mat.map = krpFrames[0];
-            mat.needsUpdate = true;
+            frames = images("krp-", 8);
+            frameAt = function (t) {
+                var kt = t % KRP_DUR.reduce(function (a, b) { return a + b; }, 0), k = 0;
+                for (; k < KRP_DUR.length - 1 && kt >= KRP_DUR[k]; k++) kt -= KRP_DUR[k];
+                return k;
+            };
+        } else if (id === "tinso_gold") {
+            frames = images("tinso-gold-", 7);
+            frameAt = function (t) { return TINSO_ORDER[Math.floor(t * 12) % TINSO_ORDER.length]; };
+        } else if (id === "rxn_ink") {
+            frames = images("rxn-ink-", 12);
+            frameAt = function (t) { return Math.floor(t * 10) % 12; };
+        } else if (id === "rs_gold") {
+            frames = [loaderTex.load("cape_rs.webp")];
+        } else if (id === "rxn" || id === "rxn_white") {
+            frames = [drawnCape(id), drawnCape(id === "rxn" ? "moon" : "moon_white")];
+            frameAt = function (t) { return Math.floor(t) % 2; };
+        } else {
+            frames = [drawnCape(id)];
         }
-        if (id === "tinso_gold") {
-            if (!tinsoFrames) {
-                var tl = new THREE.TextureLoader();
-                tinsoFrames = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return tl.load("tinso-gold-0" + i + ".webp"); });
-            }
-            mat.color.setHex(0xffffff);
+        if (id === "krp" || id === "tinso_gold" || id === "rxn_ink") {
+            mat.userData.glow = true;
             mat.emissive = new THREE.Color(0xffffff);
-            mat.emissiveMap = tinsoFrames[0];
             mat.emissiveIntensity = 0.85;
-            mat.map = tinsoFrames[0];
-            mat.needsUpdate = true;
         }
+        setCapeMap(mat, frames[0]);
         capeMesh = new THREE.Mesh(geo, mat);
-        capeMesh.position.set((minX + maxX) / 2, H * 0.46 - h / 2, minZ - 0.025);
+        capeMesh.userData = { frames: frames, frameAt: frameAt };
+        capeMesh.position.set((minX + maxX) / 2, H * 0.48 - h / 2, minZ - 0.03);
         capeBase = geo.attributes.position.array.slice();
         if (ninja) {
             // sur le ninja : accrochée au dos, elle le suit pendant toute l'animation
@@ -235,16 +289,7 @@
         hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
         ring.rotation.z = t * 0.5;
         if (capeMesh) {
-            if (krpFrames && krpFrames.indexOf(capeMesh.material.emissiveMap) >= 0) {
-                var kt = t % KRP_DUR.reduce(function (a, b) { return a + b; }, 0), ki = 0;
-                for (; ki < KRP_DUR.length - 1 && kt >= KRP_DUR[ki]; ki++) kt -= KRP_DUR[ki];
-                capeMesh.material.map = krpFrames[ki];
-                capeMesh.material.emissiveMap = krpFrames[ki];
-            } else if (tinsoFrames && capeMesh.material.emissiveMap) {
-                var f = tinsoFrames[TINSO_ORDER[Math.floor(t * 12) % TINSO_ORDER.length]];
-                capeMesh.material.map = f;
-                capeMesh.material.emissiveMap = f;
-            }
+            setCapeMap(capeMesh.material, capeMesh.userData.frames[capeMesh.userData.frameAt(t)]);
             var a = capeMesh.geometry.attributes.position.array, ph = capeMesh.geometry.parameters.height;
             for (var i = 0; i < a.length; i += 3) {
                 var k = (ph / 2 - capeBase[i + 1]) / ph;
