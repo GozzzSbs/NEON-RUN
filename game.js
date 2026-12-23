@@ -6695,76 +6695,69 @@ function createShop() {
     shopElement = document.createElement("div");
     shopElement.id = "neonShop";
 
+    const sections = [["skins", "🧑 SKINS"], ["capes", "🦸 CAPES"],
+                      ["trails", "✨ TRAÎNÉES"], ["accessories", "👑 ACCESSOIRES"]];
+    const gridId = key => "shopGrid_" + key;
+
     shopElement.innerHTML = `
-        <div class="neon-shop-panel">
-
-            <h1 class="neon-shop-title">NEON SHOP</h1>
-
-            <div class="neon-shop-subtitle">
-                PERSONNALISE TON PERSONNAGE ET DEVIENS UNE LÉGENDE
+        <header class="shop-bar">
+            <button class="shop-back" id="closeNeonShop">← Retour au menu</button>
+            <nav>${sections.map(x => `<button data-go="${x[0]}">${x[1]}</button>`).join("")}</nav>
+            <div class="shop-money">
+                <span>🪙 <b id="shopWallet">0</b></span>
+                <span>💎 <b id="shopDiamonds">0</b></span>
             </div>
-
-            <div class="neon-shop-wallet">
-                <span class="neon-shop-coins">
-                    🪙 <span id="shopWallet">0</span> PIÈCES
-                </span>
-
-                <span class="neon-shop-diamonds">
-                    💎 <span id="shopDiamonds">0</span> DIAMANTS
-                </span>
-            </div>
-
-            <div class="neon-shop-tabs">
-                <button class="neon-shop-tab active"
-                    id="shopSkinsTab">
-                    🧑 SKINS
-                </button>
-
-                <button class="neon-shop-tab"
-                    id="shopCapesTab">
-                    🦸 CAPES
-                </button>
-                <button class="neon-shop-tab"
-                    id="shopTrailsTab">
-                    ✨ TRAÎNÉES
-                </button>
-                <button class="neon-shop-tab"
-    id="shopAccessoriesTab">
-    👑 ACCESSOIRES
-</button>
-            </div>
-
-            <div class="neon-shop-grid" id="shopItems"></div>
-
-            <div class="neon-shop-message" id="shopMessage"></div>
-
-            <button class="neon-shop-close" id="closeNeonShop">
-                ✕ FERMER LA BOUTIQUE
-            </button>
-
-        </div>
+        </header>
+        <main class="neon-shop-panel">
+            <h1 class="neon-shop-title">BOUTIQUE</h1>
+            <p class="shop-sub">Fais défiler pour tout découvrir</p>
+            ${sections.map(x => `
+            <section id="shopSection_${x[0]}">
+                <h2>${x[1]}</h2>
+                <div class="neon-shop-grid" id="${gridId(x[0])}"></div>
+            </section>`).join("")}
+        </main>
+        <div class="neon-shop-message" id="shopMessage"></div>
     `;
 
+    const page = document.createElement("style");
+    page.textContent = `
+        #neonShop { display:none; flex-direction:column; align-items:stretch; justify-content:flex-start;
+            padding:0; overflow-y:auto; scroll-behavior:smooth; backdrop-filter:none;
+            background:linear-gradient(#0b1a3a,#16325f 50%,#0b1a3a) fixed; }
+        #neonShop .shop-bar { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:12px;
+            align-items:center; justify-content:space-between; padding:14px 22px; background:#081430f2;
+            border-bottom:5px solid #f4f9ff; }
+        #neonShop .shop-bar button { border:0; border-radius:999px; padding:11px 18px; cursor:pointer;
+            font-weight:800; color:#fff; background:#ffffff1c; }
+        #neonShop .shop-bar button:hover { background:#ffffff3a; }
+        #neonShop .shop-bar .shop-back { background:#c8243a; font-size:16px; }
+        #neonShop nav { display:flex; flex-wrap:wrap; gap:8px; }
+        #neonShop .shop-money { display:flex; gap:16px; font-size:17px; }
+        #neonShop .neon-shop-panel { width:min(1200px,100%); max-height:none; overflow:visible; margin:0 auto;
+            box-sizing:border-box; flex:none; border:0; background:none; box-shadow:none; padding:24px 22px 80px; }
+        #neonShop .neon-shop-title { text-align:center; font-size:48px; margin:10px 0 0; }
+        #neonShop .shop-sub { text-align:center; opacity:.7; }
+        #neonShop section { padding-top:34px; scroll-margin-top:90px; }
+        #neonShop section h2 { font-size:28px; border-bottom:3px solid #ffffff40; padding-bottom:10px; }
+        #neonShop .neon-shop-grid { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:20px; }
+        #neonShop .neon-shop-card { background:linear-gradient(160deg,#24467a,#10254a); border:1px solid #9fc6ff55;
+            border-top:6px solid #f4f9ff; border-bottom:3px solid #c8243a; }
+        #neonShop .neon-shop-preview { height:200px; box-sizing:border-box; padding:0; opacity:1;
+            display:flex; align-items:center; justify-content:center; font-size:64px;
+            background:#ffffff12; border:0; box-shadow:none; }
+        #neonShop .neon-shop-message { position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+            z-index:30; background:#081430; padding:12px 22px; border-radius:999px; }
+        #neonShop .neon-shop-message:empty { display:none; }
+    `;
+    shopElement.appendChild(page);
+
     document.body.appendChild(shopElement);
-console.log("BOUTIQUE AJOUTÉE");
-    document.getElementById("shopSkinsTab").onclick = () => {
-        changeShopTab("skins");
-    };
 
-    document.getElementById("shopCapesTab").onclick = () => {
-        changeShopTab("capes");
-    };
-document.getElementById("shopTrailsTab").onclick = () => {
-    changeShopTab("trails");
-};
-document.getElementById("shopAccessoriesTab").onclick = () => {
-    changeShopTab("accessories");
-};
-    document.getElementById("closeNeonShop").onclick = closeShop;
-
-    shopElement.addEventListener("click", event => {
-        if (event.target === shopElement) closeShop();
+    shopElement.querySelectorAll("[data-go]").forEach(button => {
+        button.onclick = () => changeShopTab(button.dataset.go);
     });
+    document.getElementById("closeNeonShop").onclick = closeShop;
 
     renderShop();
 }
@@ -6774,36 +6767,15 @@ document.getElementById("shopAccessoriesTab").onclick = () => {
 // ======================================================
 
 function changeShopTab(tab) {
-    currentShopTab = tab;
-
-    document.getElementById("shopSkinsTab").classList.toggle(
-        "active",
-        tab === "skins"
-    );
-
-    document.getElementById("shopCapesTab").classList.toggle(
-        "active",
-        tab === "capes"
-    );
-
-    document.getElementById("shopTrailsTab").classList.toggle(
-        "active",
-        tab === "trails"
-    );
-
-    document.getElementById("shopAccessoriesTab").classList.toggle(
-        "active",
-        tab === "accessories"
-    );
-
-    renderShop();
+    const section = document.getElementById("shopSection_" + tab);
+    if (section) section.scrollIntoView({ behavior: "smooth" });
 }
 
 // ======================================================
 // AFFICHER LES ARTICLES
 // ======================================================
 function setupShopCapePreviews() {
-    const grid = document.getElementById("shopItems");
+    const grid = document.getElementById("shopGrid_capes");
     if (!grid) return;
 
     // CRÉER LE CANVAS 3D
@@ -7047,8 +7019,6 @@ const inner = 0.36;
 
             ring.add(ringMesh);
             ring.position.z = 0.04;
-            ring.position.y = 0.05;
-            group.add(ring);
         }
 
         shopPreviewScene.add(group);
@@ -7118,8 +7088,7 @@ ctx.fillStyle = color;
     function animatePreviews() {
         if (
             !shopElement ||
-            !shopElement.classList.contains("open") ||
-            currentShopTab !== "capes"
+            !shopElement.classList.contains("open")
         ) {
             shopPreviewAnimation = null;
             return;
@@ -7208,7 +7177,7 @@ shopPreviewItems.forEach(item => {
     animatePreviews();
 }
 function setupShopSkinPreviews() {
-    const grid = document.getElementById("shopItems");
+    const grid = document.getElementById("shopGrid_skins");
     if (!grid) return;
 
     let canvas = shopSkinRenderer
@@ -7320,8 +7289,7 @@ function setupShopSkinPreviews() {
     function animateSkinPreviews() {
         if (
             !shopElement ||
-            !shopElement.classList.contains("open") ||
-            currentShopTab !== "skins"
+            !shopElement.classList.contains("open")
         ) {
             shopSkinAnimation = null;
             return;
@@ -7351,7 +7319,7 @@ function setupShopSkinPreviews() {
                 const w = rect.width;
                 const h = rect.height;
 
-                if (w <= 0 || h <= 0) return;
+                if (w <= 0 || h <= 0 || rect.bottom < 0 || rect.top > window.innerHeight) return;
 
                 shopSkinRenderer.setViewport(x, y, w, h);
                 shopSkinRenderer.setScissor(x, y, w, h);
@@ -7386,18 +7354,22 @@ function renderShop() {
 
     updateShopWallet();
 
-    const container = document.getElementById("shopItems");
-    const catalog = SHOP_CATALOG[currentShopTab];
-
-    const oldCanvas = document.getElementById("shopPreview3DCanvas");
-
-if (oldCanvas) {
-    oldCanvas.remove();
+    for (const id of ["shopPreview3DCanvas", "shopSkinPreview3DCanvas"]) {
+        const canvas = document.getElementById(id);
+        if (canvas) canvas.remove();
+    }
+    const scroll = shopElement.scrollTop;
+    ["skins", "capes", "trails", "accessories"].forEach(renderShopSection);
+    setupShopSkinPreviews();
+    setupShopCapePreviews();
+    shopElement.scrollTop = scroll;
 }
 
-container.innerHTML = "";
-
-    if (currentShopTab === "trails") {
+function renderShopSection(category) {
+    const container = document.getElementById("shopGrid_" + category);
+    const catalog = SHOP_CATALOG[category];
+    container.innerHTML = "";
+    if (category === "trails") {
         catalog.forEach(item => {
             const on = NeonTrail.equipped() === item.id;
             const card = document.createElement("div");
@@ -7420,9 +7392,9 @@ container.innerHTML = "";
     }
 
     catalog.forEach(item => {
-        const isSkin = currentShopTab === "skins";
-const isCape = currentShopTab === "capes";
-const isAccessory = currentShopTab === "accessories";
+        const isSkin = category === "skins";
+const isCape = category === "capes";
+const isAccessory = category === "accessories";
 const ownedList = isSkin
     ? ownedSkins
     : isCape
@@ -7494,21 +7466,12 @@ const equipped = equippedId === item.id;
 
         if (!unavailable) {
             card.querySelector("button").onclick = () => {
-    handleShopItem(item, currentShopTab);
+    handleShopItem(item, category);
 };
         }
 
                 container.appendChild(card);
     });
-
-
-if (currentShopTab === "capes") {
-    setupShopCapePreviews();
-}
-
-if (currentShopTab === "skins") {
-    setupShopSkinPreviews();
-}
 }
 
 // ======================================================
@@ -8397,10 +8360,6 @@ function openShop() {
 shopElement.style.display = "flex";
 shopElement.classList.add("open");
 renderShop();
-
-if (currentShopTab === "capes") {
-    setupShopCapePreviews();
-}
 }
 
 window.openShop = openShop;
