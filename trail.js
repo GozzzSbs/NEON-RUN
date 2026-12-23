@@ -1,0 +1,61 @@
+/* trail.js — traînées. ÉCHO DE VOIE : des doubles translucides du perso
+   restent derrière lui quand il change de voie. */
+(function () {
+    "use strict";
+    var LIFE = 18, EVERY = 3, DRIFT = 0.09, COLOR = 0x6fe6ff;
+    var ghosts = [], tick = 0, v = new THREE.Vector3();
+
+    function equipped() { return localStorage.getItem("neonEquippedTrail") || ""; }
+    function equip(id) { localStorage.setItem("neonEquippedTrail", id); clear(); }
+
+    function remove(g) {
+        if (g.group.parent) g.group.parent.remove(g.group);
+        g.group.children.forEach(function (m) { m.geometry.dispose(); });
+        g.material.dispose();
+    }
+    function clear() { ghosts.forEach(remove); ghosts = []; tick = 0; }
+
+    // photographie la pose actuelle du personnage, en coordonnées du monde
+    function snapshot(scene, player) {
+        var source = player.userData.characterModel || player;
+        var material = new THREE.MeshBasicMaterial({
+            color: COLOR, transparent: true, opacity: 0.45, depthWrite: false
+        });
+        var group = new THREE.Group();
+        player.updateMatrixWorld(true);
+        source.traverseVisible(function (o) {
+            if (!o.isMesh) return;
+            var src = o.geometry.attributes.position;
+            var out = new Float32Array(src.count * 3);
+            for (var i = 0; i < src.count; i++) {
+                if (o.isSkinnedMesh) o.boneTransform(i, v);
+                else v.fromBufferAttribute(src, i);
+                v.applyMatrix4(o.matrixWorld).toArray(out, i * 3);
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.BufferAttribute(out, 3));
+            if (o.geometry.index) geo.setIndex(o.geometry.index.clone());
+            var mesh = new THREE.Mesh(geo, material);
+            mesh.frustumCulled = false;
+            group.add(mesh);
+        });
+        scene.add(group);
+        ghosts.push({ group: group, material: material, life: LIFE });
+    }
+
+    // appelée à chaque pas de jeu
+    function update(scene, player, targetX) {
+        for (var i = ghosts.length - 1; i >= 0; i--) {
+            var g = ghosts[i];
+            g.life--;
+            g.group.position.z += DRIFT;
+            g.material.opacity = 0.45 * g.life / LIFE;
+            if (g.life <= 0) { remove(g); ghosts.splice(i, 1); }
+        }
+        if (equipped() !== "lane_echo" || !player) return;
+        if (Math.abs(targetX - player.position.x) < 0.25) { tick = 0; return; }
+        if (tick++ % EVERY === 0) snapshot(scene, player);
+    }
+
+    window.NeonTrail = { update: update, clear: clear, equip: equip, equipped: equipped };
+})();

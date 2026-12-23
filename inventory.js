@@ -51,9 +51,12 @@
             emptyText: "Les auras arrivent bientôt."
         },
         {
-            id: "trails", tab: "TRAÎNÉES", title: "TRAÎNÉES", soon: true,
-            emptyTitle: "Aucune traînée pour l'instant",
-            emptyText: "Les traînées arrivent bientôt."
+            id: "trails", tab: "TRAÎNÉES", title: "TRAÎNÉES", hasNone: true,
+            items: function () { return SHOP_CATALOG.trails.map(function (t) { return { id: t.id, name: t.id ? t.name : "Aucune" }; }); },
+            total: function () { return SHOP_CATALOG.trails.length - 1; },
+            equipped: function () { return NeonTrail.equipped(); },
+            thumb: function (it) { return Promise.resolve(it.id ? "lane-echo.webp" : null); },
+            equip: function (id) { NeonTrail.equip(id); }
         }
     ];
 

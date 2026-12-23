@@ -5027,6 +5027,7 @@ if (getFarthestRearZ() > -SPAWN_HORIZON) {
 
     // DÉPLACEMENT FLUIDE ENTRE LES VOIES
 player.position.x += (targetX - player.position.x) * 0.18;
+NeonTrail.update(scene, player, targetX);
 
 // INCLINAISON DU PERSONNAGE PENDANT LE VIRAGE
 const laneDelta = targetX - player.position.x;
@@ -5267,6 +5268,7 @@ function stopNoCoinTimer() {
     }
 }
 function startGame() {
+    NeonTrail.clear();
     if (window.NeonAudio) { window.NeonAudio.init(); window.NeonAudio.setMode("game"); window.NeonAudio.duck(false); }
 
     
@@ -5525,6 +5527,10 @@ window.addEventListener("resize", () => {
 // ======================================================
 
 const SHOP_CATALOG = {
+    trails: [
+        { id: "", name: "AUCUNE", price: 0, description: "Pas de traînée." },
+        { id: "lane_echo", name: "ÉCHO DE VOIE", price: 0, description: "Des échos de ton perso quand tu changes de voie." }
+    ],
     skins: [
         {
             id: "default",
@@ -6610,6 +6616,10 @@ function createShop() {
                     🦸 CAPES
                 </button>
                 <button class="neon-shop-tab"
+                    id="shopTrailsTab">
+                    ✨ TRAÎNÉES
+                </button>
+                <button class="neon-shop-tab"
     id="shopAccessoriesTab">
     👑 ACCESSOIRES
 </button>
@@ -6635,6 +6645,9 @@ console.log("BOUTIQUE AJOUTÉE");
     document.getElementById("shopCapesTab").onclick = () => {
         changeShopTab("capes");
     };
+document.getElementById("shopTrailsTab").onclick = () => {
+    changeShopTab("trails");
+};
 document.getElementById("shopAccessoriesTab").onclick = () => {
     changeShopTab("accessories");
 };
@@ -6662,6 +6675,11 @@ function changeShopTab(tab) {
     document.getElementById("shopCapesTab").classList.toggle(
         "active",
         tab === "capes"
+    );
+
+    document.getElementById("shopTrailsTab").classList.toggle(
+        "active",
+        tab === "trails"
     );
 
     document.getElementById("shopAccessoriesTab").classList.toggle(
@@ -7268,6 +7286,28 @@ if (oldCanvas) {
 }
 
 container.innerHTML = "";
+
+    if (currentShopTab === "trails") {
+        catalog.forEach(item => {
+            const on = NeonTrail.equipped() === item.id;
+            const card = document.createElement("div");
+            card.className = "neon-shop-card";
+            card.innerHTML = `
+                <div class="neon-shop-preview">
+                    ${item.id ? '<img src="lane-echo.webp" alt="" style="height:100%;max-width:100%;object-fit:contain">' : ""}
+                </div>
+                <h3>${item.name}</h3>
+                <p>${item.description}</p>
+                <div class="neon-shop-price">GRATUIT</div>
+                <button class="neon-shop-action ${on ? "equipped" : ""}">${on ? "✓ ÉQUIPÉ" : "ÉQUIPER"}</button>`;
+            card.querySelector("button").onclick = () => {
+                NeonTrail.equip(item.id);
+                renderShop();
+            };
+            container.appendChild(card);
+        });
+        return;
+    }
 
     catalog.forEach(item => {
         const isSkin = currentShopTab === "skins";
