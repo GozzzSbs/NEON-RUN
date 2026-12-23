@@ -150,25 +150,26 @@
 
         var landing = 0; // 1 juste après un saut, puis revient à 0
 
-        // COURSE : grandes foulées souples, coudes pliés, léger écrasement à la réception
+        // COURSE : allure de coureur humain (foulée posée, bras près du corps)
         function run(phase) {
+            phase *= 0.6; // cycle complet (deux pas) en environ 0,67 s
             at(STAND);
-            rot(bones.LowerSpine, X, 0.3 + 0.04 * Math.cos(phase * 2) + 0.35 * landing);
-            rot(bones.LowerSpine, Y, 0.18 * Math.sin(phase));
+            rot(bones.LowerSpine, X, 0.17 + 0.02 * Math.cos(phase * 2) + 0.3 * landing);
+            rot(bones.LowerSpine, Y, 0.07 * Math.sin(phase));
             [["L", 1, 0], ["R", -1, Math.PI]].forEach(function (s) {
                 var p = phase + s[2];
-                var thigh = 0.15 + 0.85 * Math.sin(p) + 0.5 * landing;
-                var lift = Math.max(0, Math.cos(p));       // jambe qui revient vers l'avant
-                var shin = thigh - 0.15 - 2.0 * lift * Math.sqrt(lift) - 0.9 * landing;
-                var upper = -0.05 - 0.9 * Math.sin(p);
-                leg(s[0], s[1], thigh, shin, 0.07);
-                arm(s[0], s[1], upper, upper + 1.45 + 0.25 * Math.sin(p), 0.35);
+                var thigh = 0.12 + 0.55 * Math.sin(p) + 0.45 * landing;
+                var swing = Math.max(0, Math.cos(p));      // jambe qui revient vers l'avant
+                var knee = 0.25 + 1.45 * swing * swing + 0.8 * landing;
+                var upper = -0.1 - 0.5 * Math.sin(p);
+                leg(s[0], s[1], thigh, thigh - knee, 0.05);
+                arm(s[0], s[1], upper, upper + 1.5 + 0.12 * Math.sin(p), 0.2);
             });
             place(null);
-            var air = Math.cos(phase);
-            inner.position.y += (0.03 + 0.16 * air * air) * (1 - landing) * height / 3; // rebond
+            var air = Math.sin(phase); // le plus haut quand les jambes sont écartées
+            inner.position.y += 0.08 * air * air * (1 - landing) * height / 3;
             inner.updateMatrixWorld(true);
-            placeCape(0.25 + 0.1 * Math.sin(phase * 2));
+            placeCape(0.22 + 0.04 * Math.sin(phase * 2));
             landing = Math.max(0, landing - 0.12);
             last = 1;
         }
