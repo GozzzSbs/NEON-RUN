@@ -60,7 +60,7 @@ const skyMaterial = new THREE.ShaderMaterial({
 const skyDome = new THREE.Mesh(skyGeometry, skyMaterial);
 skyDome.renderOrder = -1;
 scene.add(skyDome);
-scene.fog = new THREE.Fog(0x55baff, 250, 500);
+scene.fog = new THREE.Fog(0x55baff, 70, 230);
 const camera = new THREE.PerspectiveCamera(
     65,
     (canvas.clientWidth / canvas.clientHeight) || 1,
@@ -1487,6 +1487,7 @@ new THREE.GLTFLoader().load("subway-map.glb", gltf => {
         piece.position.z = -i * SUBWAY_STEP;
         subwayDecor.add(piece);
     }
+    NeonWorld.smooth(subwayDecor);
 }, undefined, err => console.error("Impossible de charger subway-map.glb", err));
 
 function updateSubwayDecor() {
@@ -1501,14 +1502,14 @@ function applyMapSky() {
     const fg = selectedMap === "fallguys", ds = selectedMap === "desert";
     if (selectedMap === "subway") {
         scene.background = new THREE.Color(0x8fd4ff);
-        scene.fog = new THREE.Fog(0x8fd4ff, 150, 420);
+        scene.fog = new THREE.Fog(0x8fd4ff, 70, 230);
         floor.material.color.setHex(0xb08860);
         return;
     }
     scene.background = new THREE.Color(fg ? 0x9fe3ff : ds ? 0xc9a77b : 0x55baff);
-    scene.fog = fg ? new THREE.Fog(0xcdeeff, 120, 420)
-              : ds ? new THREE.Fog(0xc9a77b, 100, 350)
-              : new THREE.Fog(0x55baff, 250, 500);
+    scene.fog = fg ? new THREE.Fog(0xcdeeff, 70, 230)
+              : ds ? new THREE.Fog(0xc9a77b, 70, 230)
+              : new THREE.Fog(0x55baff, 70, 230);
     floor.material.color.setHex(fg ? 0xff9bd2 : 0xffffff);
 }
 
@@ -5028,6 +5029,7 @@ if (getFarthestRearZ() > -SPAWN_HORIZON) {
     // DÉPLACEMENT FLUIDE ENTRE LES VOIES
 player.position.x += (targetX - player.position.x) * 0.18;
 NeonTrail.update(scene, player, targetX);
+NeonWorld.update(scene, speed, selectedMap, selectedMode !== "metro");
 
 // INCLINAISON DU PERSONNAGE PENDANT LE VIRAGE
 const laneDelta = targetX - player.position.x;
@@ -5269,6 +5271,7 @@ function stopNoCoinTimer() {
 }
 function startGame() {
     NeonTrail.clear();
+    NeonWorld.reset();
     if (window.NeonAudio) { window.NeonAudio.init(); window.NeonAudio.setMode("game"); window.NeonAudio.duck(false); }
 
     
@@ -5310,6 +5313,7 @@ subwayDecor.visible = !metroActive && selectedMap === "subway";
 // Masquer le ciel et les éléments extérieurs
 skyDome.visible = !metroActive;
 sun.visible = !metroActive;
+    sun.material.fog = false; // le soleil reste visible dans le ciel
 sunGlow.visible = !metroActive;
 
 movingClouds.forEach(cloud => {
