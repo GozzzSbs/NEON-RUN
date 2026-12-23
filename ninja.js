@@ -148,6 +148,17 @@
             inner.updateMatrixWorld(true);
         }
 
+        // poignet dans l'axe de l'avant-bras, pouce vers le haut
+        function wrist(n, fore) {
+            var hand = bones[n + "_Hand"], tip = bones[n + "_HandTip"], thumb = bones[n + "_Thumb"];
+            if (!hand || !tip || !thumb) return;
+            var axis = new THREE.Vector3(0, -Math.cos(fore), Math.sin(fore));
+            aim(hand, tip, axis.x, axis.y, axis.z);
+            var t = local(thumb, new THREE.Vector3()).sub(local(hand, v3)).projectOnPlane(axis).normalize();
+            var u = Y.clone().projectOnPlane(axis).normalize();
+            rot(hand, axis, Math.atan2(v3.crossVectors(t, u).dot(axis), t.dot(u)));
+        }
+
         var landing = 0; // 1 juste après un saut, puis revient à 0
 
         // COURSE : allure de coureur humain (foulée posée, bras près du corps)
@@ -163,7 +174,10 @@
                 var knee = 0.25 + 1.45 * swing * swing + 0.8 * landing;
                 var upper = -0.1 - 0.5 * Math.sin(p);
                 leg(s[0], s[1], thigh, thigh - knee, 0.05);
-                arm(s[0], s[1], upper, upper + 1.5 + 0.12 * Math.sin(p), 0.2);
+                var fore = upper + 1.15;
+                aim(bones[s[0] + "_Shoulder"], bones[s[0] + "_Elbow"], s[1] * 0.28, -Math.cos(upper), Math.sin(upper));
+                aim(bones[s[0] + "_Elbow"], bones[s[0] + "_Hand"], s[1] * 0.02, -Math.cos(fore), Math.sin(fore));
+                wrist(s[0], fore);
             });
             place(null);
             var air = Math.sin(phase); // le plus haut quand les jambes sont écartées
