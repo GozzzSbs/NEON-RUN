@@ -1493,6 +1493,10 @@ new THREE.GLTFLoader().load("subway-map.glb", gltf => {
     model.position.set(-center.x, -1.51, -12.35);
     const segment = new THREE.Group();
     segment.add(model);
+    closeSides(segment, {
+        rock: "#d9481c", shades: ["#c23a14", "#e8561f", "#f06a24", "#b83212"],
+        wallTint: 0xffffff, ground: 0xc4875a, center: 0.5
+    });
 
     for (let i = 0; i < SUBWAY_COUNT; i++) {
         const piece = segment.clone();
@@ -1600,7 +1604,10 @@ new THREE.GLTFLoader().load("st-petersburg.glb", gltf => {
     model.position.set(109.6, -0.21, 23.65);   // voie du milieu au centre, rails au niveau du jeu
     const segment = new THREE.Group();
     segment.add(model);
-    closeStpeteSides(segment);
+    closeSides(segment, {
+        rock: "#6e4c34", shades: ["#5c3d2a", "#7d583b", "#8a6342", "#634330"],
+        wallTint: 0x596599, ground: 0x7d8fc4, center: 0      // teintes de nuit, neige
+    });
 
     for (let i = 0; i < SUBWAY_COUNT; i++) {
         const piece = segment.clone();
@@ -1612,14 +1619,14 @@ new THREE.GLTFLoader().load("st-petersburg.glb", gltf => {
     NeonWorld.smooth(stpeteDecor);
 }, undefined, err => console.error("Impossible de charger st-petersburg.glb", err));
 
-// ferme les côtés : sol enneigé au bord de la route + falaise derrière les piliers
-function closeStpeteSides(segment) {
+// ferme les côtés d'un tronçon : sol au bord de la route + mur derrière les piliers
+function closeSides(segment, colors) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 256;
     const g = canvas.getContext("2d");
-    g.fillStyle = "#6e4c34";
+    g.fillStyle = colors.rock;
     g.fillRect(0, 0, 256, 256);
-    const shades = ["#5c3d2a", "#7d583b", "#8a6342", "#634330"];
+    const shades = colors.shades;
     for (let i = 0; i < 220; i++) {
         const x = Math.random() * 256, y = Math.random() * 256, r = 8 + Math.random() * 18;
         g.fillStyle = shades[i % shades.length];
@@ -1634,8 +1641,8 @@ function closeStpeteSides(segment) {
     rock.wrapS = rock.wrapT = THREE.RepeatWrapping;
     rock.repeat.set(5, 1);
 
-    const rockMaterial = new THREE.MeshBasicMaterial({ map: rock, color: 0x596599 });
-    const snowMaterial = new THREE.MeshBasicMaterial({ color: 0x7d8fc4 });
+    const rockMaterial = new THREE.MeshBasicMaterial({ map: rock, color: colors.wallTint });
+    const groundMaterial = new THREE.MeshBasicMaterial({ color: colors.ground });
     const length = SUBWAY_STEP / SUBWAY_SCALE + 0.2;   // léger recouvrement entre deux tronçons
 
     // dimensions données en unités du jeu, converties à l'échelle du tronçon
@@ -1648,8 +1655,8 @@ function closeStpeteSides(segment) {
         segment.add(mesh);
     }
     for (const side of [-1, 1]) {
-        slab(snowMaterial, 20, -0.6, -0.3, side * 15.9);   // sol : de 5,9 à 25,9
-        slab(rockMaterial, 1, -0.6, 9.5, side * 10.1);     // mur : derrière les piliers
+        slab(groundMaterial, 20.8, -0.6, -0.3, colors.center + side * 15.9);   // sol au bord de la route
+        slab(rockMaterial, 1, -0.6, 9.5, colors.center + side * 10.1);         // mur derrière les piliers
     }
 }
 
