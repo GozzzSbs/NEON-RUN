@@ -2,8 +2,8 @@
    restent derrière lui quand il change de voie. */
 (function () {
     "use strict";
-    var LIFE = 30, EVERY = 2, DRIFT = 0.09, COLOR = 0x35dcff, OPACITY = 0.8;
-    var ghosts = [], tick = 0, v = new THREE.Vector3();
+    var LIFE = 30, EVERY = 4, MAX_PER_MOVE = 3, DRIFT = 0.09, COLOR = 0x35dcff, OPACITY = 0.35;
+    var ghosts = [], tick = 0, made = 0, lastTarget = null, v = new THREE.Vector3();
 
     function equipped() { return localStorage.getItem("neonEquippedTrail") || ""; }
     function equip(id) { localStorage.setItem("neonEquippedTrail", id); clear(); }
@@ -13,7 +13,7 @@
         g.group.children.forEach(function (m) { m.geometry.dispose(); });
         g.material.dispose();
     }
-    function clear() { ghosts.forEach(remove); ghosts = []; tick = 0; }
+    function clear() { ghosts.forEach(remove); ghosts = []; tick = 0; made = 0; lastTarget = null; }
 
     // photographie la pose actuelle du personnage, en coordonnées du monde
     function snapshot(scene, player) {
@@ -53,8 +53,10 @@
             if (g.life <= 0) { remove(g); ghosts.splice(i, 1); }
         }
         if (equipped() !== "lane_echo" || !player) return;
+        // nouveau changement de voie : on repart de zéro (3 traces par déplacement)
+        if (lastTarget !== targetX) { lastTarget = targetX; tick = 0; made = 0; }
         if (Math.abs(targetX - player.position.x) < 0.25) { tick = 0; return; }
-        if (tick++ % EVERY === 0) snapshot(scene, player);
+        if (made < MAX_PER_MOVE && tick++ % EVERY === 0) { snapshot(scene, player); made++; }
     }
 
     window.NeonTrail = { update: update, clear: clear, equip: equip, equipped: equipped };
