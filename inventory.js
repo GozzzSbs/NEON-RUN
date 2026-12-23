@@ -141,7 +141,7 @@
             return Promise.resolve(cv.toDataURL("image/png"));
         }
         var base = { nr: "#0b0b0b", rxn: "#0b0b0b", rxn_white: "#f5f5f5", certified: "#f5f5f5", rs_gold: "#e8b923" }[id] || "#222";
-        var imgFile = { tinso_gold: "tinso-gold-03.webp", krp: "krp-06.webp" }[id];
+        var imgFile = { tinso_gold: "tinso-gold-03.webp", krp: "krp-06.webp", rxn_ink: "rxn-ink-00.webp" }[id];
 
         function finish() {
             c.restore();
