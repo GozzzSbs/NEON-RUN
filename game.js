@@ -3581,7 +3581,66 @@ function createMetroTrain(lane, z) {
 
     return train;
 }
+// ======================================================
+// PARCOURS DIFFICILES : les pièces servent de pièges
+// Les écarts sont comptés en images puis multipliés par la vitesse :
+// le temps pour réagir reste le même quand le jeu accélère.
+// ======================================================
+const HARD_PATTERNS = ["coinSlalom", "jumpSlide", "trapRows", "trainTrap"];
+let handmadePattern = false;   // vrai : on n'ajoute ni ne retire de pièces à ce parcours
+
+function spawnHardPattern(name) {
+    const gap = frames => frames * Math.max(speed, 0.5);
+    const coinRow = (lane, z) => { for (const offset of [2, 0, -2]) createCoin(lane, z + offset); };
+    const others = lane => [0, 1, 2].filter(l => l !== lane);
+    const flip = Math.random() < 0.5;
+    const side = l => (flip ? 2 - l : l);
+    let z = -110;
+    let exit = 1;
+
+    if (name === "coinSlalom") {
+        // une seule voie sans pièce par rangée, elle se déplace à chaque fois
+        for (const lane of [1, 0, 1, 2, 1, 0].map(side)) {
+            others(lane).forEach(l => coinRow(l, z));
+            exit = lane;
+            z -= gap(34);
+        }
+    } else if (name === "jumpSlide") {
+        // ligne de pièces à sauter, puis barrières hautes à passer en glissant
+        for (let i = 0; i < 4; i++) {
+            for (const l of [0, 1, 2]) {
+                if (i % 2 === 0) createCoin(l, z);
+                else createBarrier(l, z, 0);
+            }
+            z -= gap(72);
+        }
+    } else if (name === "trapRows") {
+        // deux voies pleines de pièces, la troisième a une barrière (sauter ou glisser)
+        [[1, 1], [0, 0], [1, 1], [2, 0], [1, 2]].forEach(([lane, variant]) => {
+            createBarrier(side(lane), z, variant);
+            others(side(lane)).forEach(l => coinRow(l, z));
+            exit = side(lane);
+            z -= gap(52);
+        });
+    } else if (name === "trainTrap") {
+        // deux trains côte à côte, et une pièce à sauter dans la voie libre
+        z = -130;
+        for (const lane of [1, 0, 1, 2].map(side)) {
+            others(lane).forEach(l => {
+                const train = createTrain(l, z, false);
+                train.userData.speedFactor = 1;
+            });
+            createCoin(lane, z);
+            exit = lane;
+            z -= 16 + gap(36);
+        }
+    }
+
+    noCoinLane = exit;
+}
+
 function spawnObjects() {
+    handmadePattern = false;
     const laneIndex = Math.floor(Math.random() * 3);
 // =====================================
 // PARCOURS EXCLUSIFS AU MÉTRO
@@ -3686,6 +3745,9 @@ const patterns = [
     "overUnder", "overUnder",
     "weaveLoop",
 
+    // parcours difficiles (pas en mode lave : ils ont besoin des pièces)
+    ...(selectedMode === "lava" ? [] : [...HARD_PATTERNS, ...HARD_PATTERNS]),
+
     "double",
     "slalom",
     "sequence",
@@ -3699,6 +3761,11 @@ const patterns = [
     ...Array(Math.round(difficultyLevel * 1)).fill("rare")
 ];
 const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * patterns.length)];
+if (HARD_PATTERNS.includes(pattern)) {
+    handmadePattern = true;
+    spawnHardPattern(pattern);
+    return;
+}
 // AJOUT DE PIÈCES DANS LES PARCOURS SANS PIÈCES
 if (
     selectedMode !== "lava" &&
@@ -5399,8 +5466,10 @@ if (getFarthestRearZ() > -SPAWN_HORIZON) {
     }
 
     settleNewSpawn(obstacleStartIndex, coinStartIndex);
-    addExtraCoins(obstacleStartIndex, coinStartIndex);
-    keepNoCoinPath(coinStartIndex);
+    if (!handmadePattern) {
+        addExtraCoins(obstacleStartIndex, coinStartIndex);
+        keepNoCoinPath(coinStartIndex);
+    }
 }
 
     // DÉPLACEMENT FLUIDE ENTRE LES VOIES
