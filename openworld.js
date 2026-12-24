@@ -112,6 +112,7 @@
         ui.innerHTML = '<canvas style="width:100%;height:100%;display:block"></canvas>' +
             '<button data-x style="position:absolute;top:14px;left:14px;padding:10px 18px;border:0;border-radius:99px;background:#c41f38;color:#fff;font:inherit;font-size:18px">← LOBBY</button>' +
             '<div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:22px;text-shadow:0 2px 3px #000;pointer-events:none">🎄 JOYEUX NOËL 🎅</div>' +
+            '<div data-online style="position:absolute;top:62px;left:16px;text-shadow:0 2px 3px #000"></div>' +
             '<div data-info style="position:absolute;top:52px;right:16px;text-shadow:0 2px 3px #000;text-align:right"></div>' +
             '<div data-stick style="position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0004;border:3px solid #fff8"></div>' +
             '<button data-jump style="position:absolute;right:24px;bottom:34px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:18px">SAUT</button>' +
@@ -203,24 +204,108 @@
         vy = 0; ground = true; yaw = 0; pitch = 0.3;
     }
 
+    // EN LIGNE : tous les joueurs qui ouvrent l'open world sont dans le même salon
+    var peers = {}, channel = null, myId = "", sendT = 0, online = false;
+
+    function me() {
+        var st = NeonAvatar.read();
+        return {
+            pseudo: localStorage.getItem("neonPlayerPseudo") || localStorage.getItem("neonPseudo") || localStorage.getItem("playerPseudo") || "Runner",
+            skin: st.skin, cape: st.cape, acc: st.acc, trail: localStorage.getItem("neonEquippedTrail") || ""
+        };
+    }
+    function label(text) {
+        var c = document.createElement("canvas"); c.width = 512; c.height = 96;
+        var x = c.getContext("2d");
+        x.font = "52px 'Lilita One', Arial"; x.textAlign = "center"; x.textBaseline = "middle";
+        x.lineWidth = 10; x.strokeStyle = "#000"; x.strokeText(text, 256, 48); x.fillStyle = "#fff"; x.fillText(text, 256, 48);
+        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+        sp.scale.set(2.4, 0.45, 1);
+        return sp;
+    }
+    function addPeer(id, info) {
+        if (peers[id] || Object.keys(peers).length >= 7) return;
+        var str = function (v) { return typeof v === "string" ? v.slice(0, 30) : ""; };
+        var st = { skin: str(info.skin), cape: str(info.cape), acc: str(info.acc) };
+        var rig = NeonAvatar.create(function () { return st; });
+        rig.build();
+        var p = peers[id] = { rig: rig, name: label(str(info.pseudo).slice(0, 16) || "Runner"), trail: str(info.trail), to: null, mode: "idle", phase: 0, jump: 0 };
+        rig.hero.visible = p.name.visible = false; // jusqu'à sa première position
+        scene.add(rig.hero); scene.add(p.name);
+    }
+    function removePeer(id) {
+        var p = peers[id]; if (!p) return;
+        scene.remove(p.rig.hero); scene.remove(p.name);
+        p.name.material.map.dispose(); p.name.material.dispose();
+        p.rig.dispose(); delete peers[id];
+    }
+    function connect() {
+        if (typeof supabaseClient === "undefined" || !supabaseClient) return;
+        myId = Math.random().toString(36).slice(2, 10);
+        var ch = channel = supabaseClient.channel("neon-openworld", { config: { presence: { key: myId } } });
+        ch.on("presence", { event: "sync" }, function () {
+            if (ch !== channel) return;
+            var state = ch.presenceState();
+            Object.keys(peers).forEach(function (id) { if (!state[id]) removePeer(id); });
+            Object.keys(state).forEach(function (id) { if (id !== myId) addPeer(id, state[id][0]); });
+        });
+        ch.on("broadcast", { event: "pos" }, function (msg) {
+            var d = msg.payload, p = d && peers[d.id];
+            if (ch !== channel || !p || ![d.x, d.y, d.z, d.f, d.ph, d.j].every(Number.isFinite)) return;
+            if (!p.to) { p.rig.hero.position.set(d.x, d.y, d.z); p.rig.hero.visible = p.name.visible = true; }
+            p.to = new THREE.Vector3(d.x, d.y, d.z);
+            p.face = d.f; p.mode = d.m === "run" || d.m === "jump" ? d.m : "idle"; p.phase = d.ph; p.jump = d.j;
+        });
+        ch.subscribe(function (status) {
+            if (ch !== channel) return;
+            online = status === "SUBSCRIBED";
+            if (online) ch.track(me());
+        });
+    }
+    function disconnect() {
+        Object.keys(peers).forEach(removePeer);
+        if (channel) supabaseClient.removeChannel(channel);
+        channel = null; online = false;
+    }
+    function sync(t, dt, mode, jumpP) {
+        ui.querySelector("[data-online]").textContent = online ? "🟢 " + (Object.keys(peers).length + 1) + " en ligne" : "🔴 Connexion...";
+        // ma position, environ 10 fois par seconde
+        if (online && (sendT -= dt) <= 0) {
+            sendT = 0.1;
+            channel.send({ type: "broadcast", event: "pos", payload: { id: myId, x: pos.x, y: pos.y, z: pos.z, f: face, m: mode, ph: phase, j: jumpP } });
+        }
+        Object.keys(peers).forEach(function (id) {
+            var p = peers[id], hero = p.rig.hero;
+            if (!p.to) return;
+            hero.position.lerp(p.to, Math.min(1, dt * 12));
+            hero.rotation.y += Math.atan2(Math.sin(p.face - hero.rotation.y), Math.cos(p.face - hero.rotation.y)) * Math.min(1, dt * 14);
+            hero.scale.setScalar(SIZE);
+            if (p.mode === "run") p.phase += dt * 14;
+            p.rig.tick(t, dt, p.mode, p.phase, p.jump);
+            p.name.position.copy(hero.position); p.name.position.y += 2 * SIZE + 0.5;
+            trail(p, hero, p.trail, dt, p.mode !== "idle");
+        });
+    }
+
     function clearGhost(g) {
         scene.remove(g.group);
         g.group.children.forEach(function (m) { m.geometry.dispose(); });
         g.material.dispose();
     }
-    function trail(dt, moving) {
+    function fade(dt) {
         for (var i = ghosts.length - 1; i >= 0; i--) {
             var g = ghosts[i]; g.life -= dt; g.material.opacity = Math.max(0, g.life * 0.7);
             if (g.life <= 0) { clearGhost(g); ghosts.splice(i, 1); }
         }
-        var id = localStorage.getItem("neonEquippedTrail") || "";
-        if (!id || !moving || (ghostT -= dt) > 0) return;
-        ghostT = 0.1;
+    }
+    function trail(who, hero, id, dt, moving) {
+        if (!id || !moving || (who.ghostT = (who.ghostT || 0) - dt) > 0) return;
+        who.ghostT = 0.1;
         var mat = new THREE.MeshBasicMaterial({ color: 0x35dcff, transparent: true, depthWrite: false });
         if (id === "echo_arc") mat.color.setHSL(performance.now() / 1500 % 1, 1, 0.6);
         var group = new THREE.Group(), v = new THREE.Vector3();
-        NeonAvatar.hero.updateMatrixWorld(true);
-        NeonAvatar.hero.traverseVisible(function (o) {
+        hero.updateMatrixWorld(true);
+        hero.traverseVisible(function (o) {
             if (!o.isMesh) return;
             var src = o.geometry.attributes.position, out = new Float32Array(src.count * 3);
             for (var i = 0; i < src.count; i++) {
@@ -262,8 +347,11 @@
 
         var hero = NeonAvatar.hero;
         hero.position.copy(pos); hero.rotation.y = face; hero.scale.setScalar(SIZE);
-        NeonAvatar.tick(t, dt, !ground ? "jump" : moving ? "run" : "idle", phase, Math.max(0, Math.min(1, (8 - vy) / 16)));
-        trail(dt, moving);
+        var mode = !ground ? "jump" : moving ? "run" : "idle", jumpP = Math.max(0, Math.min(1, (8 - vy) / 16));
+        NeonAvatar.tick(t, dt, mode, phase, jumpP);
+        fade(dt);
+        trail(pos, hero, localStorage.getItem("neonEquippedTrail") || "", dt, moving);
+        sync(t, dt, mode, jumpP);
         if (mapMixer) mapMixer.update(dt);
         winter(dt, t);
 
@@ -298,10 +386,11 @@
                 info.innerHTML = help; respawn();
             }, undefined, function (e) { loading = false; info.textContent = "Impossible de charger la map."; console.error(e); });
         }
-        clock.getDelta(); frame();
+        connect(); clock.getDelta(); frame();
     }
     function close() {
         open = false;
+        disconnect();
         ghosts.forEach(clearGhost); ghosts = [];
         NeonAvatar.release();
         ui.style.display = "none"; menu.classList.remove("hidden");

@@ -43,20 +43,15 @@
     var ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0x00e0ff }));
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
 
-    var hero = new THREE.Group(); scene.add(hero);
-    var actions = {}, current = null;
-    var ninja = null, mixer = null, capeMesh = null, capeBase = null, token = 0;
     var loader = new THREE.GLTFLoader();
     var clock = new THREE.Clock();
-    var yaw = 0, dragging = false, lastX = 0, stateKey = "";
+    var yaw = 0, dragging = false, lastX = 0;
 
-    function read() {
-        return {
-            skin: localStorage.getItem("neonEquippedSkin") || "default",
-            cape: localStorage.getItem("neonEquippedCape") || "",
-            acc: localStorage.getItem("neonEquippedAccessory") || ""
-        };
-    }
+    // un personnage complet (skin, cape, couronne) : celui du lobby, ou un ami dans l'open world
+    function makeRig(read) {
+    var hero = new THREE.Group(), stateKey = "";
+    var actions = {}, current = null;
+    var ninja = null, mixer = null, capeMesh = null, capeBase = null, token = 0;
 
     function clearHero() {
         actions = {}; current = null; ninja = null; mixer = null; capeMesh = null; capeBase = null;
@@ -247,6 +242,68 @@
         });
     }
 
+    function moveCape(t) {
+        if (capeMesh) {
+            setCapeMap(capeMesh.material, capeMesh.userData.frames[capeMesh.userData.frameAt(t)]);
+            var a = capeMesh.geometry.attributes.position.array, ph = capeMesh.geometry.parameters.height;
+            for (var i = 0; i < a.length; i += 3) {
+                var k = (ph / 2 - capeBase[i + 1]) / ph;
+                a[i + 2] = capeBase[i + 2] - k * (0.035 + 0.022 * Math.sin(t * 2.2 + k * 5));
+                a[i] = capeBase[i] + Math.sin(t * 1.6 + k * 4) * 0.03 * k;
+            }
+            capeMesh.geometry.attributes.position.needsUpdate = true;
+        }
+    }
+
+    function tick(t, dt, mode, phase, jumpP) {
+        if (ninja) {
+            if (mode === "run") ninja.run(phase);
+            else if (mode === "jump") ninja.jump(jumpP);
+            else ninja.show(0); // debout, immobile
+        }
+        if (mixer) {
+            var next = actions[mode] || actions.idle || current;
+            if (next && next !== current) {
+                next.reset().fadeIn(0.15).play();
+                if (current) current.fadeOut(0.15);
+                current = next;
+            }
+            mixer.update(dt);
+        }
+        moveCape(t);
+    }
+    return {
+        hero: hero, build: build, tick: tick, moveCape: moveCape,
+        key: function () { return stateKey; },
+        reset: function () { stateKey = ""; },
+        anim: function (dt) { if (mixer) mixer.update(dt); if (ninja) ninja.show(dt); },
+        hasCape: function () { return !!capeMesh; },
+        dispose: function () { token++; clearHero(); }
+    };
+    }
+
+    function read() {
+        return {
+            skin: localStorage.getItem("neonEquippedSkin") || "default",
+            cape: localStorage.getItem("neonEquippedCape") || "",
+            acc: localStorage.getItem("neonEquippedAccessory") || ""
+        };
+    }
+
+    var rig = makeRig(read), hero = rig.hero;
+    scene.add(hero);
+    window.NeonAvatar = {
+        hero: hero,
+        read: read,
+        tick: rig.tick,
+        create: makeRig,
+        release: function () {
+            hero.position.set(0, 0, 0); hero.rotation.set(0, 0, 0); hero.scale.setScalar(1);
+            scene.add(hero);
+            rig.reset(); // reconstruit le perso du lobby
+        }
+    };
+
     function resize() {
         var w = canvas.clientWidth, h = canvas.clientHeight;
         if (!w || !h) return;
@@ -288,57 +345,16 @@
         });
     }
 
-    function moveCape(t) {
-        if (capeMesh) {
-            setCapeMap(capeMesh.material, capeMesh.userData.frames[capeMesh.userData.frameAt(t)]);
-            var a = capeMesh.geometry.attributes.position.array, ph = capeMesh.geometry.parameters.height;
-            for (var i = 0; i < a.length; i += 3) {
-                var k = (ph / 2 - capeBase[i + 1]) / ph;
-                a[i + 2] = capeBase[i + 2] - k * (0.035 + 0.022 * Math.sin(t * 2.2 + k * 5));
-                a[i] = capeBase[i] + Math.sin(t * 1.6 + k * 4) * 0.03 * k;
-            }
-            capeMesh.geometry.attributes.position.needsUpdate = true;
-        }
-    }
-
-    // prête le personnage équipé à l'open world
-    window.NeonAvatar = {
-        hero: hero,
-        tick: function (t, dt, mode, phase, jumpP) {
-            if (ninja) {
-                if (mode === "run") ninja.run(phase);
-                else if (mode === "jump") ninja.jump(jumpP);
-                else ninja.show(0); // debout, immobile
-            }
-            if (mixer) {
-                var next = actions[mode] || actions.idle || current;
-                if (next && next !== current) {
-                    next.reset().fadeIn(0.15).play();
-                    if (current) current.fadeOut(0.15);
-                    current = next;
-                }
-                mixer.update(dt);
-            }
-            moveCape(t);
-        },
-        release: function () {
-            hero.position.set(0, 0, 0); hero.scale.setScalar(1);
-            scene.add(hero);
-            stateKey = ""; // reconstruit le perso du lobby
-        }
-    };
-
     function animate() {
         requestAnimationFrame(animate);
         if (!menuVisible()) { clock.getDelta(); return; }
         resize();
         var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-        if (mixer) mixer.update(dt);
-        if (ninja) ninja.show(dt);
+        rig.anim(dt);
         if (!dragging) yaw += (0 - yaw) * Math.min(1, dt * 2.5);
         hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
         ring.rotation.z = t * 0.5;
-        moveCape(t);
+        rig.moveCape(t);
         renderer.render(scene, camera);
     }
 
@@ -352,10 +368,10 @@
     setInterval(function () {
         updateLabels();
         var st = read();
-        if (menuVisible() && stateKey !== st.skin + "|" + st.cape + "|" + st.acc) build();
+        if (menuVisible() && rig.key() !== st.skin + "|" + st.cape + "|" + st.acc) rig.build();
     }, 500);
 
-    build();
+    rig.build();
     updateLabels();
     animate();
 })();
