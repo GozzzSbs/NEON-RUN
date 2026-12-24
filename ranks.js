@@ -220,7 +220,7 @@
     // ---------- trophées offerts par le développeur ----------
     function claimGifts() {
         if (!supabaseClient) return;
-        supabaseClient.rpc("claim_trophy_gifts").then(function (res) {
+        supabaseClient.rpc("claim_trophy_gifts", { p_pseudo: localStorage.getItem("neonPlayerPseudo") }).then(function (res) {
             if (res.error || !res.data) return report(null, 0);
             playerTrophies = Math.max(0, playerTrophies + res.data);
             localStorage.setItem("neonTrophies", playerTrophies);
@@ -268,10 +268,15 @@
     }, 1000);
 
     // ---------- classement ----------
+    var boardError = "";
     function report(mode, delta) {
         if (!supabaseClient || (!mode && !games() && !playerTrophies)) return;
-        supabaseClient.rpc("report_ranked", { p_trophies: playerTrophies, p_games: games(), p_mode: mode, p_delta: delta })
-            .then(function (res) { if (res.error) console.warn("Classement :", res.error.message); });
+        supabaseClient.rpc("report_ranked", { p_trophies: playerTrophies, p_games: games(), p_mode: mode, p_delta: delta, p_pseudo: localStorage.getItem("neonPlayerPseudo") })
+            .then(function (res) { if (res.error || res.data === false) {
+                    console.warn("Classement :", res.error ? res.error.message : "compte non relié à un joueur");
+                    boardError = res.error ? res.error.message : "ton compte n'est pas relié à ton pseudo, reconnecte-toi.";
+                } else boardError = "";
+            });
     }
 
     function el(tag, text, cls) {
@@ -298,6 +303,7 @@
             if (asked !== mode) return;
             list.textContent = "";
             if (res.error) { list.textContent = "Impossible de charger le classement."; return; }
+            if (boardError) list.appendChild(el("p", "Ta dernière partie n'a pas été enregistrée : " + boardError));
             row(["#", "Joueur", "Rang", "Trophées", "Parties"], "rk-head");
             var me = localStorage.getItem("neonPlayerPseudo");
             var defs = typeof GIFT_EXTRA_ITEMS !== "undefined" ? GIFT_EXTRA_ITEMS.badge : [];
