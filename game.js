@@ -3616,6 +3616,13 @@ function spawnHardPattern(name) {
             }
             z -= gap(44);
             for (const l of [0, 1, 2]) createBarrier(l, z, 0);
+            // une seule voie libre : des pièces passent sous les 2 autres barrières
+            const free = Math.floor(Math.random() * 3);
+            const half = gap(5);
+            for (const l of others(free)) {
+                for (let d = -half; d <= half; d += 2) createCoin(l, z + d);
+            }
+            exit = free;
             z -= gap(72);
         }
     } else if (name === "trapRows") {
