@@ -7976,7 +7976,7 @@ function createCape() {
 
     const cape = new THREE.Group();
     cape.position.set(0, 0, 0);
-    cape.scale.set(1.12, 0.98, 1);
+    cape.scale.set(1, 0.85, 1);
 if (equippedCape === "certified") {
     cape.position.z = 0.10;
 }
@@ -8288,12 +8288,12 @@ if (
 ) {
     bones.chest.add(cape);
 
-    cape.position.set(0, -0.56, -0.19);
-    cape.scale.set(0.45, 0.335, 0.45);
+    cape.position.set(0, -0.30, -0.18);
+    cape.scale.set(0.35, 0.22, 0.35);
 
 } else if ((equippedSkin === "ninja" || equippedSkin === "kareem") && player.userData.ninja) {
     // accrochée au haut du dos : elle suit la course, le saut et la roulade
-    const sx = 1.0, sy = 0.86, sz = 0.7;
+    const sx = 0.8, sy = 0.68, sz = 0.6;
     cape.scale.set(sx, sy, sz);
     cape.position.set(0, -2.25 * sy, 0.05 * sz);
     cape.children.forEach(child => {
