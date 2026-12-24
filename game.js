@@ -242,7 +242,7 @@ let paused = false;
 let gameEnded = false;
 let animationStarted = false;
 const originalPlayerMaterials = new Map();
-let equippedSkin = localStorage.getItem("neonEquippedSkin") || "jake";
+let equippedSkin = localStorage.getItem("neonEquippedSkin") || "kareem";
 let equippedCape = localStorage.getItem("neonEquippedCape") || "";
 let equippedAccessory = localStorage.getItem("neonEquippedAccessory") || "";
 let shopAccessoryObject = null;
@@ -2188,7 +2188,7 @@ function createNinja() {
     playerParts = { arms: [], legs: [], body: null, head: null };
 
     new THREE.GLTFLoader().load(
-        skinId === "kareem" ? "kareem.glb" : skinId === "tricky" ? "tricky.glb" : skinId === "jake" ? "jake.glb" : NinjaSkin.file,
+        skinId === "kareem" ? "kareem.glb" : skinId === "tricky" ? "tricky.glb" : NinjaSkin.file,
         function (gltf) {
             const ninja = NinjaSkin.create(gltf, 3, skinId);
             holder.add(ninja.model);
@@ -2215,7 +2215,7 @@ function createNinja() {
 function createPlayer() {
     player = new THREE.Group();
 
-    if (equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "jake") {
+    if (equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky") {
         createNinja();
         return;
     }
@@ -4603,7 +4603,7 @@ function animateRunner() {
     const bounce = Math.abs(Math.sin(movement * 2));
 
     // ANIMATION DU NINJA
-    if (equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "jake") {
+    if (equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky") {
         const ninja = player.userData.ninja;
         if (ninja) {
             const model = ninja.model;
@@ -5835,7 +5835,6 @@ if (!player || !playerParts ||
      equippedSkin !== "ninja" &&
      equippedSkin !== "kareem" &&
      equippedSkin !== "tricky" &&
-     equippedSkin !== "jake" &&
      !playerParts.body)) {
     console.error("ERREUR : le personnage n'est pas correctement initialisé !");
     return;
@@ -6010,14 +6009,6 @@ const SHOP_CATALOG = {
         { id: "lane_echo", name: "ÉCHO DE VOIE", price: 0, description: "Des échos de ton perso quand tu changes de voie." }
     ],
     skins: [
-        {
-            id: "jake",
-            name: "JAKE",
-            price: 0,
-            currency: "diamonds",
-            color: 0xdc2626,
-            description: "Le skin de départ. Jake a sa propre animation dans le lobby."
-        },
         {
             id: "kareem",
             name: "KAREEM",
@@ -6201,19 +6192,16 @@ if (
 }
 
 
-// JAKE est le skin de départ. KAREEM reste offert.
-if (!ownedSkins.includes("jake")) {
-    ownedSkins.push("jake");
-}
+// KAREEM est le skin de départ.
 if (!ownedSkins.includes("kareem")) {
     ownedSkins.push("kareem");
 }
-ownedSkins = ownedSkins.filter(id => id === "jake" || id === "kareem" || id === "ninja" || id === "tricky");
+ownedSkins = ownedSkins.filter(id => id === "kareem" || id === "ninja" || id === "tricky");
 
 const validSkins = SHOP_CATALOG.skins.map(skin => skin.id);
 
 if (!validSkins.includes(equippedSkin) || !ownedSkins.includes(equippedSkin)) {
-    equippedSkin = "jake";
+    equippedSkin = "kareem";
 }
 localStorage.setItem("neonEquippedSkin", equippedSkin);
 
@@ -7321,7 +7309,6 @@ function setupShopSkinPreviews() {
         cooker: "grab3d-cozy-character%20(6).glb",
         shella: "grab3d-cozy-character%20(7).glb",
         ninja: "ninja.glb",
-        jake: "jake.glb",
         kareem: "kareem.glb",
         tricky: "tricky.glb"
     };
@@ -7342,7 +7329,7 @@ function setupShopSkinPreviews() {
         shopSkinItems.push({ id, preview, group });
 
         loader.load(file, function(gltf) {
-            if (id === "ninja" || id === "kareem" || id === "tricky" || id === "jake") {
+            if (id === "ninja" || id === "kareem" || id === "tricky") {
                 const ninja = NinjaSkin.create(gltf, 2.5, id);
                 group.add(ninja.model);
                 group.rotation.y = Math.PI;
@@ -8193,7 +8180,7 @@ if (
     cape.position.set(0, -0.226, -0.18);
     cape.scale.set(0.30, 0.187, 0.35);
 
-} else if ((equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "jake") && player.userData.ninja) {
+} else if ((equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky") && player.userData.ninja) {
     // accrochée au haut du dos : elle suit la course, le saut et la roulade
     const sx = 0.8, sy = 0.68, sz = 0.6;
     cape.scale.set(sx, sy, sz);
