@@ -8316,7 +8316,7 @@ shopCapeObject = cape;
     shopCapeObject.userData.lastPhase = -1;
 }
 // ======================================================
-// TISSU TENDU : la cape suit le perso et flotte légèrement
+// TISSU MOU : la cape traîne, rebondit et ondule
 // ======================================================
 const CAPE_NODES = 5;   // points "ressorts" du haut vers le bas
 
@@ -8346,10 +8346,10 @@ function softCape(cape, cloth, time) {
         const h = dt / steps;
         for (let step = 0; step < steps; step++) {
             for (let n = 1; n <= CAPE_NODES; n++) {
-                const sideTarget = m.side[n - 1] - vx * 0.005;
-                const liftTarget = m.lift[n - 1] - vy * 0.004;
-                m.sideSpeed[n] += ((sideTarget - m.side[n]) * 520 - m.sideSpeed[n] * 36) * h;
-                m.liftSpeed[n] += ((liftTarget - m.lift[n]) * 520 - m.liftSpeed[n] * 36) * h;
+                const sideTarget = m.side[n - 1] - vx * 0.011;
+                const liftTarget = m.lift[n - 1] - vy * 0.011;
+                m.sideSpeed[n] += ((sideTarget - m.side[n]) * 230 - m.sideSpeed[n] * 11) * h;
+                m.liftSpeed[n] += ((liftTarget - m.lift[n]) * 230 - m.liftSpeed[n] * 11) * h;
                 m.side[n] += m.sideSpeed[n] * h;
                 m.lift[n] += m.liftSpeed[n] * h;
             }
@@ -8363,18 +8363,18 @@ function softCape(cape, cloth, time) {
         const side = THREE.MathUtils.lerp(m.side[n], m.side[n + 1], at - n);
         const lift = THREE.MathUtils.lerp(m.lift[n], m.lift[n + 1], at - n);
 
-        const wave = Math.sin(time * 9 - v * 7 + u * 2.5) * 0.028 * v
-                   + Math.sin(time * 5.5 - v * 4 - u * 4) * 0.01 * v;
-        const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI * 0.85) * 0.05;   // ventre rond
-        const folds = Math.sin(u * Math.PI * 4 + Math.sin(time * 3) * 0.6) * 0.008 * v;
+        const wave = Math.sin(time * 9 - v * 7 + u * 2.5) * 0.09 * v
+                   + Math.sin(time * 5.5 - v * 4 - u * 4) * 0.06 * v;
+        const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI * 0.85) * 0.14;   // ventre rond
+        const folds = Math.sin(u * Math.PI * 4 + Math.sin(time * 3) * 0.6) * 0.035 * v;
 
         // toujours vers l'arrière, pour ne pas traverser le personnage
-        let push = Math.max(0, v * 0.24 + belly + wave + folds + (sliding ? v * 0.12 : 0));
+        let push = Math.max(0, v * v * 0.2 + belly + wave + folds + (sliding ? v * 0.12 : 0));
         push *= onNinja ? 0.8 : 1;
 
         return [
-            side + Math.sin(time * 4.5 - v * 5) * 0.015 * v * v,
-            lift + push * v * 0.45 + Math.sin(u * Math.PI * 3 + time * 11) * 0.01 * v * v * v,
+            side + Math.sin(time * 4.5 - v * 5) * 0.07 * v * v,
+            lift + push * v * 0.45 + Math.sin(u * Math.PI * 3 + time * 8) * 0.045 * v * v * v,
             -push
         ];
     }
@@ -8451,8 +8451,8 @@ function animateCape() {
 
     // Mouvement général de la cape (sur le ninja, c'est le dos qui la porte)
     if (!shopCapeObject.userData.onNinja) {
-        shopCapeObject.rotation.z = Math.sin(time * 4) * 0.015;
-        shopCapeObject.rotation.x = -0.22 + Math.sin(time * 3) * 0.008;
+        shopCapeObject.rotation.z = Math.sin(time * 4) * 0.045;
+        shopCapeObject.rotation.x = -0.22 + Math.sin(time * 3) * 0.020;
     }
 
     // Rotation de l'anneau certifié
