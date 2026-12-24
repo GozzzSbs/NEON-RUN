@@ -333,6 +333,36 @@
             tab.onclick = function () { load(m[0], tab); };
             tabs.appendChild(tab);
         });
+        // catégorie « Persos » : on choisit un personnage
+        async function loadSkin(id, tab) {
+            var key = "skin:" + id;
+            asked = key;
+            Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle("on", b === tab); });
+            list.textContent = "Chargement...";
+            if (supabaseClient) await SkinRank.sync();
+            var res = supabaseClient ? await supabaseClient.rpc("skin_leaderboard", { p_skin: id }) : { error: true };
+            if (asked !== key) return;
+            list.textContent = "";
+            var pick = el("div", undefined, "rk-tabs");
+            SHOP_CATALOG.skins.forEach(function (s) {
+                var b = el("button", s.name, s.id === id ? "on" : "");
+                b.onclick = function () { loadSkin(s.id, tab); };
+                pick.appendChild(b);
+            });
+            list.appendChild(pick);
+            if (res.error) { list.appendChild(el("p", "Impossible de charger le classement des persos.")); return; }
+            row(["#", "Joueur", "Rang", "Trophées", "Parties"], "rk-head");
+            var me = localStorage.getItem("neonPlayerPseudo");
+            res.data.forEach(function (p, i) {
+                var rank = el("em");
+                rank.innerHTML = SkinRank.badge(p.trophies);
+                row([String(i + 1), el("b", p.pseudo), rank, p.trophies + " 🏆", String(p.games)], p.pseudo === me ? "me" : "");
+            });
+            if (!res.data.length) list.appendChild(el("p", "Personne ici pour l'instant avec ce personnage."));
+        }
+        var skinTab = el("button", "🧍 Persos");
+        skinTab.onclick = function () { loadSkin(equippedSkin, skinTab); };
+        tabs.appendChild(skinTab);
         panel.append(el("h1", "Classement"), tabs, list, close);
         screen.appendChild(panel);
         document.body.appendChild(screen);
