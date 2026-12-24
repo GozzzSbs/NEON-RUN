@@ -81,24 +81,14 @@
 
     <aside class="nr2-play">
         <p class="nr2-desc" id="modeDescription">
+            🚫🪙 Ne touche aucune pièce !<br>
             🚆 Évite les trains et les barrières.<br>
-            ⬆️ Saute par-dessus les obstacles.<br>
-            🏃 Glisse pour éviter les obstacles en hauteur.<br>
-            🪙 Ramasse les pièces et bats ton record !
+            🏃 Concentre-toi sur les obstacles !
         </p>
 
-        <div class="difficulty-buttons nr2-tabs">
-            <button onclick="setDifficulty('facile',this)">🟢 FACILE</button>
-            <button class="active" onclick="setDifficulty('normal',this)">🔵 NORMAL</button>
-            <button onclick="setDifficulty('difficile',this)">🟠 DIFFICILE</button>
-            <button onclick="setDifficulty('extreme',this)">🔴 EXTRÊME</button>
-        </div>
-
         <div class="mode-buttons nr2-tabs">
-            <button class="active" onclick="selectMode('classic',this)">🏃 CLASSIQUE</button>
-            <button onclick="selectMode('nocoin',this)">🪙 SANS PIÈCES</button>
+            <button class="active" onclick="selectMode('nocoin',this)">🪙 SANS PIÈCES</button>
             <button onclick="selectMode('lava',this)">🔥 LAVE</button>
-            <button onclick="selectMode('metro',this)">🚇 MÉTRO</button>
         </div>
 
         <button class="nr2-playbtn" onclick="startGame()">▶ JOUER</button>

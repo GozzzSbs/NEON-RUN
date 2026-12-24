@@ -328,7 +328,7 @@
             });
             if (!res.data.length) list.appendChild(el("p", "Personne ici pour l'instant. Joue une partie pour être le premier."));
         }
-        [["coins", "🪙 Coins"], ["nocoin", "🚫 No coin"]].forEach(function (m) {
+        [["coins", "🔥 Lava"], ["nocoin", "🚫 No coin"]].forEach(function (m) {
             var tab = el("button", m[1]);
             tab.onclick = function () { load(m[0], tab); };
             tabs.appendChild(tab);

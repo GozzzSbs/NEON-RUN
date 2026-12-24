@@ -352,9 +352,10 @@ const LOGIC_STEP = 1000 / 60;                    // la logique tourne à 60 Hz, 
 const SPAWN_HORIZON = 380;                       // on génère la suite quand la fin du motif passe cette distance
 let lastLoopTime = 0;
 let stepAccumulator = 0;
-let difficulty = "normal";
+let difficulty = "extreme"; // seul niveau de difficulté
+window.difficulty = "extreme";
 best = Number(localStorage.getItem("neonBest_" + difficulty) || 0);
-let selectedMode = "classic";
+let selectedMode = "nocoin";
 
 let frame = 0;
 let spawnTimer = 0;
