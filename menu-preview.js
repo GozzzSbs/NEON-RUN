@@ -249,7 +249,7 @@
     }
 
     function menuVisible() {
-        return !menu.classList.contains("hidden") && menu.style.display !== "none";
+        return window.nrEndScreen || (!menu.classList.contains("hidden") && menu.style.display !== "none");
     }
 
     var lastLabel = "";
