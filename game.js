@@ -9852,10 +9852,10 @@ function closeMapSelection() {
     if (el) el.classList.add("hidden");
 }
 
-let selectedMap = "city";
+let selectedMap = "subway";
 
 function selectMap(mapName) {
-    if (!["city", "desert", "fallguys", "subway", "stpete"].includes(mapName)) return;
+    if (!["subway", "stpete"].includes(mapName)) return;
 
     selectedMap = mapName;
 
@@ -10045,3 +10045,6 @@ window.addEventListener("neon-settings", e => {
 
 mergeAllDecor();
 if (isPotato()) applyGraphicsSettings();
+
+// Subway est la map par défaut
+window.addEventListener("load", () => selectMap(selectedMap));
