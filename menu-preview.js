@@ -44,6 +44,7 @@
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
 
     var hero = new THREE.Group(); scene.add(hero);
+    var actions = {}, current = null;
     var ninja = null, mixer = null, capeMesh = null, capeBase = null, token = 0;
     var loader = new THREE.GLTFLoader();
     var clock = new THREE.Clock();
@@ -58,7 +59,7 @@
     }
 
     function clearHero() {
-        ninja = null; mixer = null; capeMesh = null; capeBase = null;
+        actions = {}; current = null; ninja = null; mixer = null; capeMesh = null; capeBase = null;
         while (hero.children.length) {
             var o = hero.children.pop();
             o.traverse(function (n) {
@@ -238,7 +239,8 @@
             if (gltf.animations && gltf.animations.length) {
                 var clip = gltf.animations.filter(function (a) { return /idle/i.test(a.name); })[0] || gltf.animations[0];
                 mixer = new THREE.AnimationMixer(model);
-                mixer.clipAction(clip).play();
+                gltf.animations.forEach(function (a) { actions[a.name.toLowerCase()] = mixer.clipAction(a); });
+                current = mixer.clipAction(clip); current.play();
             }
             if (st.cape) addCape(st.cape, box, model);
             if (st.acc === "royal_crown") addCrown(box);
@@ -286,16 +288,7 @@
         });
     }
 
-    function animate() {
-        requestAnimationFrame(animate);
-        if (!menuVisible()) { clock.getDelta(); return; }
-        resize();
-        var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-        if (mixer) mixer.update(dt);
-        if (ninja) ninja.show(dt);
-        if (!dragging) yaw += (0 - yaw) * Math.min(1, dt * 2.5);
-        hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
-        ring.rotation.z = t * 0.5;
+    function moveCape(t) {
         if (capeMesh) {
             setCapeMap(capeMesh.material, capeMesh.userData.frames[capeMesh.userData.frameAt(t)]);
             var a = capeMesh.geometry.attributes.position.array, ph = capeMesh.geometry.parameters.height;
@@ -306,6 +299,46 @@
             }
             capeMesh.geometry.attributes.position.needsUpdate = true;
         }
+    }
+
+    // prête le personnage équipé à l'open world
+    window.NeonAvatar = {
+        hero: hero,
+        tick: function (t, dt, mode, phase, jumpP) {
+            if (ninja) {
+                if (mode === "run") ninja.run(phase);
+                else if (mode === "jump") ninja.jump(jumpP);
+                else ninja.show(0); // debout, immobile
+            }
+            if (mixer) {
+                var next = actions[mode] || actions.idle || current;
+                if (next && next !== current) {
+                    next.reset().fadeIn(0.15).play();
+                    if (current) current.fadeOut(0.15);
+                    current = next;
+                }
+                mixer.update(dt);
+            }
+            moveCape(t);
+        },
+        release: function () {
+            hero.position.set(0, 0, 0); hero.scale.setScalar(1);
+            scene.add(hero);
+            stateKey = ""; // reconstruit le perso du lobby
+        }
+    };
+
+    function animate() {
+        requestAnimationFrame(animate);
+        if (!menuVisible()) { clock.getDelta(); return; }
+        resize();
+        var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+        if (mixer) mixer.update(dt);
+        if (ninja) ninja.show(dt);
+        if (!dragging) yaw += (0 - yaw) * Math.min(1, dt * 2.5);
+        hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
+        ring.rotation.z = t * 0.5;
+        moveCape(t);
         renderer.render(scene, camera);
     }
 
