@@ -8292,20 +8292,23 @@ if (
 ) {
     bones.chest.add(cape);
 
-    cape.position.set(0, -0.30, -0.18);
-    cape.scale.set(0.35, 0.22, 0.35);
+    cape.position.set(0, -0.226, -0.18);
+    cape.scale.set(0.30, 0.187, 0.35);
 
 } else if ((equippedSkin === "ninja" || equippedSkin === "kareem") && player.userData.ninja) {
     // accrochée au haut du dos : elle suit la course, le saut et la roulade
     const sx = 0.8, sy = 0.68, sz = 0.6;
     cape.scale.set(sx, sy, sz);
-    cape.position.set(0, -2.25 * sy, 0.05 * sz);
+    cape.scale.set(sx * 0.85, sy * 0.85, sz);          // un peu plus petite en jeu
+    cape.position.set(0, -2.25 * sy * 0.85, 0.05 * sz);
     cape.children.forEach(child => {
         if (child !== cloth) child.position.z += 0.2; // logo collé au tissu
     });
     player.userData.ninja.capeAnchor.add(cape);
     cape.userData.onNinja = true;
 } else {
+    cape.scale.set(0.85, 0.72, 1);   // un peu plus petite en jeu, le haut reste au même endroit
+    cape.position.y = 2.25 * (0.85 - 0.72);
     player.add(cape);
 }
 
