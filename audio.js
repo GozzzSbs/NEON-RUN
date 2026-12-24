@@ -50,6 +50,26 @@
         refreshButtons();
     }
 
+    // ---------- musique du lobby : le fichier lobby-music.mp3 posé à côté de index.html ----------
+    // S'il est absent, l'ancienne musique synthétisée continue de jouer.
+    var lobbyTrack = new Audio(), lobbyReady = false;
+    lobbyTrack.loop = true;
+    lobbyTrack.preload = "auto";
+    lobbyTrack.addEventListener("canplay", function () { lobbyReady = true; });
+    lobbyTrack.addEventListener("error", function () { lobbyReady = false; });
+    lobbyTrack.src = "lobby-music.mp3";
+
+    function updateLobbyTrack() {
+        var wanted = lobbyReady && mode === "menu" && !muted && cfg().music && !document.hidden;
+        lobbyTrack.volume = Math.min(1, 0.5 * musicScale()) * (ducked ? 0.3 : 1);
+        if (wanted && lobbyTrack.paused) {
+            var p = lobbyTrack.play();
+            if (p) p.catch(function () {});   // réessayé au prochain passage
+        } else if (!wanted && !lobbyTrack.paused) {
+            lobbyTrack.pause();
+        }
+    }
+
     // ---------- briques de base ----------
     function tone(freq, type, t, len, vol, o) {
         o = o || {};
@@ -102,6 +122,36 @@
         src.start(t, Math.random() * 0.5); src.stop(t + len + 0.05);
     }
 
+    // ---------- musique de Noël du lobby : « Vive le vent » (air du domaine public) ----------
+    var C5 = 523.25, D5 = 587.33, E5 = 659.25, F5 = 698.46, G5 = 783.99;
+    var A = [[E5, 4], [E5, 4], [E5, 8]], B = [[E5, 4], [G5, 4], [C5, 6], [D5, 2]];
+    var F_BAR = [[F5, 4], [F5, 4], [F5, 6], [F5, 2]], E_BAR = [[F5, 4], [E5, 4], [E5, 4], [E5, 2], [E5, 2]];
+    var BARS = [
+        A, A, B, [[E5, 16]], F_BAR, E_BAR, [[E5, 4], [D5, 4], [D5, 4], [E5, 4]], [[D5, 8], [G5, 8]],
+        A, A, B, [[E5, 16]], F_BAR, E_BAR, [[G5, 4], [G5, 4], [F5, 4], [D5, 4]], [[C5, 16]]
+    ];
+    var CAROL = [];   // une case par double croche : la note qui commence là
+    BARS.forEach(function (bar, b) {
+        var at = b * 16;
+        bar.forEach(function (n) { CAROL[at] = n; at += n[1]; });
+    });
+    var X_C = [130.81, 261.63, 329.63, 392.00], X_F = [87.31, 261.63, 349.23, 440.00],
+        X_D = [73.42, 261.63, 293.66, 369.99], X_G = [98.00, 246.94, 293.66, 392.00];
+    var CAROL_CHORDS = [X_C, X_C, X_C, X_C, X_F, X_C, X_D, X_G, X_C, X_C, X_C, X_C, X_F, X_C, X_G, X_C];
+
+    function playCarol(s, t, dur) {
+        var i = s % 16, ch = CAROL_CHORDS[Math.floor(s / 16)], note = CAROL[s];
+        if (note) {   // carillon
+            var len = dur * note[1] * 1.3;
+            tone(note[0], "sine", t, len, 0.16);
+            tone(note[0] * 2, "triangle", t, len * 0.6, 0.04);
+            tone(note[0] * 2.76, "sine", t, 0.18, 0.025);
+        }
+        if (i === 0 || i === 8) tone(i ? ch[0] * 1.5 : ch[0], "triangle", t, dur * 6, 0.2, { lp: 600 });
+        if (i === 4 || i === 12) [1, 2, 3].forEach(function (k) { tone(ch[k], "triangle", t, dur * 3, 0.045, { attack: 0.02 }); });
+        if (i % 2 === 0) noise(t, 0.07, i % 4 === 0 ? 0.07 : 0.04, "highpass", 8000, 10000, musicBus);   // grelots
+    }
+
     // ---------- musique ----------
     function playStep(s, t, dur) {
         var bar = Math.floor(s / 16) % 4, i = s % 16, ch = CHORDS[bar], game = mode === "game";
@@ -125,12 +175,16 @@
 
     function tick() {
         if (!ctx) return;
-        var dur = 60 / (mode === "game" ? 118 : 92) / 4;
-        var musicOn = cfg().music;
+        var dur = 60 / (mode === "game" ? 118 : 108) / 4;
+        updateLobbyTrack();
+        var musicOn = cfg().music && !(mode === "menu" && lobbyReady);
         while (nextTime < ctx.currentTime + 0.15) {
-            if (musicOn) playStep(step, nextTime, dur);
+            if (musicOn) {
+                if (mode === "game") playStep(step, nextTime, dur);
+                else playCarol(step, nextTime, dur);
+            }
             nextTime += dur;
-            step = (step + 1) % 64;
+            step = (step + 1) % 256;
         }
     }
 
@@ -188,7 +242,10 @@
 
     window.NeonAudio = {
         init: init, sfx: sfx, toggleMute: toggleMute, level: level,
-        setMode: function (m) { mode = m; },
+        setMode: function (m) {
+            if (m !== mode) step = 0;   // la musique repart du début
+            mode = m;
+        },
         duck: setDuck,
         isMuted: function () { return muted; }
     };
@@ -199,6 +256,7 @@
     });
     document.addEventListener("visibilitychange", function () {
         if (!ctx) return;
+        updateLobbyTrack();
         if (document.hidden) ctx.suspend(); else ctx.resume();
     });
     document.addEventListener("click", function (e) {
