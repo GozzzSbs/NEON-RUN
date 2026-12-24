@@ -7695,6 +7695,8 @@ function handleShopItem(item, category) {
 
     if (equipped === item.id) return;
 
+    const justBought = !ownedList.includes(item.id);
+
     // ACHAT
     if (!ownedList.includes(item.id)) {
         if (item.currency === "diamonds") {
@@ -7726,6 +7728,7 @@ function handleShopItem(item, category) {
         applyShopSkin();
         applyShopCape();
         applyShopAccessory();
+        if (justBought) revealSkin(item.id);
     } else if (isCape) {
         equippedCape = item.id;
         applyShopCape();

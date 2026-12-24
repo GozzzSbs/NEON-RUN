@@ -686,6 +686,7 @@
                     show.classList.add("rk-win");
                     show.append(el("span", undefined, "rk-rays"), el("span", undefined, "rk-flash"));
                     confetti(show);
+                    if (w.kind === "skin") revealSkin(w.id);
                     text.textContent = { cape: "NOUVELLE CAPE : ", trail: "NOUVELLE TRAÎNÉE : ", skin: "NOUVEAU SKIN : " }[w.kind] + w.text;
                 } else {
                     art.textContent = w.icon;
