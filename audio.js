@@ -21,16 +21,6 @@
     }
     window.addEventListener("neon-settings", applySettings);
 
-    // Do mineur : Am - F - C - G
-    var CHORDS = [
-        { root: 110.00, notes: [220.00, 261.63, 329.63, 440.00] },
-        { root: 87.31,  notes: [174.61, 220.00, 261.63, 349.23] },
-        { root: 130.81, notes: [196.00, 261.63, 329.63, 392.00] },
-        { root: 98.00,  notes: [196.00, 246.94, 293.66, 392.00] }
-    ];
-    var ARP = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 3, 2, 1];
-    var BASS = { 0: 1, 3: 1, 6: 1, 8: 1, 11: 1, 14: 1 };
-
     function refreshButtons() {
         var t = muted ? "🔇" : "🔊";
         document.querySelectorAll(".nr-sound-btn").forEach(function (b) {
@@ -139,8 +129,30 @@
         X_D = [73.42, 261.63, 293.66, 369.99], X_G = [98.00, 246.94, 293.66, 392.00];
     var CAROL_CHORDS = [X_C, X_C, X_C, X_C, X_F, X_C, X_D, X_G, X_C, X_C, X_C, X_C, X_F, X_C, X_G, X_C];
 
+    // ---------- musique de Noël en course : « Deck the Halls » (air du domaine public) ----------
+    var B4 = 493.88, FS5 = 739.99, A5 = 880.00, B5 = 987.77, C6 = 1046.50;
+    var D1 = [[G5, 6], [F5, 2], [E5, 4], [D5, 4]], D2 = [[C5, 4], [D5, 4], [E5, 4], [C5, 4]];
+    var D3 = [[D5, 2], [E5, 2], [F5, 2], [D5, 2], [E5, 6], [D5, 2]], D4 = [[C5, 4], [B4, 4], [C5, 8]];
+    var RUN_BARS = [
+        D1, D2, D3, D4, D1, D2, D3, D4,
+        [[D5, 6], [E5, 2], [F5, 4], [D5, 4]], [[E5, 6], [F5, 2], [G5, 4], [D5, 4]],
+        [[E5, 2], [FS5, 2], [G5, 4], [A5, 2], [B5, 2], [C6, 4]], [[B5, 4], [A5, 4], [G5, 8]],
+        D1, D2, [[A5, 2], [A5, 2], [A5, 2], [A5, 2], [G5, 6], [F5, 2]], [[E5, 4], [D5, 4], [C5, 8]]
+    ];
+    var RUN = [];
+    RUN_BARS.forEach(function (bar, b) {
+        var at = b * 16;
+        bar.forEach(function (n) { RUN[at] = n; at += n[1]; });
+    });
+    var RUN_CHORDS = [X_C, X_C, X_G, X_G, X_C, X_C, X_G, X_C, X_G, X_C, X_C, X_G, X_C, X_C, X_F, X_C];
+
     function playCarol(s, t, dur) {
-        var i = s % 16, ch = CAROL_CHORDS[Math.floor(s / 16)], note = CAROL[s];
+        var game = mode === "game";
+        var i = s % 16, ch = (game ? RUN_CHORDS : CAROL_CHORDS)[Math.floor(s / 16)], note = (game ? RUN : CAROL)[s];
+        if (game) {   // batterie pour donner du rythme à la course
+            if (i % 4 === 0) sweep("sine", 150, 45, t, 0.16, 0.45, musicBus);
+            if (i === 4 || i === 12) noise(t, 0.14, 0.18, "bandpass", 1800, 1200, musicBus);
+        }
         if (note) {   // carillon
             var len = dur * note[1] * 1.3;
             tone(note[0], "sine", t, len, 0.16);
@@ -153,35 +165,14 @@
     }
 
     // ---------- musique ----------
-    function playStep(s, t, dur) {
-        var bar = Math.floor(s / 16) % 4, i = s % 16, ch = CHORDS[bar], game = mode === "game";
-
-        if (i === 0) {
-            [0, 1, 2].forEach(function (k, n) {
-                tone(ch.notes[k], "triangle", t, dur * 16, 0.05, { attack: 0.35, detune: (n - 1) * 7 });
-            });
-        }
-        tone(ch.notes[ARP[i]], "square", t, dur * 1.7, game ? 0.05 : 0.035, { lp: 2200 });
-        if (BASS[i]) tone(ch.root, "sawtooth", t, dur * 2.3, 0.15, { lp: 380 });
-
-        if (game) {
-            if (i % 4 === 0) {
-                sweep("sine", 150, 45, t, 0.16, 0.5, musicBus);
-            }
-            if (i === 4 || i === 12) noise(t, 0.14, 0.22, "bandpass", 1800, 1200, musicBus);
-            if (i % 2 === 0) noise(t, 0.05, 0.09, "highpass", 7000, 9000, musicBus);
-        }
-    }
-
     function tick() {
         if (!ctx) return;
-        var dur = 60 / (mode === "game" ? 118 : 108) / 4;
+        var dur = 60 / (mode === "game" ? 132 : 108) / 4;
         updateLobbyTrack();
         var musicOn = cfg().music && !(mode === "menu" && lobbyReady);
         while (nextTime < ctx.currentTime + 0.15) {
             if (musicOn) {
-                if (mode === "game") playStep(step, nextTime, dur);
-                else playCarol(step, nextTime, dur);
+                playCarol(step, nextTime, dur);
             }
             nextTime += dur;
             step = (step + 1) % 256;
