@@ -2706,7 +2706,50 @@ function buildSubwayRamp(ramp) {
     part(p.metal, 2.4, 0.3, 0.5, 0, -1.05, 0, support);
 }
 
-function createTrain(laneIndex, z, forceRamp) {
+// ======================================================
+// GRAND TRAIN (grand-train.glb) : remplace les 3 wagons à la suite après une rampe
+// "LowPoly 3D Train" par Ajaya Tamang Moktan (Sketchfab), CC BY 4.0
+// ======================================================
+const LONG_TRAIN_LENGTH = 50;   // même longueur que les 3 petits trains
+let longTrainPart = null;
+
+new THREE.GLTFLoader().load("grand-train.glb", gltf => {
+    gltf.scene.updateMatrixWorld(true);
+    let source = null;
+    gltf.scene.traverse(o => { if (o.isMesh && !source) source = o; });
+    if (!source) return;
+
+    const geometry = source.geometry.clone();
+    geometry.applyMatrix4(source.matrixWorld);
+    geometry.computeBoundingBox();
+    const size = geometry.boundingBox.getSize(new THREE.Vector3());
+    const center = geometry.boundingBox.getCenter(new THREE.Vector3());
+    geometry.translate(-center.x, -geometry.boundingBox.min.y, -center.z);
+    geometry.scale(2.6 / size.x, 3.78 / size.y, LONG_TRAIN_LENGTH / size.z);
+
+    const map = source.material.map || null;
+    if (map) map.encoding = THREE.LinearEncoding;
+    const material = new THREE.MeshLambertMaterial({
+        map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.25, side: THREE.DoubleSide
+    });
+    material.userData.shared = true;
+    longTrainPart = { geometry, material };
+}, undefined, err => console.error("Impossible de charger grand-train.glb", err));
+
+function useLongTrain(train) {
+    train.children.slice().forEach(child => {
+        if (child !== train.userData.rampGroup) train.remove(child);
+    });
+    const body = new THREE.Mesh(longTrainPart.geometry, longTrainPart.material);
+    body.position.z = 6.5 - LONG_TRAIN_LENGTH / 2;   // l'avant au même endroit qu'un train normal
+    body.userData.keep = true;
+    train.add(body);
+    train.userData.wheels = [];
+    train.userData.long = true;
+    train.userData.rear = LONG_TRAIN_LENGTH - 6.5;
+}
+
+function createTrain(laneIndex, z, forceRamp, long) {
 
     const train = new THREE.Group();
 
@@ -2915,6 +2958,7 @@ for (const side of [-1, 1]) {
     train.userData.front = hasRamp ? 13.3 : 6.8;   // jusqu'où le train avance vers le joueur
     train.userData.rear = 6.8;
     useSubwayTrain(train);
+    if (long && longTrainPart) useLongTrain(train);
     if (isPotato()) simplifyForPotato(train, 1.2);
     mergeStaticMeshes(train);
 
@@ -2979,7 +3023,7 @@ function checkCollisions() {
 rampClimbingTrain === null &&
 player.position.y < TRAIN_ROOF_Y - 0.4 &&
             distance > -8 &&
-            distance < 2
+            distance < (obstacle.object.userData.long ? obstacle.object.userData.rear - 0.5 : 2)
         ) {
             endGame("Un train spatial t'a percuté !");
             return;
@@ -3774,7 +3818,16 @@ const sbChain = (lane, z0, count, withRamp) => {
 // COURSE SUR LES TOITS : rampe, 3 wagons collés couverts de pièces, obstacles dans les autres voies
 if (pattern === "roofRun") {
     const lane = sbLanes[0];
-    const chain = sbChain(lane, -150, 3, true);
+    const big = longTrainPart ? createTrain(lane, -150, true, true) : null;
+    if (big) big.userData.speedFactor = 1;
+    const chain = big ? [] : sbChain(lane, -150, 3, true);
+
+    // trois lignes de pièces tout le long du toit du grand train
+    if (big && sbCoinsOn) {
+        for (const start of [4, -12, -28]) {
+            for (let i = 0; i < 6; i++) createCoin(lane, big.position.z + start - i * 2, 5.08, true, big);
+        }
+    }
 
     if (sbCoinsOn) {
         chain.forEach(t => {
@@ -4342,7 +4395,7 @@ function checkCollisions() {
             rampClimbingTrain === null &&
             player.position.y < TRAIN_ROOF_Y - 0.4 &&
             distance > -8 &&
-            distance < 8
+            distance < (obstacle.object.userData.long ? obstacle.object.userData.rear - 0.5 : 8)
         ) {
             endGame("Un train spatial t'a percuté !");
             return;
@@ -4802,7 +4855,8 @@ function moveObstacles() {
     });
 
     obstacles = obstacles.filter(obstacle => {
-        if (obstacle.object.position.z > 20) {
+        if (obstacle.object.position.z >
+            (obstacle.object.userData.long ? 20 + obstacle.object.userData.rear : 20)) {
             scene.remove(obstacle.object);
             return false;
         }
@@ -5383,7 +5437,8 @@ if (jumpVelocity < 0) {
             Math.abs(train.position.x - player.position.x) < 1.2;
 
         const aboveTrain =
-            Math.abs(train.position.z) < 6.2;
+            train.position.z > -6.2 &&
+            train.position.z < (train.userData.long ? train.userData.rear - 0.6 : 6.2);
 
         if (
             sameLane &&
@@ -5483,7 +5538,8 @@ if (ridingTrain) {
         obstacle => obstacle.object === ridingTrain
     );
 
-    if (trainExists && ridingTrain.position.z < 6.2) {
+    if (trainExists && ridingTrain.position.z <
+        (ridingTrain.userData.long ? ridingTrain.userData.rear - 0.6 : 6.2)) {
         player.position.y = TRAIN_ROOF_Y + ridingTrain.position.y;
         jumping = false;
     } else {

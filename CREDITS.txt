@@ -4,3 +4,6 @@ Modèles 3D (licence CC BY 4.0, http://creativecommons.org/licenses/by/4.0/)
 - "Subway Surfers Coin" par nirvaraj
   https://sketchfab.com/3d-models/subway-surfers-coin-0e9142deb008408f8814acd71abf8018
 Modifications : un tronçon du décor réutilisé, matériaux simplifiés, redimensionnement.
+
+grand-train.glb : "LowPoly 3D Train" par Ajaya Tamang Moktan (https://sketchfab.com/ajaa), licence CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/), taille adaptée au jeu.
+Source : https://sketchfab.com/3d-models/lowpoly-3d-train-eefc996de2be46fa8eccc6853c765aa4
