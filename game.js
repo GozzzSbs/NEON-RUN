@@ -5563,17 +5563,24 @@ if (jumpVelocity < 0) {
     moveLavaPlatforms();
     moveObstacles();
     // MONTEE AUTOMATIQUE SUR LES RAMPES
-if (!jumping && !ridingTrain && !rampClimbingTrain) {
+if (!ridingTrain && !rampClimbingTrain) {
+    // hauteur de la pente sous le joueur, selon la distance du train
+    const rampHeight = z => THREE.MathUtils.clamp((z + 12) / 5.5, 0, 1) * TRAIN_ROOF_Y;
+
     const rampTrain = obstacles.find(obstacle =>
         obstacle.type === "train" &&
         obstacle.object.userData.hasRamp === true &&
         Math.abs(player.position.x - obstacle.object.position.x) < 1.25 &&
         obstacle.object.position.z > -12 &&
-obstacle.object.position.z < -6.5
+        obstacle.object.position.z < -6 &&
+        // en plein saut : on se pose sur la pente dès qu'elle arrive sous les pieds
+        (!jumping || player.position.y <= rampHeight(obstacle.object.position.z))
     );
 
     if (rampTrain) {
         rampClimbingTrain = rampTrain.object;
+        jumping = false;
+        jumpVelocity = 0;
     }
 }
 
