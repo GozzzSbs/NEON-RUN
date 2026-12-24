@@ -2,19 +2,117 @@
 (function () {
     "use strict";
     var SIZE = 0.72, SPEED = 6, R = 0.35, STEP = 0.55, CELL = 2;
-    var SPAWN = { x: 10.5, z: 5 }, AREA = { x0: -10, x1: 31, z0: -20, z1: 31 };
+    var SPAWN = { x: 10.5, z: 7 }, AREA = { x0: -10, x1: 31, z0: -20, z1: 31 };
     var menu = document.getElementById("menu");
     var ui, renderer, scene, camera, map, mapMixer, grid = {}, open = false, loading = false;
     var pos = new THREE.Vector3(), vy = 0, ground = true, yaw = 0, pitch = 0.3, dist = 6, face = 0, phase = 0;
     var keys = {}, stick = { x: 0, y: 0 }, ghosts = [], ghostT = 0, clock = new THREE.Clock();
     var ray = new THREE.Ray(), hit = new THREE.Vector3(), nrm = new THREE.Vector3();
 
+    var TREE = { x: 10.5, z: -2 }, snow, bulbs = [];
+    function mesh(geo, color, x, y, z, parent, glow) {
+        var M = glow ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
+        var m = new THREE.Mesh(geo, new M({ color: color }));
+        m.position.set(x, y, z); parent.add(m); return m;
+    }
+    function ball(r, color, x, y, z, parent, glow) { return mesh(new THREE.SphereGeometry(r, 10, 8), color, x, y, z, parent, glow); }
+    function bulb(x, y, z, parent) {
+        var colors = [0xff3b3b, 0xffd23f, 0x3bd1ff, 0x52ff6a];
+        var m = ball(0.11, colors[bulbs.length % 4], x, y, z, parent, true);
+        m.userData.color = m.material.color.clone(); bulbs.push(m);
+    }
+
+    // couvre de neige toutes les surfaces tournées vers le haut
+    function snowify(root) {
+        root.traverse(function (o) {
+            if (!o.isMesh) return;
+            [].concat(o.material).forEach(function (m) {
+                m.onBeforeCompile = function (sh) {
+                    sh.vertexShader = "varying float vSnow;\n" + sh.vertexShader.replace("#include <begin_vertex>",
+                        "#include <begin_vertex>\nvSnow = normalize(mat3(modelMatrix) * normal).y;");
+                    sh.fragmentShader = "varying float vSnow;\n" + sh.fragmentShader.replace("#include <map_fragment>",
+                        "#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.95), smoothstep(0.55, 0.9, vSnow) * 0.92);");
+                };
+                m.needsUpdate = true;
+            });
+        });
+    }
+
+    function decorate() {
+        var base = floorAt(SPAWN.x, SPAWN.z, 40);
+        function y(x, z) { var f = floorAt(x, z, base + 1.5); return isFinite(f) ? f : base; }
+
+        // sapin géant avec guirlande et étoile
+        var tree = new THREE.Group(); tree.position.set(TREE.x, y(TREE.x, TREE.z), TREE.z); scene.add(tree);
+        mesh(new THREE.CylinderGeometry(0.35, 0.45, 1.2, 10), 0x6b4226, 0, 0.6, 0, tree);
+        [[2.6, 2.4, 2], [2.1, 2.2, 3.3], [1.6, 2, 4.5], [1.05, 1.7, 5.6]].forEach(function (c) {
+            mesh(new THREE.ConeGeometry(c[0], c[1], 18), 0x136b35, 0, c[2], 0, tree);
+        });
+        for (var i = 0; i < 60; i++) {
+            var k = i / 60, a = k * Math.PI * 11, r = 2.45 - 2.1 * k;
+            bulb(Math.cos(a) * r, 1.15 + 4.9 * k, Math.sin(a) * r, tree);
+        }
+        mesh(new THREE.OctahedronGeometry(0.45), 0xffe066, 0, 6.7, 0, tree, true);
+
+        // cadeaux au pied du sapin
+        for (var g = 0; g < 9; g++) {
+            var an = g / 9 * Math.PI * 2, size = 0.4 + (g % 3) * 0.12;
+            var gift = new THREE.Group(); gift.position.set(Math.cos(an) * 2.3, size / 2, Math.sin(an) * 2.3); gift.rotation.y = g; tree.add(gift);
+            mesh(new THREE.BoxGeometry(size, size, size), [0xd7263d, 0x2f6fed, 0x8a3fd1][g % 3], 0, 0, 0, gift);
+            mesh(new THREE.BoxGeometry(size * 1.04, size * 1.04, size * 0.18), 0xffd23f, 0, 0, 0, gift);
+            mesh(new THREE.BoxGeometry(size * 0.18, size * 1.04, size * 1.04), 0xffd23f, 0, 0, 0, gift);
+        }
+
+        // bonshommes de neige
+        [[4, 6], [17, 7], [4, -7], [17, -6]].forEach(function (p) {
+            var man = new THREE.Group(); man.position.set(p[0], y(p[0], p[1]), p[1]); scene.add(man);
+            man.rotation.y = Math.atan2(SPAWN.x - p[0], SPAWN.z - p[1]);
+            ball(0.6, 0xffffff, 0, 0.55, 0, man); ball(0.42, 0xffffff, 0, 1.35, 0, man); ball(0.3, 0xffffff, 0, 1.92, 0, man);
+            ball(0.05, 0x111111, -0.1, 2, 0.27, man); ball(0.05, 0x111111, 0.1, 2, 0.27, man);
+            mesh(new THREE.ConeGeometry(0.07, 0.35, 8), 0xff8a1f, 0, 1.9, 0.44, man).rotation.x = Math.PI / 2;
+            mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.35, 12), 0xc41f38, 0, 2.32, 0, man);
+        });
+
+        // guirlandes lumineuses autour de la place
+        var corners = [[2, 12], [19, 12], [19, -9], [2, -9]];
+        corners.forEach(function (p, i) {
+            var q = corners[(i + 1) % 4], h = y(p[0], p[1]), h2 = y(q[0], q[1]);
+            mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8), 0xc41f38, p[0], h + 1.8, p[1], scene);
+            for (var j = 0; j < 24; j++) {
+                var k = j / 24;
+                bulb(p[0] + (q[0] - p[0]) * k, h + (h2 - h) * k + 3.5 - Math.sin(k * Math.PI) * 0.7, p[1] + (q[1] - p[1]) * k, scene);
+            }
+        });
+
+        // flocons
+        var pts = new Float32Array(1800 * 3);
+        for (var n = 0; n < pts.length; n += 3) {
+            pts[n] = Math.random() * 40 - 20; pts[n + 1] = Math.random() * 18; pts[n + 2] = Math.random() * 40 - 20;
+        }
+        var geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pts, 3));
+        snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false }));
+        snow.frustumCulled = false; scene.add(snow);
+    }
+    function winter(dt, t) {
+        var p = snow.geometry.attributes.position, a = p.array;
+        for (var i = 0; i < a.length; i += 3) {
+            a[i] += Math.sin(t + i) * 0.3 * dt; a[i + 1] -= (1 + (i % 5) * 0.2) * dt;
+            if (a[i + 1] < 0) a[i + 1] += 18;
+        }
+        p.needsUpdate = true;
+        snow.position.set(pos.x, pos.y - 2, pos.z);
+        bulbs.forEach(function (b, i) {
+            b.material.color.copy(b.userData.color).multiplyScalar(Math.sin(t * 3 + i * 1.7) > -0.3 ? 1 : 0.35);
+        });
+    }
+
     function build() {
         ui = document.createElement("div");
-        ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#8fd4ff;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
+        ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#14234a;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
         ui.innerHTML = '<canvas style="width:100%;height:100%;display:block"></canvas>' +
             '<button data-x style="position:absolute;top:14px;left:14px;padding:10px 18px;border:0;border-radius:99px;background:#c41f38;color:#fff;font:inherit;font-size:18px">← LOBBY</button>' +
-            '<div data-info style="position:absolute;top:18px;right:16px;text-shadow:0 2px 3px #000;text-align:right"></div>' +
+            '<div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:22px;text-shadow:0 2px 3px #000;pointer-events:none">🎄 JOYEUX NOËL 🎅</div>' +
+            '<div data-info style="position:absolute;top:52px;right:16px;text-shadow:0 2px 3px #000;text-align:right"></div>' +
             '<div data-stick style="position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0004;border:3px solid #fff8"></div>' +
             '<button data-jump style="position:absolute;right:24px;bottom:34px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:18px">SAUT</button>' +
             '<small style="position:absolute;bottom:4px;left:0;right:0;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none">Map « Subway Surfers Environment » par Subs (Sketchfab), CC BY 4.0</small>';
@@ -23,10 +121,10 @@
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
         renderer.outputEncoding = THREE.sRGBEncoding;
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x8fd4ff);
+        scene.background = new THREE.Color(0x14234a);
         camera = new THREE.PerspectiveCamera(60, 1, 0.1, 300);
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x887766, 0.95));
-        var sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(10, 25, 12); scene.add(sun);
+        scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x5a4a6a, 0.8));
+        var sun = new THREE.DirectionalLight(0xdfe8ff, 0.55); sun.position.set(10, 25, 12); scene.add(sun);
 
         ui.querySelector("[data-x]").onclick = close;
         ui.querySelector("[data-jump]").addEventListener("pointerdown", jump);
@@ -94,6 +192,7 @@
         if (!dx && !dz) return;
         var x = pos.x + dx, z = pos.z + dz;
         if (x < AREA.x0 || x > AREA.x1 || z < AREA.z0 || z > AREA.z1 || blocked(dx, dz)) return;
+        if (Math.hypot(x - TREE.x, z - TREE.z) < 2.8) return; // sapin et cadeaux
         if (floorAt(x, z, pos.y + STEP) === -Infinity) return;
         pos.x = x; pos.z = z;
     }
@@ -166,6 +265,7 @@
         NeonAvatar.tick(t, dt, !ground ? "jump" : moving ? "run" : "idle", phase, Math.max(0, Math.min(1, (8 - vy) / 16)));
         trail(dt, moving);
         if (mapMixer) mapMixer.update(dt);
+        winter(dt, t);
 
         // caméra derrière le joueur, rapprochée si un mur la gêne
         var target = new THREE.Vector3(pos.x, pos.y + 1.2, pos.z);
@@ -193,7 +293,7 @@
         else if (!loading) {
             loading = true;
             new THREE.GLTFLoader().load("openworld.glb", function (g) {
-                map = g.scene; scene.add(map); index(map);
+                map = g.scene; scene.add(map); index(map); snowify(map); decorate();
                 if (g.animations.length) { mapMixer = new THREE.AnimationMixer(map); g.animations.forEach(function (c) { mapMixer.clipAction(c).play(); }); }
                 info.innerHTML = help; respawn();
             }, undefined, function (e) { loading = false; info.textContent = "Impossible de charger la map."; console.error(e); });
