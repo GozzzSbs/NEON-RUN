@@ -80,3 +80,7 @@
 #inventory-screen .br-bar{position:relative;display:block;margin:8px;height:28px;background:#4a0d2c;border:3px solid #05040c;overflow:hidden}
 #inventory-screen .br-bar i{position:absolute;left:0;top:0;bottom:0;background:#ff9d1f}
 #inventory-screen .br-bar b{position:relative;font-weight:400;font-size:17px;line-height:28px;text-shadow:0 2px 0 #000}
+
+/* capes : modèle 3D du jeu */
+#inventory-screen .inv-thumb.cape{height:190px}
+#inventory-screen .inv-thumb.cape canvas{display:block;height:190px;width:auto;max-width:100%;object-fit:contain}

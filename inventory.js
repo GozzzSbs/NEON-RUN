@@ -43,7 +43,6 @@
             },
             total: function () { return typeof SHOP_CATALOG !== "undefined" ? SHOP_CATALOG.capes.length : 0; },
             equipped: function () { return typeof equippedCape !== "undefined" ? equippedCape : ""; },
-            thumb: function (it) { return capeThumb(it.id); },
             equip: equipCape,
             hint: "Tu n'as pas encore de cape. Tu en trouveras dans la boutique."
         },
@@ -111,80 +110,81 @@
         return thumbs[key];
     }
 
-    // ---------- miniatures des capes (dessinées en 2D) ----------
-    function loadImg(src) {
-        return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; });
+    // ---------- miniatures des capes : le même modèle 3D qu'en jeu, vu de dos ----------
+    var capeRig = null, capeModels = {}, capeViews = [], capeLoop = 0, capeLast = 0;
+
+    function getCapeRig() {
+        if (capeRig) return capeRig;
+        var r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        r.setSize(300, 360, false);
+        var sc = new THREE.Scene();
+        sc.add(new THREE.HemisphereLight(0xffffff, 0x7189a0, 0.85));
+        var d = new THREE.DirectionalLight(0xffffff, 0.45); d.position.set(2, 4, -5); sc.add(d);
+        var cam = new THREE.OrthographicCamera(-0.85, 0.85, 1.02, -1.02, 0.1, 20);
+        cam.position.set(0, 1.04, -6); cam.lookAt(0, 1.04, 0);
+        capeRig = { r: r, sc: sc, cam: cam };
+        return capeRig;
     }
 
-    function capePath(c) {
-        c.beginPath();
-        c.moveTo(78, 46);
-        c.quadraticCurveTo(100, 38, 122, 46);
-        c.lineTo(152, 226);
-        c.quadraticCurveTo(138, 238, 124, 226);
-        c.quadraticCurveTo(112, 238, 100, 226);
-        c.quadraticCurveTo(88, 238, 76, 226);
-        c.quadraticCurveTo(62, 238, 48, 226);
-        c.closePath();
+    function capeModel(id) {
+        if (!capeModels[id]) {
+            var m = buildCape(id);
+            m.cape.position.set(0, 0, 0);
+            m.cape.userData.lastPhase = -1;
+            capeModels[id] = m;
+        }
+        return capeModels[id];
     }
 
-    function moon(c, x, y, r, col) {
-        c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    // mêmes animations qu'en jeu : images qui défilent, logo RXN / lune, anneau, tissu qui ondule
+    function animateModel(id, m, t) {
+        var data = m.cape.userData, mat = m.cloth.material;
+        if (id === "tinso_gold") setTinsoGoldFrame(mat, tinsoGoldFrameAt(t));
+        if (id === "krp") setKrpFrame(mat, krpFrameAt(t));
+        if (id === "rxn_ink") setRxnInkFrame(mat, rxnInkFrameAt(t));
+        if (id === "rxn" || id === "rxn_white") {
+            var phase = Math.floor(t) % 2;
+            if (phase !== data.lastPhase) {
+                data.lastPhase = phase;
+                data.drawCapeLogo(phase ? "moon" : "rxn");
+                data.logoTexture.needsUpdate = true;
+            }
+        }
+        if (data.badgeRing) data.badgeRing.rotation.z = t * 1.2;
+        if (typeof player !== "undefined" && player) softCape(m.cape, m.cloth, t);
     }
 
-    function drawCape(id) {
-        var cv = document.createElement("canvas"); cv.width = 200; cv.height = 260;
-        var c = cv.getContext("2d");
+    function drawCapes(now) {
+        capeLoop = 0;
+        if (screen.classList.contains("hidden") || currentTab !== "capes" || !capeViews.length) return;
+        capeLoop = requestAnimationFrame(drawCapes);
+        if (now - capeLast < 33) return; // 30 images par seconde suffisent
+        capeLast = now;
+        var rig3d = getCapeRig();
+        capeViews.forEach(function (view) {
+            var m = capeModel(view.id);
+            animateModel(view.id, m, now / 1000);
+            rig3d.sc.add(m.cape);
+            rig3d.r.render(rig3d.sc, rig3d.cam);
+            var c = view.canvas.getContext("2d");
+            c.clearRect(0, 0, view.canvas.width, view.canvas.height);
+            c.drawImage(rig3d.r.domElement, 0, 0, view.canvas.width, view.canvas.height);
+            rig3d.sc.remove(m.cape);
+        });
+    }
+
+    function capeView(id) {
+        var cv = document.createElement("canvas"); cv.width = 300; cv.height = 360;
         if (id === "") { // « aucune » : cercle barré
-            c.strokeStyle = "#8d86d8"; c.lineWidth = 8; c.lineCap = "round";
-            c.beginPath(); c.arc(100, 130, 52, 0, Math.PI * 2); c.stroke();
-            c.beginPath(); c.moveTo(63, 93); c.lineTo(137, 167); c.stroke();
-            return Promise.resolve(cv.toDataURL("image/png"));
+            var c = cv.getContext("2d");
+            c.strokeStyle = "#8d86d8"; c.lineWidth = 11; c.lineCap = "round";
+            c.beginPath(); c.arc(150, 180, 72, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.moveTo(99, 129); c.lineTo(201, 231); c.stroke();
+        } else {
+            capeViews.push({ id: id, canvas: cv });
+            if (!capeLoop) capeLoop = requestAnimationFrame(drawCapes);
         }
-        var base = { nr: "#0b0b0b", rxn: "#0b0b0b", rxn_white: "#f5f5f5", certified: "#f5f5f5", rs_gold: "#e8b923" }[id] || "#222";
-        var imgFile = { tinso_gold: "tinso-gold-03.webp", krp: "krp-06.webp", rxn_ink: "rxn-ink-00.webp" }[id];
-
-        function finish() {
-            c.restore();
-            c.save(); capePath(c);
-            c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 3; c.stroke(); c.restore();
-            moon(c, 100, 46, 7, "#ffd23f");
-            return cv.toDataURL("image/png");
-        }
-
-        c.save();
-        c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 14; c.shadowOffsetY = 6;
-        capePath(c); c.fillStyle = base; c.fill();
-        c.shadowColor = "transparent";
-        c.restore();
-        c.save(); capePath(c); c.clip();
-
-        c.textAlign = "center"; c.textBaseline = "middle";
-        if (id === "nr") { c.fillStyle = "#fff"; c.font = "800 46px Arial,sans-serif"; c.fillText("NR", 100, 128); }
-        else if (id === "rxn") { c.fillStyle = "#fff"; c.font = "800 34px Arial,sans-serif"; c.fillText("RXN", 100, 118); moon(c, 100, 172, 16, "#fff"); moon(c, 108, 168, 14, base); }
-        else if (id === "rxn_white") { c.fillStyle = "#111"; c.font = "800 34px Arial,sans-serif"; c.fillText("RXN", 100, 118); moon(c, 100, 172, 16, "#111"); moon(c, 108, 168, 14, base); }
-        else if (id === "certified") {
-            moon(c, 100, 130, 36, "#00b4ff"); c.strokeStyle = "#fff"; c.lineWidth = 8; c.lineCap = "round"; c.lineJoin = "round";
-            c.beginPath(); c.moveTo(84, 130); c.lineTo(96, 143); c.lineTo(119, 116); c.stroke();
-        }
-        else if (id === "rs_gold") {
-            var g = c.createLinearGradient(0, 40, 0, 235); g.addColorStop(0, "#ffe680"); g.addColorStop(1, "#b8860b");
-            c.fillStyle = g; capePath(c); c.fill();
-            c.fillStyle = "#5a3d00"; c.font = "800 46px Arial,sans-serif"; c.fillText("RS", 100, 128);
-        }
-        if (imgFile) {
-            return loadImg(imgFile).then(function (img) {
-                if (img) c.drawImage(img, 55, 40, 90, 180);
-                return finish();
-            });
-        }
-        return Promise.resolve(finish());
-    }
-
-    function capeThumb(id) {
-        var key = "cape:" + id;
-        if (!thumbs[key]) thumbs[key] = drawCape(id);
-        return thumbs[key];
+        return cv;
     }
 
     // ---------- équiper ----------
@@ -256,6 +256,7 @@
     function renderBody() {
         var sec = SECTIONS.filter(function (s) { return s.id === currentTab; })[0];
         body.innerHTML = "";
+        capeViews = [];
         body.setAttribute("role", "tabpanel");
         body.setAttribute("aria-labelledby", "invTab-" + sec.id);
 
@@ -295,6 +296,13 @@
             b.querySelector(".inv-state").textContent = on ? "ÉQUIPÉ" : "ÉQUIPER";
             b.addEventListener("click", function () { sec.equip(it.id); renderBody(); });
             grid.appendChild(b);
+            if (sec.id === "capes") {
+                var holder = b.querySelector(".inv-thumb");
+                holder.classList.remove("loading");
+                holder.classList.add("cape");
+                holder.appendChild(capeView(it.id));
+                return;
+            }
             sec.thumb(it).then(function (url) {
                 var box = b.querySelector(".inv-thumb");
                 box.classList.remove("loading");

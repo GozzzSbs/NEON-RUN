@@ -8101,44 +8101,15 @@ function setRxnInkFrame(material, index) {
     if (first) material.needsUpdate = true;
 }
 
-function createCape() {
-    if (!player) return;
-
-    if (shopCapeObject) {
-        shopCapeObject.parent.remove(shopCapeObject);
-
-        shopCapeObject.traverse(object => {
-            if (object.geometry) object.geometry.dispose();
-
-            if (object.material) {
-                const materials = Array.isArray(object.material)
-                    ? object.material
-                    : [object.material];
-
-                materials.forEach(material => {
-                    if (material.map) material.map.dispose();
-                    material.dispose();
-                });
-            }
-        });
-
-        shopCapeObject = null;
-    }
-
-    if (
-        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink"].includes(equippedCape) ||
-        !ownedCapes.includes(equippedCape)
-    ) {
-        return;
-    }
-
+// Modèle 3D d'une cape (utilisé en jeu et dans l'inventaire)
+function buildCape(id) {
     const cape = new THREE.Group();
     cape.position.set(0, 0, 0);
     cape.scale.set(1, 0.85, 1);
-if (equippedCape === "certified") {
+if (id === "certified") {
     cape.position.z = 0.10;
 }
-    if (equippedCape === "rxn_white") {
+    if (id === "rxn_white") {
         cape.position.z = 0.10;
     }
 
@@ -8192,7 +8163,7 @@ geometry.setIndex(indices);
 geometry.computeVertexNormals();
 
 const capeMaterial = new THREE.MeshStandardMaterial({
-    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink"].includes(equippedCape)
+    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink"].includes(id)
         ? 0xffffff
         : 0x030303,
     roughness: 0.85,
@@ -8200,26 +8171,26 @@ const capeMaterial = new THREE.MeshStandardMaterial({
     side: THREE.DoubleSide
 });
 
-if (equippedCape === "rs_gold") {
+if (id === "rs_gold") {
     new THREE.TextureLoader().load("cape_rs.webp", texture => {
         capeMaterial.map = texture;
         capeMaterial.needsUpdate = true;
     });
 }
 
-if (equippedCape === "tinso_gold") {
+if (id === "tinso_gold") {
     capeMaterial.emissive = new THREE.Color(0xffffff);
     capeMaterial.emissiveIntensity = 0.85;
     setTinsoGoldFrame(capeMaterial, 0);
 }
 
-if (equippedCape === "krp") {
+if (id === "krp") {
     capeMaterial.emissive = new THREE.Color(0xffffff);
     capeMaterial.emissiveIntensity = 0.9;
     setKrpFrame(capeMaterial, 0);
 }
 
-if (equippedCape === "rxn_ink") {
+if (id === "rxn_ink") {
     capeMaterial.emissive = new THREE.Color(0xffffff);
     capeMaterial.emissiveIntensity = 0.85;
     setRxnInkFrame(capeMaterial, 0);
@@ -8234,7 +8205,7 @@ cape.userData.widthSegments = widthSegments;
 cape.userData.heightSegments = heightSegments;
 
     // BADGE CERTIFIÉ
-    if (equippedCape === "certified") {
+    if (id === "certified") {
 
         const badgeCanvas = document.createElement("canvas");
         badgeCanvas.width = 256;
@@ -8343,7 +8314,7 @@ cape.userData.badgeRing = ringGroup;
     }
 
     // LOGOS DES AUTRES CAPES
-    else if (equippedCape !== "rs_gold" && equippedCape !== "tinso_gold" && equippedCape !== "krp" && equippedCape !== "rxn_ink") {
+    else if (id !== "rs_gold" && id !== "tinso_gold" && id !== "krp" && id !== "rxn_ink") {
 
         const logoCanvas = document.createElement("canvas");
         logoCanvas.width = 512;
@@ -8356,7 +8327,7 @@ cape.userData.badgeRing = ringGroup;
 ctx.save();
 ctx.translate(512, 0);
 ctx.scale(-1, 1);
-            const logoColor = equippedCape === "rxn_white"
+            const logoColor = id === "rxn_white"
                 ? "#000000"
                 : "#ffffff";
 
@@ -8394,7 +8365,7 @@ ctx.scale(-1, 1);
 ctx.restore();
 }
 
-        drawCapeLogo(equippedCape === "nr" ? "nr" : "rxn");
+        drawCapeLogo(id === "nr" ? "nr" : "rxn");
 
         const texture = new THREE.CanvasTexture(logoCanvas);
 
@@ -8416,6 +8387,42 @@ ctx.restore();
         cape.userData.drawCapeLogo = drawCapeLogo;
         cape.userData.logoTexture = texture;
     }
+
+    return { cape, cloth };
+}
+
+function createCape() {
+    if (!player) return;
+
+    if (shopCapeObject) {
+        shopCapeObject.parent.remove(shopCapeObject);
+
+        shopCapeObject.traverse(object => {
+            if (object.geometry) object.geometry.dispose();
+
+            if (object.material) {
+                const materials = Array.isArray(object.material)
+                    ? object.material
+                    : [object.material];
+
+                materials.forEach(material => {
+                    if (material.map) material.map.dispose();
+                    material.dispose();
+                });
+            }
+        });
+
+        shopCapeObject = null;
+    }
+
+    if (
+        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink"].includes(equippedCape) ||
+        !ownedCapes.includes(equippedCape)
+    ) {
+        return;
+    }
+
+    const { cape, cloth } = buildCape(equippedCape);
 
     let bones = null;
 
