@@ -207,6 +207,7 @@
         playerTrophies = Math.max(0, before + change(time, difficulty));
         localStorage.setItem("neonTrophies", playerTrophies);
         localStorage.setItem("neonRankedGames", games() + 1);
+        if (window.SkinRank) SkinRank.add(equippedSkin, change(time, difficulty));
         var diff = playerTrophies - before, r = rankOf(playerTrophies), next = RANKS[r + 1];
         var from = r > 1 ? RANKS[r][1] : 0;
         var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;

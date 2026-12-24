@@ -267,6 +267,7 @@
             b.setAttribute("aria-pressed", on ? "true" : "false");
             b.innerHTML = '<span class="inv-thumb loading"></span><span class="inv-name"></span><span class="inv-state"></span>';
             b.querySelector(".inv-name").textContent = it.name;
+            if (currentTab === "skins" && window.SkinRank) b.insertAdjacentHTML("beforeend", "<span class='sk-line'>" + SkinRank.badge(SkinRank.get(it.id)) + "🏆 " + SkinRank.get(it.id) + "</span>");
             b.querySelector(".inv-state").textContent = on ? "ÉQUIPÉ" : "ÉQUIPER";
             b.addEventListener("click", function () { sec.equip(it.id); renderBody(); });
             grid.appendChild(b);
