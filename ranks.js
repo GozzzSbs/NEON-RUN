@@ -361,6 +361,18 @@
         menu.insertBefore(stage, menu.querySelector(".nr2-shade"));
         screen.remove();
     }
+    function swapSkin(id) {
+        equippedSkin = id;
+        saveShop();
+        // le personnage de la partie est reconstruit
+        try {
+            if (player) scene.remove(player);
+            createPlayer();
+            applyShopSkin();
+            applyShopCape();
+            applyShopAccessory();
+        } catch (e) { console.warn("Changement de skin :", e); }
+    }
     function openProfile() {
         closeProfile();
         var pseudo = localStorage.getItem("neonPlayerPseudo") || "RUNNER";
@@ -419,7 +431,24 @@
         stat("Pièces", "🪙 " + Number(localStorage.getItem("neonWallet") || 0));
         stat("Diamants", "💎 " + Number(localStorage.getItem("neonDiamonds") || 0));
 
-        right.append(el("h1", "PROFIL"), name, rank, stats);
+        // la carte du perso : un clic passe de Kareem à Ninja
+        var head = el("div", undefined, "rk-head-row"), card = el("button", undefined, "rk-card"), face = el("img");
+        var other = equippedSkin === "ninja" ? "kareem" : "ninja";
+        face.src = "carte-" + equippedSkin + ".webp";
+        face.alt = skin ? skin.name : "";
+        card.append(face, el("small", "⇄ Changer"));
+        var note = el("div", undefined, "rk-note");
+        card.onclick = function () {
+            if (ownedSkins.indexOf(other) < 0) {
+                note.textContent = "Tu n'as pas encore le " + (other === "ninja" ? "Ninja" : "Kareem") + ". Achète-le dans la boutique.";
+                return;
+            }
+            swapSkin(other);
+            openProfile();
+        };
+        head.append(card, name);
+
+        right.append(el("h1", "PROFIL"), head, note, rank, stats);
         screen.append(left, right, back);
         document.body.appendChild(screen);
 
@@ -445,6 +474,10 @@
         "#rkProfile .rk-pr{flex:1;overflow:auto;padding:24px 5%;display:flex;flex-direction:column;gap:18px}" +
         "#rkProfile h1{margin:0;font-size:34px;text-shadow:0 3px 0 #000}" +
         "#rkProfile .rk-name{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#14244d;border-radius:12px;padding:12px 18px;font-size:30px}" +
+        "#rkProfile .rk-head-row{display:flex;gap:14px;align-items:stretch}#rkProfile .rk-head-row .rk-name{flex:1}" +
+        "#rkProfile .rk-card{flex:none;width:112px;padding:0 0 4px;margin:0;border:4px solid #000;border-radius:12px;box-shadow:none;background:#14244d;color:#fff;cursor:pointer;overflow:hidden;font-family:inherit}" +
+        "#rkProfile .rk-card img{display:block;width:100%}#rkProfile .rk-card small{font-size:13px}#rkProfile .rk-card:hover{border-color:#ffd36b}" +
+        "#rkProfile .rk-note{color:#ffd36b;min-height:0}#rkProfile .rk-note:empty{display:none}" +
         "#rkProfile .rk-name b{font-weight:400}#rkProfile .rk-name i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:16px}" +
         "#rkProfile .rk-rank{display:flex;align-items:center;gap:14px}#rkProfile .rk-rank img{width:96px;height:96px}" +
         "#rkProfile .rk-rank>div{flex:1}#rkProfile .rk-rank b{font-weight:400;font-size:24px}" +
