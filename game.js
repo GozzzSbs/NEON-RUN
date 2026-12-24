@@ -4372,7 +4372,7 @@ function moveRight() {
 function jump() {
     if (!running || paused) return;
 
-   if (jumping && !sliding && !ridingTrain) return;
+   if (jumping && !ridingTrain) return; // pas de saut en l’air, même après une descente rapide
 
     ridingTrain = null;
     rampClimbingTrain = null;
