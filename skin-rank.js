@@ -25,6 +25,12 @@
     ".inv-card .sk-line{display:flex;align-items:center;justify-content:center;gap:6px}" +
     "#skList{position:fixed;inset:0;z-index:100000;overflow:auto;background:#0b1570f2;color:#fff;font:18px 'Lilita One',system-ui,sans-serif;text-align:center;padding:20px}" +
     "#skList ul{list-style:none;padding:0;margin:16px auto;max-width:600px;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px}";
+  css.textContent +=
+    "#menu #skPill{padding:0!important;gap:0;background:none;border:0!important}" +
+    "#skPill .sk-badge{position:relative;z-index:2;width:62px;height:70px;font-size:28px}" +
+    "#skPill .sk-bar{position:relative;width:170px;height:38px;margin-left:-12px;background:#3a1d14;border:3px solid #0a0a18;border-radius:0 10px 10px 0;overflow:hidden}" +
+    "#skPill .sk-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffa33a 55%,#e8720c 55%)}" +
+    "#skPill .sk-bar b{position:relative;display:block;font-weight:400;font-size:22px;line-height:38px;text-align:center;text-shadow:0 2px 0 #000}";
   document.head.appendChild(css);
 
   function openList() {
@@ -43,7 +49,9 @@
     var menu = document.getElementById("menu");
     if (!menu || typeof equippedSkin === "undefined") return;
     if (!pill.parentNode) menu.appendChild(pill);
-    var t = get(equippedSkin), html = badge(t) + "<span>🏆 " + t + "</span>";
+    // la barre orange montre l'avancée vers le rang suivant (20 trophées par rang)
+    var t = get(equippedSkin), pct = t >= MAX ? 100 : (t % 20) * 5;
+    var html = badge(t) + "<span class='sk-bar'><i style='width:" + pct + "%'></i><b>🏆 " + t + "</b></span>";
     if (html !== shown) pill.innerHTML = shown = html;
   }
   setInterval(refresh, 500);
