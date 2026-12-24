@@ -80,19 +80,24 @@
   function allGames() { try { return JSON.parse(localStorage.getItem(GKEY)) || {}; } catch (e) { return {}; } }
   // envoie les stats d'un personnage au classement en ligne
   function send(id) {
-    var n = allGames()[id] || 0;
+    // des trophées sans partie comptée (avant la mise à jour) valent au moins 1 partie
+    var n = allGames()[id] || (get(id) > 0 ? 1 : 0);
     if (typeof supabaseClient === "undefined" || !supabaseClient || !n) return Promise.resolve();
     return supabaseClient.rpc("report_skin", { p_skin: id, p_trophies: get(id), p_games: n })
-      .then(function (res) { if (res.error) console.warn("Classement perso :", res.error.message); });
+      .then(function (res) {
+        errors[id] = res.error ? res.error.message : res.data === false ? "ton compte n'est pas relié à un joueur." : "";
+        if (errors[id]) console.warn("Classement perso :", errors[id]);
+      });
   }
-  function sync() { return Promise.all(Object.keys(allGames()).map(send)); }
+  var errors = {};
+  function sync() { return Promise.all(Object.keys(Object.assign({}, all(), allGames())).map(send)); }
 
   // appelée à la fin de chaque partie
   function add(id, n) {
     var data = all(), before = data[id] || 0, after = Math.max(0, before + n);
     data[id] = after;
     localStorage.setItem(KEY, JSON.stringify(data));
-    var played = allGames(); played[id] = (played[id] || 0) + 1;
+    var played = allGames(); played[id] = (played[id] || (before > 0 ? 1 : 0)) + 1;
     localStorage.setItem(GKEY, JSON.stringify(played));
     send(id);
     var toast = document.createElement("div"); toast.id = "skToast";
@@ -102,5 +107,5 @@
     refresh();
   }
 
-  window.SkinRank = { sync: sync, add: add, get: get, rank: rank, badge: badge };
+  window.SkinRank = { error: function (id) { return errors[id] || (allGames()[id] || get(id) ? "" : "aucune partie enregistrée avec ce perso sur cet appareil."); }, sync: sync, add: add, get: get, rank: rank, badge: badge };
 })();

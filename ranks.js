@@ -351,6 +351,8 @@
             });
             list.appendChild(pick);
             if (res.error) { list.appendChild(el("p", "Impossible de charger le classement des persos.")); return; }
+            var why = SkinRank.error(id);
+            if (why) list.appendChild(el("p", "Tes stats ne sont pas envoyées : " + why));
             row(["#", "Joueur", "Rang", "Trophées", "Parties"], "rk-head");
             var me = localStorage.getItem("neonPlayerPseudo");
             res.data.forEach(function (p, i) {
