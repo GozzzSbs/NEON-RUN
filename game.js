@@ -6109,6 +6109,15 @@ const SHOP_CATALOG = {
         currency: "diamonds",
         color: 0xffffff,
         description: "Cape animée : RXN rouge en coulures d'encre."
+    },
+    {
+        id: "encre",
+        name: "ENCRE DU VENT",
+        price: 0,
+        currency: "diamonds",
+        color: 0xffffff,
+        exclusive: true,
+        description: "Cape animée du Neon Pass (niveau 10)."
     }
 ],
 
@@ -7149,6 +7158,7 @@ function animateCapePreview(id, model, time) {
     if (id === "tinso_gold") setTinsoGoldFrame(material, tinsoGoldFrameAt(time));
     if (id === "krp") setKrpFrame(material, krpFrameAt(time));
     if (id === "rxn_ink") setRxnInkFrame(material, rxnInkFrameAt(time));
+    if (id === "encre") setEncreFrame(material, rxnInkFrameAt(time));
     if (id === "rxn" || id === "rxn_white") {
         const phase = Math.floor(time) % 2;
         if (phase !== data.lastPhase) {
@@ -7818,6 +7828,21 @@ function setRxnInkFrame(material, index) {
     if (first) material.needsUpdate = true;
 }
 
+// CAPE ENCRE DU VENT (12 images, palier 10 du passe)
+let encreFrames = null;
+function setEncreFrame(material, index) {
+    if (!encreFrames) {
+        const loader = new THREE.TextureLoader();
+        encreFrames = Array.from({ length: 12 }, (_, i) =>
+            loader.load("anim-encre-" + String(i).padStart(2, "0") + ".jpg"));
+    }
+    if (material.userData.encreFrame === index) return;
+    const first = !material.map;
+    material.userData.encreFrame = index;
+    material.map = material.emissiveMap = encreFrames[index];
+    if (first) material.needsUpdate = true;
+}
+
 // Modèle 3D d'une cape (utilisé en jeu et dans l'inventaire)
 function buildCape(id) {
     const cape = new THREE.Group();
@@ -7880,7 +7905,7 @@ geometry.setIndex(indices);
 geometry.computeVertexNormals();
 
 const capeMaterial = new THREE.MeshStandardMaterial({
-    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink"].includes(id)
+    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink", "encre"].includes(id)
         ? 0xffffff
         : 0x030303,
     roughness: 0.85,
@@ -7911,6 +7936,12 @@ if (id === "rxn_ink") {
     capeMaterial.emissive = new THREE.Color(0xffffff);
     capeMaterial.emissiveIntensity = 0.85;
     setRxnInkFrame(capeMaterial, 0);
+}
+
+if (id === "encre") {
+    capeMaterial.emissive = new THREE.Color(0xffffff);
+    capeMaterial.emissiveIntensity = 0.55;
+    setEncreFrame(capeMaterial, 0);
 }
 
 const cloth = new THREE.Mesh(geometry, capeMaterial);
@@ -8031,7 +8062,7 @@ cape.userData.badgeRing = ringGroup;
     }
 
     // LOGOS DES AUTRES CAPES
-    else if (id !== "rs_gold" && id !== "tinso_gold" && id !== "krp" && id !== "rxn_ink") {
+    else if (id !== "rs_gold" && id !== "tinso_gold" && id !== "krp" && id !== "rxn_ink" && id !== "encre") {
 
         const logoCanvas = document.createElement("canvas");
         logoCanvas.width = 512;
@@ -8133,7 +8164,7 @@ function createCape() {
     }
 
     if (
-        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink"].includes(equippedCape) ||
+        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink", "encre"].includes(equippedCape) ||
         !ownedCapes.includes(equippedCape)
     ) {
         return;
@@ -8376,6 +8407,10 @@ function animateCape() {
             shopCapeObject.userData.cloth.material,
             krpFrameAt(time)
         );
+    }
+
+    if (shopCapeObject.userData.capeId === "encre" && shopCapeObject.userData.cloth) {
+        setEncreFrame(shopCapeObject.userData.cloth.material, rxnInkFrameAt(time));
     }
 
     // Cape RXN INK : les images défilent

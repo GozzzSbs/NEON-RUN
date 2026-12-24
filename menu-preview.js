@@ -161,6 +161,9 @@
         } else if (id === "rxn_ink") {
             frames = images("rxn-ink-", 12);
             frameAt = function (t) { return Math.floor(t * 10) % 12; };
+        } else if (id === "encre") {
+            frames = Array.from({ length: 12 }, function (_, i) { return loaderTex.load("anim-encre-" + String(i).padStart(2, "0") + ".jpg"); });
+            frameAt = function (t) { return Math.floor(t * 10) % 12; };
         } else if (id === "rs_gold") {
             frames = [loaderTex.load("cape_rs.webp")];
         } else if (id === "rxn" || id === "rxn_white") {
@@ -169,7 +172,7 @@
         } else {
             frames = [drawnCape(id)];
         }
-        if (id === "krp" || id === "tinso_gold" || id === "rxn_ink") {
+        if (id === "krp" || id === "tinso_gold" || id === "rxn_ink" || id === "encre") {
             mat.userData.glow = true;
             mat.emissive = new THREE.Color(0xffffff);
             mat.emissiveIntensity = 0.85;

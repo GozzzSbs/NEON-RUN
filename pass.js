@@ -4,7 +4,7 @@
   var MAX = 30;
   var SPECIAL = {
     5: { box: "big" }, 15: { box: "big" }, 25: { box: "mega" },
-    10: { soon: "CAPE", icon: "🦸" }, 20: { soon: "TRAÎNÉE", icon: "✨" }, 30: { soon: "SKIN", icon: "👑" }
+    10: { cape: "encre" }, 20: { soon: "TRAÎNÉE", icon: "✨" }, 30: { soon: "SKIN", icon: "👑" }
   };
   function reward(n) { return SPECIAL[n] || { gems: n < 10 ? 5 : n < 20 ? 8 : 12 }; }
   function num(key, def) { return Number(localStorage.getItem(key) || def); }
@@ -38,9 +38,9 @@
     var track = el("div", "", "track");
     for (var n = 1; n <= MAX; n++) (function (n) {
       var r = reward(n), open = n <= lv;
-      var card = el("div", "", "lv" + (r.soon ? " big" : r.box ? " box" : "") + (open ? "" : " lock"));
-      card.append(el("b", "NIVEAU " + n), el("span", r.soon ? r.icon : r.box ? "📦" : "💎"),
-        el("b", r.soon || (r.box === "mega" ? "MÉGA BOÎTE" : r.box ? "BOÎTE" : "x " + r.gems)));
+      var card = el("div", "", "lv" + (r.soon || r.cape ? " big" : r.box ? " box" : "") + (open ? "" : " lock"));
+      card.append(el("b", "NIVEAU " + n), r.cape ? Object.assign(el("img"), { src: "anim-encre-00.jpg", height: 90 }) : el("span", r.soon ? r.icon : r.box ? "📦" : "💎"),
+        el("b", r.cape ? "CAPE" : r.soon || (r.box === "mega" ? "MÉGA BOÎTE" : r.box ? "BOÎTE" : "x " + r.gems)));
       if (done.indexOf(n) >= 0) card.appendChild(el("small", "✔ RÉCUPÉRÉ"));
       else if (r.soon) card.appendChild(el("small", "BIENTÔT"));   // non récupérable tant que l'objet n'existe pas
       else if (open) { var b = el("button", "RÉCUPÉRER"); b.onclick = function () { claim(n); }; card.appendChild(b); }
@@ -66,6 +66,7 @@
     done.push(n);
     localStorage.setItem("neonPass30Claimed", JSON.stringify(done));
     if (r.box) window.neonFreeBox(r.box, render);
+    else if (r.cape) { if (ownedCapes.indexOf(r.cape) < 0) ownedCapes.push(r.cape); saveShop(); }
     else { updateShopWallet(); shopDiamonds += r.gems; saveShop(); updateShopWallet(); }
     render();
   }
