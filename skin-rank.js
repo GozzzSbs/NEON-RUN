@@ -20,7 +20,7 @@
     ".sk-badge{display:inline-flex;flex-direction:column;justify-content:center;width:50px;height:58px;color:#fff;font:22px/1 'Lilita One',system-ui,sans-serif;text-align:center;text-shadow:0 2px 0 #000;clip-path:polygon(50% 0,100% 18%,94% 80%,50% 100%,6% 80%,0 18%)}" +
     ".sk-badge small{font-size:11px}" +
     "#skPill,#skToast{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;background:#14244d;border:3px solid #0a0a18;border-radius:14px;color:#fff;font:20px 'Lilita One',system-ui,sans-serif}" +
-    "#skPill{position:absolute;z-index:5;width:auto;margin:0;box-shadow:none;transform:translateX(-50%);cursor:pointer}" +
+    "#menu.inv-open #skPill{display:none}#menu #skPill{position:fixed!important;left:50%!important;top:max(84px,11vh)!important;right:auto!important;bottom:auto!important;inset-inline-end:auto;width:max-content!important;height:auto!important;margin:0!important;z-index:20;transform:translateX(-50%);cursor:pointer}" +
     "#skToast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100002;white-space:nowrap}" +
     ".inv-card .sk-line{display:flex;align-items:center;justify-content:center;gap:6px}" +
     "#skList{position:fixed;inset:0;z-index:100000;overflow:auto;background:#0b1570f2;color:#fff;font:18px 'Lilita One',system-ui,sans-serif;text-align:center;padding:20px}" +
@@ -37,16 +37,14 @@
   }
 
   // badge au-dessus du personnage, dans le menu
-  var pill = document.createElement("button"); pill.id = "skPill"; pill.onclick = openList;
+  var pill = document.createElement("div"); pill.id = "skPill"; pill.onclick = openList;
   var shown = "";
   function refresh() {
-    var stage = document.getElementById("nr2Stage");
-    if (!stage || typeof equippedSkin === "undefined") return;
-    if (!pill.parentNode) stage.parentNode.appendChild(pill);
+    var menu = document.getElementById("menu");
+    if (!menu || typeof equippedSkin === "undefined") return;
+    if (!pill.parentNode) menu.appendChild(pill);
     var t = get(equippedSkin), html = badge(t) + "<span>🏆 " + t + "</span>";
     if (html !== shown) pill.innerHTML = shown = html;
-    pill.style.left = (stage.offsetLeft + stage.offsetWidth / 2) + "px";
-    pill.style.top = (stage.offsetTop + 8) + "px";
   }
   setInterval(refresh, 500);
 
