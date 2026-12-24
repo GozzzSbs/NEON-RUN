@@ -123,7 +123,7 @@
 
     function draw(now) {
         requestAnimationFrame(draw);
-        if (menu.classList.contains("hidden") || document.body.classList.contains("potato") || now - last < 33) return;
+        if ((!window.nrEndScreen && menu.classList.contains("hidden")) || document.body.classList.contains("potato") || now - last < 33) return;
         var dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         var w = cv.clientWidth, h = cv.clientHeight;

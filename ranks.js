@@ -80,6 +80,9 @@
         if (!end) return;
         var stage = document.getElementById("nr2Stage"), menu = document.getElementById("menu");
         stage.removeAttribute("style");
+        var bg = document.getElementById("nr2Bg");
+        bg.removeAttribute("style");
+        menu.insertBefore(bg, menu.firstChild);
         menu.insertBefore(stage, menu.querySelector(".nr2-shade"));
         window.nrEndScreen = false;
         end.remove();
@@ -107,6 +110,9 @@
         var stage = document.getElementById("nr2Stage");
         stage.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
         end.insertBefore(stage, end.firstChild);
+        var bg = document.getElementById("nr2Bg"); // le décor de Noël du lobby, avec la neige qui tombe
+        bg.style.cssText = stage.style.cssText + ";pointer-events:none";
+        end.insertBefore(bg, stage);
         document.body.appendChild(end);
         window.nrEndScreen = true;
         end.querySelector(".rk-menu").onclick = function () { closeEnd(); backToMenu(); };
@@ -115,19 +121,19 @@
     }
 
     css.textContent +=
-        "#rkEnd{position:fixed;inset:0;z-index:100000;background:#fff!important;color:#14244d;font-family:'Lilita One',system-ui,sans-serif}" +
-        "#rkEnd .rk-top{position:absolute;top:18px;left:20px;text-align:left;pointer-events:none}" +
+        "#rkEnd{position:fixed;inset:0;z-index:100000;background:linear-gradient(#0c1634,#46608c)!important;color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
+        "#rkEnd .rk-top{position:absolute;top:12px;left:12px;padding:8px 10px;border-radius:16px;background:rgba(12,22,52,.78);text-align:left;pointer-events:none}" +
         "#rkEnd h1{margin:0 0 6px;font-size:36px;line-height:1.1;text-shadow:none;background:none;-webkit-text-fill-color:currentColor}" +
         "#rkEnd .rk-up h1{color:#12a85a}#rkEnd .rk-down h1{color:#e23b4e}" +
         ".rk-line{display:flex;align-items:center;gap:10px}" +
-        "#rkEnd figure{margin:0;width:74px;flex:none;text-align:center;color:#14244d}#rkEnd figure img{width:52px;height:52px}" +
+        "#rkEnd figure{margin:0;width:74px;flex:none;text-align:center;color:#fff;text-shadow:0 2px 4px #000}#rkEnd figure img{width:52px;height:52px}" +
         "#rkEnd figcaption{font-size:11px;opacity:.75}#rkEnd figcaption b{display:block;font-weight:400;font-size:14px}" +
-        ".rk-mid{width:min(230px,34vw);text-align:center;color:#14244d;font-size:13px}.rk-mid strong{font-size:24px}" +
+        ".rk-mid{width:min(230px,34vw);text-align:center;color:#fff;font-size:13px;text-shadow:0 2px 4px #000}.rk-mid strong{font-size:24px}" +
         ".rk-up .rk-mid strong{color:#12a85a}.rk-down .rk-mid strong{color:#e23b4e}" +
         "#rkEnd .rk-bar{height:12px;margin:4px 0;max-width:none;background:#e3e9f5;border:2px solid #14244d}" +
         "#rkEnd .rk-bar i{background:#ffbf2e;transition:width 1.2s ease-out}" +
         "#rkEnd .rk-foot{position:absolute;left:20px;right:16px;bottom:16px;display:flex;justify-content:flex-end;align-items:center;gap:10px;pointer-events:none}" +
-        "#rkEnd .rk-foot p{margin:0 auto 0 0;max-width:30vw;color:#14244d}" +
+        "#rkEnd .rk-foot p{margin:0 auto 0 0;max-width:30vw;color:#14244d;background:#ffffffd9;border-radius:10px;padding:6px 12px;margin-right:auto}" +
         "#rkEnd button{pointer-events:auto;font:24px 'Lilita One',system-ui;border:0;box-shadow:none;border-radius:16px;padding:14px 28px;cursor:pointer;width:auto;margin:0}" +
         "#rkEnd .rk-menu{background:#e3e9f5;color:#14244d}#rkEnd .rk-again{background:#e23b4e;color:#fff}" +
         "@media (max-width:600px){#rkEnd .rk-top{left:8px}#rkEnd figure{width:60px}}";
