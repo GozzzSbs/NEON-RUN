@@ -74,15 +74,69 @@
     btn.onclick = openRanks;
     nav.appendChild(btn);
 
+    // décor de l'écran de fin : salon de Noël, neige derrière la fenêtre
+    function room() {
+        var cv = document.createElement("canvas"), c = cv.getContext("2d");
+        cv.id = "rkRoom";
+        var flakes = [];
+        for (var i = 0; i < 160; i++) flakes.push({ x: Math.random() * 760, y: Math.random() * 600, r: 1.5 + Math.random() * 3.5, v: 25 + Math.random() * 55 });
+        function box(x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+        function disc(x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+        function tri(x, y, w, h, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w / 2, y + h); c.lineTo(x - w / 2, y + h); c.fill(); }
+        function glow(x, y, r, col) {
+            var g = c.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, col); g.addColorStop(1, "rgba(255,160,60,0)");
+            box(x - r, y - r, r * 2, r * 2, g);
+        }
+        function gift(x, y, w, h, col, rib) { box(x, y, w, h, col); box(x + w / 2 - 8, y, 16, h, rib); box(x - 6, y, w + 12, 16, col); disc(x + w / 2 - 14, y - 8, 12, rib); disc(x + w / 2 + 14, y - 8, 12, rib); }
+        function draw(now) {
+            if (!cv.isConnected) return;
+            requestAnimationFrame(draw);
+            var w = cv.clientWidth, h = cv.clientHeight, t = now / 1000;
+            if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+            var k = Math.max(w / 1920, h / 1000);
+            c.setTransform(k, 0, 0, k, (w - 1920 * k) / 2, h - 1000 * k);
+            box(0, 0, 1920, 1000, "#6e2432");                       // mur
+            for (var x = 0; x < 1920; x += 80) box(x, 0, 34, 760, "#7a2a39");
+            box(0, 760, 1920, 240, "#8a5530");                      // parquet
+            for (var y = 760; y < 1000; y += 48) box(0, y, 1920, 3, "#6d4024");
+            box(580, 130, 760, 600, "#10224a");                     // fenêtre
+            disc(1220, 240, 55, "#f5ecc8");
+            tri(700, 470, 190, 260, "#1d3d4c"); tri(1240, 520, 160, 210, "#1d3d4c");
+            box(580, 690, 760, 40, "#eef6ff");
+            flakes.forEach(function (f) {
+                disc(580 + f.x + Math.sin(t + f.y / 60) * 8, 130 + (f.y + t * f.v) % 600, f.r, "#fff");
+            });
+            c.strokeStyle = "#f2e3c6"; c.lineWidth = 26; c.strokeRect(580, 130, 760, 600);
+            box(952, 130, 16, 600, "#f2e3c6"); box(550, 735, 820, 30, "#f2e3c6");
+            box(80, 420, 400, 370, "#a9503c"); box(55, 395, 450, 45, "#f2e3c6"); // cheminée
+            box(160, 560, 240, 230, "#1a0c0a");
+            glow(280, 750, 260 + Math.sin(t * 7) * 12, "rgba(255,150,50,.55)");
+            for (var i = -2; i <= 2; i++) {
+                tri(280 + i * 38, 665 + Math.abs(i) * 20 + Math.sin(t * 9 + i * 2) * 12, 62, 125 - Math.abs(i) * 20, "#ff7a1f");
+                tri(280 + i * 30, 715 + Math.sin(t * 11 + i) * 8, 34, 70, "#ffd34d");
+            }
+            [[120, "#c41f38"], [440, "#1f7a4c"]].forEach(function (s) { box(s[0] - 20, 440, 42, 90, s[1]); box(s[0] - 20, 505, 68, 34, s[1]); box(s[0] - 24, 438, 50, 20, "#fff"); });
+            box(1610, 700, 50, 90, "#5a3418");                      // sapin
+            [[170, 260, 270], [300, 340, 280], [440, 430, 300]].forEach(function (p) { tri(1635, p[0], p[1], p[2], "#1f6b45"); });
+            for (var j = 0; j < 22; j++) {
+                var yy = 260 + j * 21, xx = 1635 + Math.sin(j * 2.4) * (30 + j * 7);
+                glow(xx, yy, 24, "rgba(255,220,120," + (0.4 + 0.3 * Math.sin(t * 3 + j)) + ")");
+                disc(xx, yy, 9, ["#ffd34d", "#ff5364", "#6fd3ff"][j % 3]);
+            }
+            tri(1635, 125, 46, 40, "#ffd34d"); c.save(); c.translate(1635, 152); c.scale(1, -1); tri(0, -14, 46, 40, "#ffd34d"); c.restore();
+            gift(1440, 740, 110, 100, "#2f6fd0", "#fff"); gift(1700, 720, 140, 120, "#c41f38", "#ffd36b"); gift(470, 770, 90, 80, "#1f7a4c", "#ff5364");
+        }
+        requestAnimationFrame(draw);
+        return cv;
+    }
+
     // écran de fin : fond blanc, skin au milieu, barre de rang en haut
     function closeEnd() {
         var end = document.getElementById("rkEnd");
         if (!end) return;
         var stage = document.getElementById("nr2Stage"), menu = document.getElementById("menu");
         stage.removeAttribute("style");
-        var bg = document.getElementById("nr2Bg");
-        bg.removeAttribute("style");
-        menu.insertBefore(bg, menu.firstChild);
         menu.insertBefore(stage, menu.querySelector(".nr2-shade"));
         window.nrEndScreen = false;
         end.remove();
@@ -110,7 +164,7 @@
         var stage = document.getElementById("nr2Stage");
         stage.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
         end.insertBefore(stage, end.firstChild);
-        var bg = document.getElementById("nr2Bg"); // le décor de Noël du lobby, avec la neige qui tombe
+        var bg = room();
         bg.style.cssText = stage.style.cssText + ";pointer-events:none";
         end.insertBefore(bg, stage);
         document.body.appendChild(end);
