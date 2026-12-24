@@ -584,20 +584,29 @@
         }
     }
 
-    // boîte dessinée pour le jeu : visière néon, ruban et neige
+    // coffre NEON : poignée, couvercle bombé, molette et visière néon
     function boxArt(b) {
         var g = "bx-" + b.id;
-        return "<svg viewBox='0 0 200 190' aria-hidden='true'><defs><linearGradient id='" + g + "' x1='0' y1='0' x2='0' y2='1'>" +
-            "<stop offset='0' stop-color='" + b.c1 + "'/><stop offset='1' stop-color='" + b.c2 + "'/></linearGradient></defs>" +
-            "<g stroke='#0a0a18' stroke-width='6' stroke-linejoin='round'>" +
-            "<path d='M100 44C70 4 42 30 72 46ZM100 44C130 4 158 30 128 46Z' fill='" + b.trim + "'/>" +
-            "<rect x='30' y='76' width='140' height='102' rx='18' fill='url(#" + g + ")'/>" +
-            "<rect x='18' y='44' width='164' height='46' rx='16' fill='" + b.c1 + "'/>" +
-            "<rect x='86' y='44' width='28' height='134' fill='" + b.trim + "'/>" +
-            "<rect x='46' y='100' width='108' height='46' rx='23' fill='#10122b'/></g>" +
-            "<path d='M66 118l22 7M134 118l-22 7' stroke='" + b.trim + "' stroke-width='9' stroke-linecap='round'/>" +
-            "<path d='M104 126l-11 12h9l-6 10 16-15h-10z' fill='#ffd34d'/>" +
-            "<path d='M24 52q10-18 30-12q14-10 28 2q-12 0-18 8q-10-8-20 2q-10-6-20 0z' fill='#fff'/></svg>";
+        function grad(name, from, to) {
+            return "<linearGradient id='" + g + name + "' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" + from + "'/><stop offset='1' stop-color='" + to + "'/></linearGradient>";
+        }
+        return "<svg viewBox='0 0 240 220' aria-hidden='true'><defs>" + grad("l", "#ffffff", b.c1) + grad("b", b.c1, b.c2) + "</defs>" +
+            "<g stroke='#0b0b1c' stroke-width='7' stroke-linejoin='round'>" +
+            // poignée
+            "<path d='M74 62V30q0-10 10-10h66q10 0 10 10v32h-20V42h-46v20z' fill='#8b93b8'/>" +
+            "<rect x='84' y='16' width='66' height='28' rx='9' fill='" + b.trim + "'/>" +
+            // côté droit (profondeur) puis façade
+            "<path d='M178 62q40 4 42 36v62q0 22-26 34l-22 8z' fill='" + b.c2 + "'/>" +
+            "<path d='M22 116h164v66q0 24-28 24H50q-28 0-28-24z' fill='url(#" + g + "b)'/>" +
+            "<path d='M20 122V98q0-40 48-42h76q44 2 44 42v24q-20 8-40 2q-12 34-44 34t-44-34q-20 8-40-2z' fill='url(#" + g + "l)'/>" +
+            // molette et coins renforcés
+            "<circle cx='204' cy='128' r='23' fill='" + b.trim + "'/><path d='M195 114l18 28' fill='none'/>" +
+            "<path d='M22 180q18-2 28 26q-28 2-28-26zM186 180q-18-2-28 26q28 2 28-26z' fill='" + b.trim + "'/></g>" +
+            // visière néon, éclair et reflet
+            "<rect x='62' y='94' width='84' height='38' rx='19' fill='#10122b'/>" +
+            "<path d='M76 106l20 8M132 106l-20 8' stroke='" + b.trim + "' stroke-width='9' stroke-linecap='round'/>" +
+            "<path d='M108 134l-12 13h10l-6 11 17-17h-11z' fill='#10122b'/>" +
+            "<ellipse cx='159' cy='80' rx='13' ry='10' fill='#fff' transform='rotate(35 159 80)'/></svg>";
     }
     function price(b) { return (b.money === "coins" ? "🪙 " : "💎 ") + b.price; }
     function rand(a, z) { return a + Math.floor(Math.random() * (z - a + 1)); }
