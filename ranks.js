@@ -89,23 +89,23 @@
         document.getElementById("gameOver").classList.add("hidden");
         var end = document.createElement("div");
         end.id = "rkEnd";
-        var title = r > oldRank ? (oldRank === 0 ? "CLASSÉ !" : "RANG SUPÉRIEUR !") : r < oldRank ? "RANG PERDU" : diff < 0 ? "AÏE..." : "BIEN JOUÉ !";
+        var title = diff > 0 ? "VICTOIRE" : "DÉFAITE";
         var goal = r === 0 ? 1 : r + 1;
         var side = function (i, label) {
             return "<figure><img src='rank-" + i + ".webp' alt=''><figcaption><b>" + RANKS[i][0] + "</b>" + label + "</figcaption></figure>";
         };
         var left = r === 0 ? games() + " / " + PLACEMENT + " parties" : playerTrophies + " 🏆";
         end.innerHTML =
-            "<header class='" + (diff < 0 ? "rk-down" : "rk-up") + "'><h1>" + title + "</h1><div class='rk-line'>" +
+            "<div class='rk-top " + (diff > 0 ? "rk-up" : "rk-down") + "'><h1>" + title + "</h1><div class='rk-line'>" +
             side(r, "Ton rang") +
             "<div class='rk-mid'><strong>" + (diff > 0 ? "▲ +" : diff < 0 ? "▼ " : "") + diff + " 🏆</strong>" +
             "<div class='rk-bar'><i style='width:" + from0 + "%'></i></div><span>" + left +
             (r > 0 && next ? " · encore " + (next[1] - playerTrophies) : "") + "</span></div>" +
             (RANKS[goal] ? side(goal, "Objectif") : "") +
-            "</div></header><footer><p></p><button class='rk-menu'>Menu</button><button class='rk-again'>Rejouer</button></footer>";
+            "</div></div><div class='rk-foot'><p></p><button class='rk-menu'>Menu</button><button class='rk-again'>Rejouer</button></div>";
         end.querySelector("p").textContent = reason + " · Score " + score + " · Pièces " + coins;
         var stage = document.getElementById("nr2Stage");
-        stage.style.cssText = "position:absolute;inset:0;width:100%;height:100%;touch-action:none";
+        stage.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
         end.insertBefore(stage, end.firstChild);
         document.body.appendChild(end);
         window.nrEndScreen = true;
@@ -115,20 +115,23 @@
     }
 
     css.textContent +=
-        "#rkEnd{position:fixed;inset:0;z-index:100000;background:#fff;color:#14244d;font-family:'Lilita One',system-ui,sans-serif}" +
-        "#rkEnd header{position:absolute;top:2vh;left:12px;right:12px;text-align:center;pointer-events:none}" +
-        "#rkEnd h1{margin:0 0 6px;font-size:clamp(28px,6vh,54px);color:#14244d;text-shadow:none}" +
-        ".rk-line{display:flex;justify-content:center;align-items:center;gap:14px}" +
-        "#rkEnd figure{margin:0;width:110px;flex:none}#rkEnd figure img{width:clamp(56px,11vh,100px)}" +
-        "#rkEnd figcaption b{display:block;font-weight:400;font-size:18px}#rkEnd figcaption{font-size:12px;opacity:.75}" +
-        ".rk-mid{width:min(420px,40vw)}.rk-mid strong{font-size:clamp(26px,5vh,44px)}" +
+        "#rkEnd{position:fixed;inset:0;z-index:100000;background:#fff!important;color:#14244d;font-family:'Lilita One',system-ui,sans-serif}" +
+        "#rkEnd .rk-top{position:absolute;top:18px;left:20px;text-align:left;pointer-events:none}" +
+        "#rkEnd h1{margin:0 0 6px;font-size:36px;line-height:1.1;text-shadow:none;background:none;-webkit-text-fill-color:currentColor}" +
+        "#rkEnd .rk-up h1{color:#12a85a}#rkEnd .rk-down h1{color:#e23b4e}" +
+        ".rk-line{display:flex;align-items:center;gap:10px}" +
+        "#rkEnd figure{margin:0;width:74px;flex:none;text-align:center;color:#14244d}#rkEnd figure img{width:52px;height:52px}" +
+        "#rkEnd figcaption{font-size:11px;opacity:.75}#rkEnd figcaption b{display:block;font-weight:400;font-size:14px}" +
+        ".rk-mid{width:min(230px,34vw);text-align:center;color:#14244d;font-size:13px}.rk-mid strong{font-size:24px}" +
         ".rk-up .rk-mid strong{color:#12a85a}.rk-down .rk-mid strong{color:#e23b4e}" +
-        "#rkEnd .rk-bar{height:20px;max-width:none;background:#e3e9f5;border:3px solid #14244d}" +
+        "#rkEnd .rk-bar{height:12px;margin:4px 0;max-width:none;background:#e3e9f5;border:2px solid #14244d}" +
         "#rkEnd .rk-bar i{background:#ffbf2e;transition:width 1.2s ease-out}" +
-        "#rkEnd footer{position:absolute;left:16px;right:16px;bottom:16px;display:flex;justify-content:flex-end;align-items:center;gap:10px;pointer-events:none}" +
-        "#rkEnd footer p{margin:0 auto 0 0;max-width:30vw}" +
-        "#rkEnd button{pointer-events:auto;font:24px 'Lilita One',system-ui;border:0;border-radius:16px;padding:14px 28px;cursor:pointer;width:auto;margin:0}" +
-        ".rk-menu{background:#e3e9f5;color:#14244d}.rk-again{background:#e23b4e;color:#fff}";
+        "#rkEnd .rk-foot{position:absolute;left:20px;right:16px;bottom:16px;display:flex;justify-content:flex-end;align-items:center;gap:10px;pointer-events:none}" +
+        "#rkEnd .rk-foot p{margin:0 auto 0 0;max-width:30vw;color:#14244d}" +
+        "#rkEnd button{pointer-events:auto;font:24px 'Lilita One',system-ui;border:0;box-shadow:none;border-radius:16px;padding:14px 28px;cursor:pointer;width:auto;margin:0}" +
+        "#rkEnd .rk-menu{background:#e3e9f5;color:#14244d}#rkEnd .rk-again{background:#e23b4e;color:#fff}" +
+        "@media (max-width:600px){#rkEnd .rk-top{left:8px}#rkEnd figure{width:60px}}";
+
 
     var oldStart = window.startGame;
     window.startGame = function () { closeEnd(); time = 0; return oldStart.apply(this, arguments); };
