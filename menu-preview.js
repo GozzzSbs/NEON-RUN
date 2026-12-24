@@ -42,7 +42,7 @@
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
 
     var hero = new THREE.Group(); scene.add(hero);
-    var ninja = null, mixer = null, capeMesh = null, token = 0;
+    var ninja = null, mixer = null, capeMesh = null, capeBase = null, token = 0;
     var loader = new THREE.GLTFLoader();
     var clock = new THREE.Clock();
     var yaw = 0, dragging = false, lastX = 0, stateKey = "";
@@ -56,7 +56,7 @@
     }
 
     function clearHero() {
-        ninja = null; mixer = null; capeMesh = null;
+        ninja = null; mixer = null; capeMesh = null; capeBase = null;
         while (hero.children.length) {
             var o = hero.children.pop();
             o.traverse(function (n) {
@@ -132,7 +132,7 @@
         for (var i = 0; i < pos.count; i++) {
             var down = (h / 2 - pos.getY(i)) / h; // 0 en haut, 1 en bas
             pos.setX(i, pos.getX(i) * (1 + 0.45 * down));
-            pos.setZ(i, -0.14 * down);
+            pos.setZ(i, -0.03 * down);
             // la cape est vue de dos : on inverse l'image pour que le design se lise bien
             uv.setX(i, 1 - uv.getX(i));
         }
@@ -175,7 +175,8 @@
         setCapeMap(mat, frames[0]);
         capeMesh = new THREE.Mesh(geo, mat);
         capeMesh.userData = { frames: frames, frameAt: frameAt };
-        capeMesh.position.set((minX + maxX) / 2, H * 0.48 - h / 2, minZ - 0.03);
+        capeMesh.position.set((minX + maxX) / 2, H * 0.48 - h / 2, minZ - 0.01);
+        capeBase = geo.attributes.position.array.slice();
         if (ninja) {
             // sur le ninja : accrochée au dos, elle le suit pendant toute l'animation
             capeMesh.position.set(0, -h / 2, -0.02);
@@ -289,6 +290,13 @@
         ring.rotation.z = t * 0.5;
         if (capeMesh) {
             setCapeMap(capeMesh.material, capeMesh.userData.frames[capeMesh.userData.frameAt(t)]);
+            var a = capeMesh.geometry.attributes.position.array, ph = capeMesh.geometry.parameters.height;
+            for (var i = 0; i < a.length; i += 3) {
+                var k = (ph / 2 - capeBase[i + 1]) / ph;
+                a[i + 2] = capeBase[i + 2] - k * (0.02 + 0.018 * Math.sin(t * 2.2 + k * 5));
+                a[i] = capeBase[i] + Math.sin(t * 1.6 + k * 4) * 0.03 * k;
+            }
+            capeMesh.geometry.attributes.position.needsUpdate = true;
         }
         renderer.render(scene, camera);
     }
