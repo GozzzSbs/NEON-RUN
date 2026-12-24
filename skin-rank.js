@@ -83,7 +83,7 @@
     // des trophées sans partie comptée (avant la mise à jour) valent au moins 1 partie
     var n = allGames()[id] || (get(id) > 0 ? 1 : 0);
     if (typeof supabaseClient === "undefined" || !supabaseClient || !n) return Promise.resolve();
-    return supabaseClient.rpc("report_skin", { p_skin: id, p_trophies: get(id), p_games: n })
+    return supabaseClient.rpc("report_skin", { p_skin: id, p_trophies: get(id), p_games: n, p_pseudo: localStorage.getItem("neonPlayerPseudo") })
       .then(function (res) {
         errors[id] = res.error ? res.error.message : res.data === false ? "ton compte n'est pas relié à un joueur." : "";
         if (errors[id]) console.warn("Classement perso :", errors[id]);
