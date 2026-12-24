@@ -235,6 +235,24 @@
         });
     }
 
+    // carte de personnage : rang + trophées en haut, portrait, nom, avancée vers le rang suivant
+    function brawlCard(it, on, sec) {
+        var t = window.SkinRank ? SkinRank.get(it.id) : 0, max = t >= 680, step = t % 20;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "inv-brawl" + (on ? " equipped" : "");
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.innerHTML =
+            "<span class='br-top'>" + (window.SkinRank ? SkinRank.badge(t) : "") + "<b>🏆 " + t + "</b></span>" +
+            "<span class='br-face'><img alt='' src='carte-" + it.id + ".webp'><strong></strong>" +
+            (on ? "<em>ÉQUIPÉ</em>" : "") + "</span>" +
+            "<span class='br-bar'><i style='width:" + (max ? 100 : step * 5) + "%'></i><b>" +
+            (max ? "RANG MAX" : step + " / 20") + "</b></span>";
+        b.querySelector("strong").textContent = it.name;
+        b.addEventListener("click", function () { sec.equip(it.id); renderBody(); });
+        return b;
+    }
+
     function renderBody() {
         var sec = SECTIONS.filter(function (s) { return s.id === currentTab; })[0];
         body.innerHTML = "";
@@ -260,8 +278,13 @@
 
         var grid = document.createElement("div");
         grid.className = "inv-grid";
+        if (sec.id === "skins") grid.className += " brawl";
         items.forEach(function (it) {
             var on = it.id === cur;
+            if (sec.id === "skins") {
+                grid.appendChild(brawlCard(it, on, sec));
+                return;
+            }
             var b = document.createElement("button");
             b.type = "button";
             b.className = "inv-card" + (on ? " equipped" : "");
