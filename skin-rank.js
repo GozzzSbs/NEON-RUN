@@ -13,7 +13,10 @@
     var c = TIERS.filter(function (x) { return t >= x[1]; }).pop()[2];
     return c === "rainbow" ? "conic-gradient(#5ff,#b6f,#f3b,#fd4,#fa3,#5ff)" : c;
   }
-  function badge(t) { return "<span class='sk-badge' style='background:" + color(t) + "'><small>RANG</small>" + rank(t) + "</span>"; }
+  function badge(t) {
+    var c = color(t), glow = c.indexOf("conic") === 0 ? "#f5a6ff" : c;
+    return "<span class='sk-glow' style='--c:" + c + ";--g:" + glow + "'><span class='sk-badge'><u></u><small>RANG</small>" + rank(t) + "</span><s>✦</s><s>✦</s></span>";
+  }
 
   var css = document.createElement("style");
   css.textContent =
@@ -31,6 +34,22 @@
     "#skPill .sk-bar{position:relative;width:170px;height:38px;margin-left:-12px;background:#3a1d14;border:3px solid #0a0a18;border-radius:0 10px 10px 0;overflow:hidden}" +
     "#skPill .sk-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffa33a 55%,#e8720c 55%)}" +
     "#skPill .sk-bar b{position:relative;display:block;font-weight:400;font-size:22px;line-height:38px;text-align:center;text-shadow:0 2px 0 #000}";
+  // contour assorti, relief, lueur, reflet qui passe et étincelles
+  css.textContent +=
+    ".sk-glow{position:relative;z-index:2;display:inline-block;filter:drop-shadow(0 0 5px var(--g));animation:skGlow 1.8s ease-in-out infinite}" +
+    "@keyframes skGlow{50%{filter:drop-shadow(0 0 14px var(--g)) brightness(1.15)}}" +
+    ".sk-glow .sk-badge{position:relative;isolation:isolate;background:#0a0a18!important}" +
+    ".sk-badge::before,.sk-badge::after{content:'';position:absolute;z-index:-1;clip-path:inherit}" +
+    ".sk-badge::before{inset:3px;background:linear-gradient(135deg,#fffc,#fff0 45%,#0006),var(--c)}" +
+    ".sk-badge::after{inset:8px;background:linear-gradient(#0002,#0007),var(--c)}" +
+    ".sk-badge u{position:absolute;top:-20%;bottom:-20%;left:-60%;width:35%;background:linear-gradient(90deg,#fff0,#fffd,#fff0);transform:skewX(-20deg);animation:skShine 2.6s infinite}" +
+    "@keyframes skShine{0%,55%{left:-60%}85%,100%{left:150%}}" +
+    ".sk-glow s{position:absolute;right:-5px;top:-4px;color:#fff;text-decoration:none;font-size:16px;text-shadow:0 0 8px var(--g);pointer-events:none;animation:skTwinkle 1.6s infinite}" +
+    ".sk-glow s+s{right:auto;left:-6px;top:auto;bottom:6px;font-size:12px;animation-delay:.8s}" +
+    "@keyframes skTwinkle{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.2) rotate(45deg)}}" +
+    "#skPill .sk-bar{box-shadow:inset 0 0 0 2px #ffffff30,0 0 10px #ff8c1a88}" +
+    "#skPill .sk-bar::after{content:'';position:absolute;top:0;bottom:0;left:-30%;width:20%;background:linear-gradient(90deg,#fff0,#fff9,#fff0);transform:skewX(-20deg);animation:skShine 2.6s .3s infinite}" +
+    "@media (prefers-reduced-motion:reduce){.sk-glow,.sk-glow s,.sk-badge u,#skPill .sk-bar::after{animation:none}}";
   document.head.appendChild(css);
 
   function openList() {
