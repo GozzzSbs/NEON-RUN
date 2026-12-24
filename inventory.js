@@ -243,7 +243,7 @@
         b.className = "inv-brawl" + (on ? " equipped" : "");
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.innerHTML =
-            "<span class='br-top'>" + (window.SkinRank ? SkinRank.badge(t) : "") + "<b>🏆 " + t + "</b></span>" +
+            "<span class='br-top'>" + (window.SkinRank ? SkinRank.badge(t) : "") + "<i style='width:calc((100% - 42px) * " + (max ? 1 : step / 20) + ")'></i><b>🏆 " + t + "</b></span>" +
             "<span class='br-face'><img alt='' src='carte-" + it.id + ".webp'><strong></strong>" +
             (on ? "<em>ÉQUIPÉ</em>" : "") + "</span>" +
             "<span class='br-bar'><i style='width:" + (max ? 100 : step * 5) + "%'></i><b>" +

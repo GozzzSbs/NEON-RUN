@@ -71,7 +71,8 @@
 #inventory-screen .br-top{position:relative;display:flex;align-items:center;justify-content:center;height:40px;background:#4a0d2c;border-bottom:3px solid #05040c}
 #inventory-screen .br-top .sk-glow{position:absolute;left:-10px;top:-10px}
 #inventory-screen .br-top .sk-badge{width:52px;height:60px;font-size:24px}
-#inventory-screen .br-top>b{font-weight:400;font-size:22px;text-shadow:0 2px 0 #000}
+#inventory-screen .br-top>i{position:absolute;left:42px;top:0;bottom:0;background:linear-gradient(#ffa33a 55%,#e8720c 55%)}
+#inventory-screen .br-top>b{position:relative;font-weight:400;font-size:22px;text-shadow:0 2px 0 #000}
 #inventory-screen .br-face{position:relative;display:block;aspect-ratio:300/279;overflow:hidden}
 #inventory-screen .br-face img{display:block;width:100%;height:100%;object-fit:cover}
 #inventory-screen .br-face strong{position:absolute;left:8px;bottom:6px;font-weight:400;font-size:26px;text-transform:uppercase;text-shadow:0 3px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000}
