@@ -9,3 +9,5 @@ grand-train.glb : "LowPoly 3D Train" par Ajaya Tamang Moktan (https://sketchfab.
 Source : https://sketchfab.com/3d-models/lowpoly-3d-train-eefc996de2be46fa8eccc6853c765aa4
 
 "Tricky" (https://sketchfab.com/3d-models/tricky-ceb72137f8bc4932bcb5b6ea14a2ef1f) par CLfanmodel, licence CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Squelette et animations ajoutés.
+
+"Jake Mario" (https://sketchfab.com/3d-models/jake-mario-46dc832d893a4fb49801248ba71849b6) par Jamessmartguy, licence CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Squelette et animations ajoutés.
