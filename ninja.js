@@ -291,7 +291,7 @@
             front.crossVectors(right, up).normalize();
             up.crossVectors(front, right).normalize();
             capeAnchor.position.copy(v1)
-                .addScaledVector(front, -0.22 * height / 3)
+                .addScaledVector(front, -(jake ? 0.40 : 0.22) * height / 3) // Jake : dos plus épais, cape reculée
                 .addScaledVector(up, 0.08 * height / 3);
             basis.makeBasis(right, up, front);
             capeAnchor.quaternion.setFromRotationMatrix(basis)
