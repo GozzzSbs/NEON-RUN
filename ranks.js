@@ -616,7 +616,7 @@
         var mult = box.id === "big" ? 1.5 : 2, rewards = [];
         for (var n = 0; n < box.draws; n++) {
             var x = Math.random() * 100;
-            if (x < box.item) {
+            if (x < box.item && !rewards.some(function (w) { return w.rare; })) { // 1 objet rare max par boîte
                 var capes = SHOP_CATALOG.capes.filter(function (c) { return !c.exclusive && c.price > 0 && ownedCapes.indexOf(c.id) < 0; })
                     .map(function (c) { return { kind: "cape", id: c.id, name: c.name }; });
                 var trails = TRAILS.filter(function (t) { return ownedTrails().indexOf(t[0]) < 0; })
@@ -760,15 +760,13 @@
                 play(BOXES[1], [
                     { icon: "🪙", text: "+179 pièces" },
                     { icon: "💎", text: "+9 diamants" },
-                    { kind: "cape", id: "rs_gold", text: "TEST", rare: true },
-                    { kind: "trail", id: "echo_or", color: "#ffc629", text: "TEST", rare: true },
                     { kind: "skin", id: "ninja", text: "TEST", rare: true }
                 ]);
             };
             panel.appendChild(test);
         }
         panel.append(el("h1", "Boîtes"), el("p", "💎 " + shopDiamonds), row, tip,
-            el("small", "Objet rare : cape, traînée ou Ninja (6 % ou 10 % par tirage). Sinon : diamants 37 %, pièces le reste."), close);
+            el("small", "Objet rare : cape, traînée ou Ninja (6 % ou 10 % par tirage, 1 maximum par boîte). Sinon : diamants 37 %, pièces le reste."), close);
         screen.appendChild(panel);
         document.body.appendChild(screen);
     }
