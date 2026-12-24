@@ -501,13 +501,14 @@
 
         // photo de profil : un clic passe de Kareem à Ninja, sans toucher au skin joué
         var head = el("div", undefined, "rk-head-row"), card = el("button", undefined, "rk-card"), face = el("img");
-        var avatar = localStorage.getItem("neonAvatar") === "ninja" ? "ninja" : "kareem";
+        var AVATARS = ["kareem", "ninja", "tricky"];
+        var avatar = AVATARS.indexOf(localStorage.getItem("neonAvatar")) >= 0 ? localStorage.getItem("neonAvatar") : "kareem";
         face.src = "carte-" + avatar + ".webp";
         face.alt = "Photo de profil";
         card.title = "Changer de photo de profil";
         card.appendChild(face);
         card.onclick = function () {
-            avatar = avatar === "ninja" ? "kareem" : "ninja";
+            avatar = AVATARS[(AVATARS.indexOf(avatar) + 1) % AVATARS.length];
             localStorage.setItem("neonAvatar", avatar);
             face.src = "carte-" + avatar + ".webp";
         };
