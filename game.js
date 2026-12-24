@@ -8009,7 +8009,7 @@ for (let y = 0; y <= heightSegments; y++) {
         vertices.push(
     THREE.MathUtils.lerp(topX, bottomX, v),
     2.25 - v * 2,
-    -0.02 - v * 0.08          // tissu presque à plat contre le dos
+    -0.09 - v * 0.22          // tissu proche du dos, sans le traverser
 );
 
 uvs.push(1 - u, 1 - v);
@@ -8365,11 +8365,11 @@ function softCape(cape, cloth, time) {
 
         const wave = Math.sin(time * 9 - v * 7 + u * 2.5) * 0.045 * v
                    + Math.sin(time * 5.5 - v * 4 - u * 4) * 0.03 * v;
-        const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI * 0.85) * 0.05;   // léger arrondi
+        const belly = Math.sin(u * Math.PI) * Math.sin(v * Math.PI * 0.85) * 0.1;   // arrondi autour du dos
         const folds = Math.sin(u * Math.PI * 4 + Math.sin(time * 3) * 0.6) * 0.022 * v;
 
         // toujours vers l'arrière, pour ne pas traverser le personnage
-        let push = Math.max(0, v * v * 0.06 + belly + wave + folds + (sliding ? v * 0.12 : 0));
+        let push = Math.max(0, v * v * 0.12 + belly + wave + folds + (sliding ? v * 0.12 : 0));
         push *= onNinja ? 0.8 : 1;
 
         return [
@@ -8415,7 +8415,7 @@ function softCape(cape, cloth, time) {
         const v = THREE.MathUtils.clamp((2.25 - y) / 2, 0, 1);
         const u = THREE.MathUtils.clamp(0.5 + x / THREE.MathUtils.lerp(0.76, 1.24, v), 0, 1);
         const [dx, dy, dz] = offset(u, v);
-        return [x + dx, y + dy, -0.02 - v * 0.08 + dz - 0.03];
+        return [x + dx, y + dy, -0.09 - v * 0.22 + dz - 0.03];
     }
 
     data.decals.forEach(decal => {
@@ -8452,7 +8452,7 @@ function animateCape() {
     // Mouvement général de la cape (sur le ninja, c'est le dos qui la porte)
     if (!shopCapeObject.userData.onNinja) {
         shopCapeObject.rotation.z = Math.sin(time * 4) * 0.045;
-        shopCapeObject.rotation.x = -0.06 + Math.sin(time * 3) * 0.020;
+        shopCapeObject.rotation.x = -0.15 + Math.sin(time * 3) * 0.020;
     }
 
     // Rotation de l'anneau certifié

@@ -193,11 +193,11 @@
             front.crossVectors(right, up).normalize();
             up.crossVectors(front, right).normalize();
             capeAnchor.position.copy(v1)
-                .addScaledVector(front, -0.17 * height / 3)
+                .addScaledVector(front, -0.22 * height / 3)
                 .addScaledVector(up, 0.08 * height / 3);
             basis.makeBasis(right, up, front);
             capeAnchor.quaternion.setFromRotationMatrix(basis)
-                .multiply(tiltQ.setFromAxisAngle(X, tilt * 0.3));   // cape plus près du dos
+                .multiply(tiltQ.setFromAxisAngle(X, tilt * 0.75));   // cape proche du dos
         }
 
         // pose la boule sur le sol : ni enfoncée ni flottante pendant qu'elle tourne
