@@ -201,7 +201,7 @@
         // dribble : le joueur pousse le ballon en le touchant
         var dx = p.x - pos.x, dz = p.z - pos.z, d = Math.hypot(dx, dz), min = R + BR;
         if (goalT <= 0 && d < min && Math.abs(p.y - pos.y - BR) < 1.5) {
-            var nx = d ? dx / d : Math.sin(face), nz = d ? dz / d : Math.cos(face), v = moving ? SPEED * 1.35 : 2;
+            var nx = d ? dx / d : Math.sin(face), nz = d ? dz / d : Math.cos(face), v = moving ? (riding ? BOARD_SPEED : SPEED) * 1.35 : 2;
             p.x = pos.x + nx * min; p.z = pos.z + nz * min;
             bv.x = nx * v; bv.z = nz * v; if (moving) bv.y = Math.max(bv.y, 1.5);
             owner = true;
@@ -245,6 +245,81 @@
         ui.querySelector("[data-score]").textContent = onPitch ? (goalT > 0 ? "⚽ BUT ! " : "⚽ ") + score[0] + " - " + score[1] : "";
     }
 
+    // ----- overboard : on flotte au-dessus du sol et on va plus vite -----
+    var BOARD_SPEED = 11, HOVER = 0.45, STANCE = 1.2, riding = false, lift = 0, boardModel = null, myBoard = null;
+    function loadBoard() {
+        new THREE.GLTFLoader().load("overboard.glb", function (g) {
+            var m = g.scene, box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+            var k = 1.7 / size.z; // 1,7 de long
+            var fit = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.max.y, -c.z)); // le dessus sous les pieds
+            boardModel = skinBoard(m, fit, size.x * k / 2);
+        }, undefined, function (e) { console.error(e); });
+    }
+    // habillage NEON RUN : dessus bleu nuit, bords cyan, dessous orange + le nom sur la planche
+    function skinBoard(model, fit, half) {
+        var group = new THREE.Group(), parts = [];
+        var mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+        mat.onBeforeCompile = function (sh) {
+            sh.vertexShader = "varying vec3 vP; varying vec3 vN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = position; vN = normal;");
+            sh.fragmentShader = "varying vec3 vP; varying vec3 vN;\n" + sh.fragmentShader.replace("#include <map_fragment>",
+                "float rim = max(step(" + (half * 0.74).toFixed(3) + ", abs(vP.x)), step(0.74, abs(vP.z)));\n" +
+                "vec3 deck = vN.y < -0.4 ? vec3(1.0, 0.33, 0.0) : vec3(0.006, 0.012, 0.045);\n" +
+                "diffuseColor.rgb = mix(deck, vec3(0.0, 0.82, 1.0), rim);")
+                .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * rim * 0.7;");
+        };
+        model.updateMatrixWorld(true);
+        model.traverse(function (o) {
+            if (!o.isMesh) return;
+            var geo = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(fit);
+            var part = new THREE.Mesh(geo, mat); parts.push(part); group.add(part);
+        });
+
+        // "NEON" et "RUN" aux deux bouts, pour que les pieds ne les cachent pas
+        var c = document.createElement("canvas"); c.width = 1024; c.height = 272;
+        var x = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+        function draw() {
+            x.clearRect(0, 0, 1024, 272);
+            x.font = "italic 130px 'Lilita One', Arial Black, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+            x.lineJoin = "round"; x.lineWidth = 16; x.strokeStyle = "#000";
+            [["NEON", 185, "#00eaff"], ["RUN", 839, "#ff9d00"]].forEach(function (w) {
+                x.shadowBlur = 0; x.strokeText(w[0], w[1], 136, 330);
+                x.shadowColor = x.fillStyle = w[2]; x.shadowBlur = 24; x.fillText(w[0], w[1], 136, 330);
+            });
+            t.needsUpdate = true;
+        }
+        draw();
+        if (document.fonts) document.fonts.load("130px 'Lilita One'").then(draw, function () {});
+        // la bande de texte épouse le relief du dessus de la planche
+        var plane = new THREE.PlaneGeometry(1.5, half * 1.4, 48, 8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2);
+        var p = plane.attributes.position, down = new THREE.Raycaster(), dir = new THREE.Vector3(0, -1, 0);
+        for (var i = 0; i < p.count; i++) {
+            down.set(new THREE.Vector3(p.getX(i), 1, p.getZ(i)), dir);
+            var h = down.intersectObjects(parts)[0];
+            p.setY(i, (h ? h.point.y : -0.05) + 0.012);
+        }
+        group.add(new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })));
+        return group;
+    }
+    function newBoard() {
+        var group = boardModel.clone();
+        var glow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x35dcff, transparent: true, opacity: 0.45, depthWrite: false }));
+        glow.scale.set(0.8, 1, 1.7); glow.position.y = -0.3; group.add(glow);
+        scene.add(group);
+        return group;
+    }
+    function placeBoard(board, hero, t) {
+        board.position.copy(hero.position);
+        board.rotation.set(Math.sin(t * 2.3) * 0.04, hero.rotation.y - STANCE, Math.sin(t * 3.1) * 0.05, "YXZ");
+    }
+    function toggleBoard() {
+        if (!open || !map || !boardModel) return;
+        riding = !riding;
+        if (!myBoard) myBoard = newBoard();
+        myBoard.visible = riding;
+        ui.querySelector("[data-board]").style.background = riding ? "#1a9fd0" : "#0004";
+    }
+
     function build() {
         ui = document.createElement("div");
         ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#14234a;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
@@ -257,7 +332,8 @@
             '<button data-jump style="position:absolute;right:24px;bottom:34px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:18px">SAUT</button>' +
             '<div data-score style="position:absolute;top:96px;left:0;right:0;text-align:center;font-size:30px;text-shadow:0 2px 3px #000;pointer-events:none"></div>' +
             '<button data-kick style="display:none;position:absolute;right:128px;bottom:34px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#c41f38;color:#fff;font:inherit;font-size:18px">TIR</button>' +
-            '<small style="position:absolute;bottom:4px;left:0;right:0;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none">Map « Subway Surfers Environment » par Subs (Sketchfab), CC BY 4.0</small>';
+            '<button data-board style="position:absolute;right:24px;bottom:134px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:17px">BOARD</button>' +
+            '<small style="position:absolute;bottom:4px;left:0;right:0;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none">Map « Subway Surfers Environment » par Subs (Sketchfab), CC BY 4.0 · « OverBoard » par jackzerobear159 (Sketchfab), CC BY 4.0</small>';
         document.body.appendChild(ui);
         var canvas = ui.querySelector("canvas");
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
@@ -271,6 +347,8 @@
         ui.querySelector("[data-x]").onclick = close;
         ui.querySelector("[data-jump]").addEventListener("pointerdown", jump);
         ui.querySelector("[data-kick]").addEventListener("pointerdown", kick);
+        ui.querySelector("[data-board]").addEventListener("pointerdown", toggleBoard);
+        loadBoard();
         var drag = null;
         canvas.addEventListener("pointerdown", function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
         canvas.addEventListener("pointermove", function (e) {
@@ -382,6 +460,7 @@
         var p = peers[id]; if (!p) return;
         scene.remove(p.rig.hero); scene.remove(p.name);
         p.name.material.map.dispose(); p.name.material.dispose();
+        if (p.board) scene.remove(p.board);
         p.rig.dispose(); delete peers[id];
     }
     function connect() {
@@ -400,7 +479,7 @@
             if (ch !== channel || !p || ![d.x, d.y, d.z, d.f, d.ph, d.j].every(Number.isFinite)) return;
             if (!p.to) { p.rig.hero.position.set(d.x, d.y, d.z); p.rig.hero.visible = p.name.visible = true; }
             p.to = new THREE.Vector3(d.x, d.y, d.z);
-            p.face = d.f; p.mode = d.m === "run" || d.m === "jump" ? d.m : "idle"; p.phase = d.ph; p.jump = d.j;
+            p.riding = d.b === true; p.face = d.f + (p.riding ? STANCE : 0); p.mode = d.m === "run" || d.m === "jump" ? d.m : "idle"; p.phase = d.ph; p.jump = d.j;
         });
         ch.on("broadcast", { event: "ball" }, function (msg) {
             var d = msg.payload;
@@ -424,7 +503,7 @@
         // ma position, environ 10 fois par seconde
         if (online && (sendT -= dt) <= 0) {
             sendT = 0.1;
-            channel.send({ type: "broadcast", event: "pos", payload: { id: myId, x: pos.x, y: pos.y, z: pos.z, f: face, m: mode, ph: phase, j: jumpP } });
+            channel.send({ type: "broadcast", event: "pos", payload: { id: myId, x: pos.x, y: pos.y, z: pos.z, f: face, m: mode, ph: phase, j: jumpP, b: riding } });
         }
         Object.keys(peers).forEach(function (id) {
             var p = peers[id], hero = p.rig.hero;
@@ -435,7 +514,9 @@
             if (p.mode === "run") p.phase += dt * 14;
             p.rig.tick(t, dt, p.mode, p.phase, p.jump);
             p.name.position.copy(hero.position); p.name.position.y += 2 * SIZE + 0.5;
-            trail(p, hero, p.trail, dt, p.mode !== "idle");
+            if (p.riding && boardModel && !p.board) p.board = newBoard();
+            if (p.board) { p.board.visible = p.riding; placeBoard(p.board, hero, t); }
+            trail(p, hero, p.trail, dt, p.mode !== "idle" || (p.riding && hero.position.distanceTo(p.to) > 0.2));
         });
     }
 
@@ -485,11 +566,12 @@
         var iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + stick.y;
         var power = Math.min(1, Math.hypot(ix, iz)), moving = power > 0.15;
         if (moving) {
-            var a = Math.atan2(ix, iz) + yaw, d = SPEED * power * dt;
+            var a = Math.atan2(ix, iz) + yaw, d = (riding ? BOARD_SPEED : SPEED) * power * dt;
             step(Math.sin(a) * d, 0); step(0, Math.cos(a) * d);
             face += Math.atan2(Math.sin(a - face), Math.cos(a - face)) * Math.min(1, dt * 14);
             phase += dt * 14;
         }
+        lift += ((riding ? HOVER : 0) - lift) * Math.min(1, dt * 8);
         vy -= 22 * dt;
         var floor = floorAt(pos.x, pos.z, pos.y + STEP);
         pos.y += vy * dt;
@@ -498,8 +580,10 @@
         if (pos.y < -20) respawn();
 
         var hero = NeonAvatar.hero;
-        hero.position.copy(pos); hero.rotation.y = face; hero.scale.setScalar(SIZE);
-        var mode = !ground ? "jump" : moving ? "run" : "idle", jumpP = Math.max(0, Math.min(1, (8 - vy) / 16));
+        hero.position.copy(pos); hero.position.y += lift + (riding ? Math.sin(t * 3) * 0.06 : 0);
+        hero.rotation.y = face + (riding ? STANCE : 0); hero.scale.setScalar(SIZE); // de profil sur la planche
+        if (riding) placeBoard(myBoard, hero, t);
+        var mode = !ground ? "jump" : moving && !riding ? "run" : "idle", jumpP = Math.max(0, Math.min(1, (8 - vy) / 16));
         NeonAvatar.tick(t, dt, mode, phase, jumpP);
         updateBall(dt, moving);
         fade(dt);
@@ -528,7 +612,7 @@
         menu.classList.add("hidden"); ui.style.display = "block";
         scene.add(NeonAvatar.hero);
         var info = ui.querySelector("[data-info]");
-        var help = "ZQSD / flèches : bouger · Espace : sauter · E : tirer<br>Glisser : caméra · Molette : zoom";
+        var help = "ZQSD / flèches : bouger · Espace : sauter · E : tirer · F : overboard<br>Glisser : caméra · Molette : zoom";
         info.innerHTML = map ? help : "Chargement de la map...";
         if (map) respawn();
         else if (!loading) {
@@ -555,6 +639,7 @@
         keys[e.code] = true;
         if (e.code === "Space") jump();
         if (e.code === "KeyE" && !e.repeat) kick();
+        if (e.code === "KeyF" && !e.repeat) toggleBoard();
         if (e.code === "Escape") close();
     }, true);
     window.addEventListener("keyup", function (e) { keys[e.code] = false; }, true);
