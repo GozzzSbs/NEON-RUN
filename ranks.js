@@ -608,7 +608,8 @@
 
     // ce qu'on voit quand un objet sort
     function itemArt(w) {
-        if (w.kind === "skin") return "<img class='rk-item' src='carte-ninja.webp' alt=''>";
+        if (w.kind === "skin") return "<img class='rk-item' src='carte-" + w.id + ".webp' alt=''>";
+        if (w.kind === "accessory") return "<div class='rk-item' style='font-size:110px;text-align:center'>👑</div>";
         if (w.kind === "trail") return "<svg viewBox='0 0 200 160' class='rk-item' style='color:" + w.color + "'>" +
             [0.2, 0.4, 0.65, 1].map(function (o, i) {
                 return "<g fill='currentColor' opacity='" + o + "' transform='translate(" + (i * 38) + " 0)'><circle cx='42' cy='34' r='18'/><path d='M28 56h30l12 40-14 4-6-20v62H36V80l-8 20-12-6z'/></g>";
@@ -647,12 +648,16 @@
                     .map(function (c) { return { kind: "cape", id: c.id, name: c.name }; });
                 var trails = TRAILS.filter(function (t) { return ownedTrails().indexOf(t[0]) < 0; })
                     .map(function (t) { return { kind: "trail", id: t[0], name: t[1], color: t[2] }; });
-                var skins = ownedSkins.indexOf("ninja") < 0 ? [{ kind: "skin", id: "ninja", name: "NINJA" }] : [];
-                var kinds = [capes, trails, skins].filter(function (list) { return list.length; });
+                var skins = SHOP_CATALOG.skins.filter(function (s) { return s.price > 0 && ownedSkins.indexOf(s.id) < 0; })
+                    .map(function (s) { return { kind: "skin", id: s.id, name: s.name }; });
+                var crowns = SHOP_CATALOG.accessories.filter(function (a) { return ownedAccessories.indexOf(a.id) < 0; })
+                    .map(function (a) { return { kind: "accessory", id: a.id, name: a.name }; });
+                var kinds = [capes, trails, skins, crowns].filter(function (list) { return list.length; });
                 if (kinds.length) {
                     var list = kinds[rand(0, kinds.length - 1)], win = list[rand(0, list.length - 1)];
                     if (win.kind === "cape") ownedCapes.push(win.id);
                     else if (win.kind === "skin") ownedSkins.push(win.id);
+                    else if (win.kind === "accessory") ownedAccessories.push(win.id);
                     else {
                         localStorage.setItem("neonOwnedTrails", JSON.stringify(ownedTrails().concat(win.id)));
                         listTrail(win.id);

@@ -7513,7 +7513,7 @@ const equipped = equippedId === item.id;
             buttonText = "INDISPONIBLE";
             buttonClass = "unavailable";
         } else {
-            buttonText = "ACHETER";
+            buttonText = "🔒 VERROUILLÉ";
             buttonClass = "locked";
         }
 
@@ -7522,11 +7522,10 @@ const equipped = equippedId === item.id;
 
         let priceText = "GRATUIT";
 
-        if (item.price > 0) {
-            priceText = item.currency === "diamonds"
-                ? "💎 " + item.price + " DIAMANTS"
-                : "🪙 " + item.price + " PIÈCES";
-        }
+        // plus d'achat direct : les objets se gagnent dans les Neon Box
+        const locked = !owned && !unavailable;
+        if (owned) priceText = "DÉBLOQUÉ";
+        else if (locked) priceText = "🎁 DÉBLOQUER DANS LES NEON BOX";
 
         card.innerHTML = `
             <div class="neon-shop-preview"
@@ -7545,7 +7544,7 @@ const equipped = equippedId === item.id;
 
             <button
                 class="neon-shop-action ${buttonClass}"
-                ${unavailable ? "disabled" : ""}
+                ${unavailable || locked ? "disabled" : ""}
                 style="${unavailable ? "background:#555;color:#aaa;border:1px solid #777;cursor:not-allowed;opacity:0.8;" : ""}">
                 ${buttonText}
             </button>
@@ -7553,7 +7552,7 @@ const equipped = equippedId === item.id;
 
         
 
-        if (!unavailable) {
+        if (!unavailable && !locked) {
             card.querySelector("button").onclick = () => {
     handleShopItem(item, category);
 };
@@ -7587,29 +7586,8 @@ function handleShopItem(item, category) {
 
     if (equipped === item.id) return;
 
-    const justBought = !ownedList.includes(item.id);
-
-    // ACHAT
-    if (!ownedList.includes(item.id)) {
-        if (item.currency === "diamonds") {
-            if (shopDiamonds < item.price) {
-                message.textContent = "❌ Pas assez de diamants !";
-                return;
-            }
-
-            shopDiamonds -= item.price;
-        } else {
-            if (shopWallet < item.price) {
-                message.textContent = "❌ Pas assez de pièces !";
-                return;
-            }
-
-            shopWallet -= item.price;
-        }
-
-        ownedList.push(item.id);
-        message.textContent = "🎉 " + item.name + " acheté !";
-    }
+    // pas d'achat : on ne peut équiper que ce qu'on possède déjà
+    if (!ownedList.includes(item.id)) return;
 
     // ÉQUIPEMENT
     if (isSkin) {
@@ -7620,7 +7598,6 @@ function handleShopItem(item, category) {
         applyShopSkin();
         applyShopCape();
         applyShopAccessory();
-        if (justBought) revealSkin(item.id);
     } else if (isCape) {
         equippedCape = item.id;
         applyShopCape();
