@@ -215,4 +215,53 @@
         showEnd(reason, diff, r, oldRank, next, from0, pct);
         refresh();
     };
+
+    // ---------- trophées offerts par le développeur ----------
+    function claimGifts() {
+        if (!supabaseClient) return;
+        supabaseClient.rpc("claim_trophy_gifts").then(function (res) {
+            if (res.error || !res.data) return;
+            playerTrophies = Math.max(0, playerTrophies + res.data);
+            localStorage.setItem("neonTrophies", playerTrophies);
+            refresh();
+            var note = document.createElement("div");
+            note.textContent = (res.data > 0 ? "🎁 Tu as reçu +" : "Trophées retirés : ") + res.data + " 🏆";
+            note.style.cssText = "position:fixed;top:90px;left:50%;transform:translateX(-50%);z-index:100001;background:#14244d;color:#fff;border:3px solid #ffd36b;border-radius:16px;padding:14px 24px;font:22px 'Lilita One',system-ui";
+            document.body.appendChild(note);
+            setTimeout(function () { note.remove(); }, 5000);
+        });
+    }
+    setTimeout(claimGifts, 1500);
+    if (supabaseClient) supabaseClient.auth.onAuthStateChange(function (event) {
+        if (event === "SIGNED_IN") setTimeout(claimGifts, 500);
+    });
+
+    // ajoute la case « trophées » dans l'espace développeur (le pseudo est celui du champ cadeaux)
+    setInterval(function () {
+        var show = document.getElementById("devGiftShow");
+        if (!show || document.getElementById("devTrGive")) return;
+        var wrap = document.createElement("div");
+        wrap.innerHTML = "<label for='devTrAmount'>Trophées 🏆 (nombre négatif pour en retirer)</label>" +
+            "<input id='devTrAmount' type='number' step='1' value='50'>" +
+            "<button class='neon-dev-button' id='devTrGive' type='button'>🏆 DONNER LES TROPHÉES</button>";
+        show.after(wrap);
+        var button = wrap.querySelector("button");
+        button.onclick = async function () {
+            var out = document.getElementById("devGiftResult");
+            function say(text, ok) { out.textContent = text; out.className = "neon-dev-msg " + (ok ? "ok" : "err"); }
+            var pseudo = document.getElementById("devGiftPseudo").value.trim();
+            var amount = Number(document.getElementById("devTrAmount").value);
+            if (!pseudo) return say("Entre le pseudo du joueur.", false);
+            if (!Number.isInteger(amount) || !amount || Math.abs(amount) > 10000) return say("Entre un nombre entre -10000 et 10000.", false);
+            button.disabled = true;
+            var found = await supabaseClient.from("neon_players").select("id, pseudo").eq("pseudo", pseudo).maybeSingle();
+            if (found.error || !found.data) say("❌ Joueur introuvable : " + pseudo, false);
+            else {
+                var res = await supabaseClient.from("neon_trophy_gifts").insert({ player_id: found.data.id, amount: amount });
+                if (res.error) say("❌ Erreur : " + res.error.message, false);
+                else say("🏆 " + amount + " trophées envoyés à " + found.data.pseudo + ". Il les aura en relançant sa page.", true);
+            }
+            button.disabled = false;
+        };
+    }, 1000);
 })();
