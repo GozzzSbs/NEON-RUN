@@ -3607,12 +3607,15 @@ function spawnHardPattern(name) {
             z -= gap(34);
         }
     } else if (name === "jumpSlide") {
-        // ligne de pièces à sauter, puis barrières hautes à passer en glissant
-        for (let i = 0; i < 4; i++) {
-            for (const l of [0, 1, 2]) {
-                if (i % 2 === 0) createCoin(l, z);
-                else createBarrier(l, z, 0);
+        // tapis de pièces sur les 3 voies jusqu'aux barrières : on saute par-dessus,
+        // puis on glisse (bas) pour passer sous les barrières hautes
+        for (let i = 0; i < 2; i++) {
+            const length = gap(30);   // plus court que le saut : on passe sans toucher
+            for (let d = 0; d <= length; d += 2) {
+                for (const l of [0, 1, 2]) createCoin(l, z - d);
             }
+            z -= gap(44);
+            for (const l of [0, 1, 2]) createBarrier(l, z, 0);
             z -= gap(72);
         }
     } else if (name === "trapRows") {
