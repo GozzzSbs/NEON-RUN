@@ -242,7 +242,7 @@ let paused = false;
 let gameEnded = false;
 let animationStarted = false;
 const originalPlayerMaterials = new Map();
-let equippedSkin = localStorage.getItem("neonEquippedSkin") || "default";
+let equippedSkin = localStorage.getItem("neonEquippedSkin") || "kareem";
 let equippedCape = localStorage.getItem("neonEquippedCape") || "";
 let equippedAccessory = localStorage.getItem("neonEquippedAccessory") || "";
 let shopAccessoryObject = null;
@@ -5864,52 +5864,12 @@ const SHOP_CATALOG = {
     ],
     skins: [
         {
-            id: "default",
-            name: "JACKO",
+            id: "kareem",
+            name: "KAREEM",
             price: 0,
-            currency: "coins",
-            color: 0x7900b8,
-            description: "Le Skin original."
-        },
-        {
-            id: "street_king",
-            name: "STREET KING",
-            price: 500,
             currency: "diamonds",
-            color: 0x151515,
-            description: "Il Est Beau Achete Tkt."
-        },
-        {
-            id: "astronaut",
-            name: "ASTRONAUT",
-            price: 600,
-            currency: "diamonds",
-            color: 0xffffff,
-            description: "Un Astronaut Venu De L'espace."
-        },
-        {
-            id: "culprit",
-            name: "CULPRIT",
-            price: 1100,
-            currency: "diamonds",
-            color: 0x222222,
-            description: "Skin Full Black."
-        },
-        {
-            id: "cooker",
-            name: "COOKER",
-            price: 800,
-            currency: "diamonds",
-            color: 0x333333,
-            description: "Un Ptit Patissier Tu Connais."
-        },
-        {
-            id: "shella",
-            name: "SHELLA",
-            price: 600,
-            currency: "diamonds",
-            color: 0xff69b4,
-            description: "La Ptite Fille."
+            color: 0xf59e0b,
+            description: "Kareem salue et danse dans le lobby."
         },
         {
             id: "ninja",
@@ -5918,14 +5878,6 @@ const SHOP_CATALOG = {
             currency: "diamonds",
             color: 0x8b0000,
             description: "Saltos, coups de pied et course de ninja."
-        },
-        {
-            id: "kareem",
-            name: "KAREEM",
-            price: 900,
-            currency: "diamonds",
-            color: 0xf59e0b,
-            description: "Kareem salue et danse dans le lobby."
         }
     ],
 
@@ -6086,21 +6038,18 @@ if (
 }
 
 
-// JACKO est le skin de départ.
-if (!ownedSkins.includes("default")) {
-    ownedSkins.push("default");
+// KAREEM est le skin de départ.
+if (!ownedSkins.includes("kareem")) {
+    ownedSkins.push("kareem");
 }
-
-
-
-
-
+ownedSkins = ownedSkins.filter(id => id === "kareem" || id === "ninja");
 
 const validSkins = SHOP_CATALOG.skins.map(skin => skin.id);
 
-if (!validSkins.includes(equippedSkin)) {
-    equippedSkin = "default";
+if (!validSkins.includes(equippedSkin) || !ownedSkins.includes(equippedSkin)) {
+    equippedSkin = "kareem";
 }
+localStorage.setItem("neonEquippedSkin", equippedSkin);
 
 // Vérification des capes achetées et équipées
 const validCapes = SHOP_CATALOG.capes.map(cape => cape.id);
