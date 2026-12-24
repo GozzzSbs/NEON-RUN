@@ -20,6 +20,16 @@
         return Math.round(base * (MULT[diff] || 1));
     }
 
+    // plus le rang du perso est haut, moins on gagne et plus on perd
+    // [rang minimum, part des gains gardée, multiplicateur des pertes]
+    var SKIN_SCALE = [[1, 1, 1], [5, 0.9, 1.5], [10, 0.8, 2], [15, 0.65, 2.5], [20, 0.5, 3], [25, 0.4, 3.5], [30, 0.3, 4]];
+    function scaled(n) {
+        if (!window.SkinRank) return n;
+        var rank = SkinRank.rank(SkinRank.get(equippedSkin));
+        var s = SKIN_SCALE.filter(function (x) { return rank >= x[0]; }).pop();
+        return n > 0 ? Math.max(1, Math.round(n * s[1])) : Math.round(n * s[2]);
+    }
+
     var time = 0, last = performance.now();
     setInterval(function () {
         var now = performance.now();
@@ -204,10 +214,11 @@
         if (gameEnded) return;
         oldEnd.apply(this, arguments);
         var before = playerTrophies, oldRank = rankOf(before);
-        playerTrophies = Math.max(0, before + change(time, difficulty));
+        var gain = scaled(change(time, difficulty)); // calculé avant de modifier le rang du perso
+        playerTrophies = Math.max(0, before + gain);
         localStorage.setItem("neonTrophies", playerTrophies);
         localStorage.setItem("neonRankedGames", games() + 1);
-        if (window.SkinRank) SkinRank.add(equippedSkin, change(time, difficulty));
+        if (window.SkinRank) SkinRank.add(equippedSkin, gain);
         var diff = playerTrophies - before, r = rankOf(playerTrophies), next = RANKS[r + 1];
         var from = r > 1 ? RANKS[r][1] : 0;
         var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
@@ -424,8 +435,10 @@
         }
         var swaps = el("div", undefined, "rk-swaps"), tip = el("div", undefined, "rk-tip");
         swaps.append(button("⇄ Skin", "", function () {
-            var other = equippedSkin === "ninja" ? "kareem" : "ninja";
-            if (ownedSkins.indexOf(other) < 0) { tip.textContent = "Achète le Ninja dans la boutique."; return; }
+            // passe au skin possédé suivant
+            var mine = SHOP_CATALOG.skins.map(function (s) { return s.id; }).filter(function (id) { return ownedSkins.indexOf(id) >= 0; });
+            var other = mine[(mine.indexOf(equippedSkin) + 1) % mine.length];
+            if (other === equippedSkin) { tip.textContent = "Achète un autre skin dans la boutique."; return; }
             equippedSkin = other;
             saveShop();
             try {

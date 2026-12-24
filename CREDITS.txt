@@ -7,3 +7,5 @@ Modifications : un tronçon du décor réutilisé, matériaux simplifiés, redim
 
 grand-train.glb : "LowPoly 3D Train" par Ajaya Tamang Moktan (https://sketchfab.com/ajaa), licence CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/), taille adaptée au jeu.
 Source : https://sketchfab.com/3d-models/lowpoly-3d-train-eefc996de2be46fa8eccc6853c765aa4
+
+"Tricky" (https://sketchfab.com/3d-models/tricky-ceb72137f8bc4932bcb5b6ea14a2ef1f) par CLfanmodel, licence CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Squelette et animations ajoutés.

@@ -7,9 +7,90 @@
     // mesures de la pose debout, en unités du fichier
     var GROUND = -1.283, TALL = 2.5, CX = -0.05, CZ = 0.15;
 
+    // TRICKY : le fichier est un bloc figé (pose en T), sans squelette.
+    // On lui en crée un, avec les mêmes noms d'os que les autres persos.
+    function rigTricky(model) {
+        var mesh = null;
+        model.updateMatrixWorld(true);
+        model.traverse(function (o) { if (o.isMesh && !mesh) mesh = o; });
+
+        var geo = mesh.geometry.clone();
+        geo.applyMatrix4(mesh.matrixWorld);
+        geo.computeBoundingBox();
+        var box = geo.boundingBox, tall = box.max.y - box.min.y;
+        // repère de travail : hauteur 1, pieds à 0, centré
+        geo.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+        geo.scale(1 / tall, 1 / tall, 1 / tall);
+
+        var bones = [], index = {};
+        function bone(name, parent, x, y, z) {
+            var b = new THREE.Bone();
+            b.name = name + "_jnt_0";
+            b.userData.at = new THREE.Vector3(x, y, z);
+            b.position.copy(b.userData.at);
+            if (parent) b.position.sub(parent.userData.at), parent.add(b);
+            index[name] = bones.length;
+            bones.push(b);
+            return b;
+        }
+        var root = bone("Root", null, 0, 0.43, 0);
+        var spine = bone("LowerSpine", root, 0, 0.50, 0);
+        bone("Head", spine, 0, 0.695, 0);
+        [["L", 1], ["R", -1]].forEach(function (s) {
+            var n = s[0] + "_", x = s[1];
+            var sh = bone(n + "Shoulder", spine, x * 0.081, 0.652, 0);
+            var el = bone(n + "Elbow", sh, x * 0.245, 0.652, 0);
+            var ha = bone(n + "Hand", el, x * 0.385, 0.652, 0);
+            bone(n + "HandTip", ha, x * 0.475, 0.652, 0);
+            var leg = bone(n + "Leg", root, x * 0.067, 0.41, 0);
+            var kn = bone(n + "Knee", leg, x * 0.095, 0.226, -0.005);
+            var ft = bone(n + "Foot", kn, x * 0.112, 0.072, -0.03);
+            bone(n + "Toes", ft, x * 0.112, 0.025, 0.065);
+        });
+
+        // chaque point suit un os, avec un fondu aux articulations
+        function ramp(a, b, v) { return Math.max(0, Math.min(1, (v - a) / (b - a))); }
+        var pos = geo.attributes.position, joints = [], weights = [];
+        for (var i = 0; i < pos.count; i++) {
+            var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ax = Math.abs(x);
+            var n = x > 0 ? "L_" : "R_", a = "Root", b = "Root", t = 0;
+            if (y > 0.677) { a = b = "Head"; }
+            else if (y > 0.57 && ax > 0.065) {            // bras
+                if (ax < 0.17) { a = "LowerSpine"; b = n + "Shoulder"; t = ramp(0.065, 0.11, ax); }
+                else if (ax < 0.31) { a = n + "Shoulder"; b = n + "Elbow"; t = ramp(0.225, 0.265, ax); }
+                else { a = n + "Elbow"; b = n + "Hand"; t = ramp(0.37, 0.40, ax); }
+            } else if (y < 0.44) {                        // jambes
+                if (y > 0.30) { a = n + "Leg"; b = "Root"; t = ramp(0.35, 0.44, y); }
+                else if (y > 0.14) { a = n + "Knee"; b = n + "Leg"; t = ramp(0.19, 0.265, y); }
+                else if (y > 0.06 || z < 0.035) { a = n + "Foot"; b = n + "Knee"; t = ramp(0.07, 0.10, y); }
+                else { a = n + "Foot"; b = n + "Toes"; t = ramp(0.035, 0.06, z); }
+            } else { a = "Root"; b = "LowerSpine"; t = ramp(0.45, 0.55, y); }
+            joints.push(index[a], index[b], 0, 0);
+            weights.push(1 - t, t, 0, 0);
+        }
+        geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(joints, 4));
+        geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights, 4));
+
+        var old = mesh.material;
+        var mat = new THREE.MeshStandardMaterial({ map: old.map, color: 0xffffff, roughness: 0.9, metalness: 0,
+            side: old.side, alphaTest: old.alphaTest, skinning: true });
+        var skinned = new THREE.SkinnedMesh(geo, mat);
+        skinned.add(root);
+        skinned.updateMatrixWorld(true);
+        skinned.bind(new THREE.Skeleton(bones));
+
+        // mêmes mesures que le ninja : hauteur, sol et centre
+        var group = new THREE.Group();
+        group.add(skinned);
+        group.scale.setScalar(TALL);
+        group.position.set(CX, GROUND, CZ);
+        return group;
+    }
+
     function create(gltf, height, kind) {
         var kareem = kind === "kareem"; // même squelette logique, mêmes animations de jeu
-        var scene = gltf.scene, root = new THREE.Group(), inner = new THREE.Group();
+        var tricky = kind === "tricky";
+        var scene = tricky ? rigTricky(gltf.scene) : gltf.scene, root = new THREE.Group(), inner = new THREE.Group();
         var k = height / TALL;
         inner.scale.setScalar(k);
         inner.add(scene);
@@ -25,6 +106,10 @@
 
         var ANKLE = -GROUND - 1.07; // hauteur de la cheville quand le pied touche le sol
         var rest = [];
+        if (tricky) {
+            ANKLE = 0.072 * TALL;
+            scene.traverse(function (o) { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
+        }
         if (kareem) {
             var MIXAMO = { Hips: "Root", Spine: "LowerSpine", Head: "Head" };
             [["Left", "L"], ["Right", "R"]].forEach(function (s) {
@@ -86,7 +171,7 @@
 
         // Les pistes sont lues directement (sans AnimationMixer) : chaque pose écrase
         // complètement les os, y compris ceux modifiés par la course.
-        var clip = kareem ? { duration: 10, tracks: [] } : gltf.animations[0];
+        var clip = kareem || tricky ? { duration: tricky ? 12 : 10, tracks: [] } : gltf.animations[0];
         var tracks = clip.tracks.map(function (track) {
             return { value: track.createInterpolant(), bone: THREE.PropertyBinding.create(scene, track.name) };
         });
@@ -148,7 +233,7 @@
                 bones.Head.getWorldPosition(v2);
                 root.worldToLocal(v2);
                 head.position.copy(v2);
-                head.position.y += 0.3 * k;
+                head.position.y += (tricky ? 0.68 : 0.3) * k;
             }
         }
 
@@ -362,7 +447,7 @@
         // PIEDS NUS NOIRS ET POINGS SERRÉS
         // On retire du modèle les chaussures (bottes et sandales) et les mains ouvertes,
         // puis on accroche aux os de nouveaux pieds et des poings.
-        if (!kareem) (function () {
+        if (!kareem && !tricky) (function () {
             var skinMat = null, skinUv = null;
             scene.traverse(function (o) {
                 if (!o.isSkinnedMesh || !o.geometry.index) return;
@@ -481,11 +566,54 @@
             placeCape(0.18);
         }
 
+        // LOBBY DE TRICKY (boucle de 12 s) : main sur la hanche, signe de victoire,
+        // saut avec un tour complet, puis danse bras en l'air
+        function lobbyTricky(t) {
+            var win = fade(t, 2.6, 5.4), spin = fade(t, 5.6, 7.6), dance = fade(t, 7.8, 11.8);
+            var pose = 1 - Math.max(win, spin, dance);
+            var sway = Math.sin(t * Math.PI), beat = t * Math.PI * 3;
+            var hop = Math.max(0, Math.min(1, (t - 5.9) / 1.4));      // 0 -> 1 pendant le saut
+            var air = Math.sin(hop * Math.PI), bob = dance * Math.abs(Math.sin(beat));
+            at(STAND);
+            rot(bones.LowerSpine, X, 0.03 + 0.1 * bob);
+            rot(bones.LowerSpine, Z, 0.07 * pose * sway + 0.14 * dance * Math.sin(beat) - 0.08 * win);
+            rot(bones.LowerSpine, Y, 0.3 * dance * Math.sin(beat / 2));
+            rot(bones.Head, Z, -0.12 * pose * sway + 0.18 * win);
+            rot(bones.Head, Y, 0.3 * pose * Math.sin(t * 1.3));
+            [["L", 1], ["R", -1]].forEach(function (s) {
+                var n = s[0], side = s[1];
+                var thigh = 0.35 * bob + 0.8 * air * spin;
+                leg(n, side, thigh, thigh - 0.7 * bob - 1.6 * air * spin, 0.08 + 0.06 * dance);
+
+                // bras le long du corps
+                var u = [side * 0.28, -1, 0.02], f = [side * 0.1, -1, 0.25];
+                function go(k, u2, f2) {
+                    u = u.map(function (v, i) { return mix(v, u2[i], k); });
+                    f = f.map(function (v, i) { return mix(v, f2[i], k); });
+                }
+                if (n === "L") go(pose, [0.75, -0.65, -0.1], [-0.75, -0.55, 0.1]);     // main sur la hanche
+                if (n === "R") go(win, [-0.85, -0.25, 0.35],
+                    [-0.1 + 0.2 * Math.sin(t * 9), 1, 0.35]);                           // signe de victoire
+                go(spin, [side, 0.25, 0], [side * 0.8, 0.6, 0]);                        // bras ouverts
+                var up = Math.max(0, side * Math.sin(beat));
+                go(dance, [side * 0.7, -0.2 + 1.1 * up, 0.2], [side * (0.3 - 0.5 * up), 0.7 + 0.3 * up, 0.4]);
+                aim(bones[n + "_Shoulder"], bones[n + "_Elbow"], u[0], u[1], u[2]);
+                aim(bones[n + "_Elbow"], bones[n + "_Hand"], f[0], f[1], f[2]);
+                aim(bones[n + "_Hand"], bones[n + "_HandTip"], f[0], f[1], f[2]);
+            });
+            rot(bones.Root, Y, Math.PI * 2 * smooth(hop));
+            place(null);
+            inner.position.y += 0.45 * air * height / 3;
+            inner.updateMatrixWorld(true);
+            placeCape(0.18);
+        }
+
         // toute la chorégraphie, en boucle (menu, boutique)
         var time = 0;
         function show(dt) {
             time = (time + dt) % clip.duration;
             if (kareem) { lobby(time); return; }
+            if (tricky) { lobbyTricky(time); return; }
             at(time);
             inner.position.set(-CX * k, -GROUND * k, -CZ * k);
             placeCape(0.18);
@@ -493,7 +621,7 @@
 
         show(0);
         return { model: root, head: head, capeAnchor: capeAnchor, run: run, jump: jump, slide: slide, show: show,
-                 still: function () { if (kareem) { lobby(0); return; } at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
+                 still: function () { if (kareem) { lobby(0); return; } if (tricky) { lobbyTricky(0); return; } at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
     }
 
     window.NinjaSkin = { file: "ninja.glb", create: create };

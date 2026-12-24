@@ -9,7 +9,8 @@
         cooker: "grab3d-cozy-character (6).glb",
         shella: "grab3d-cozy-character (7).glb",
         ninja: "ninja.glb",
-        kareem: "kareem.glb"
+        kareem: "kareem.glb",
+        tricky: "tricky.glb"
     };
 
     var screen, body, tabsEl, opener = null, currentTab = "skins", thumbs = {}, queue = Promise.resolve(), rig = null;
@@ -82,7 +83,7 @@
             if (!rig) { resolve(null); return; }
             rig.loader.load(encodeURI(GLB[id] || GLB["default"]), function (g) {
                 var m;
-                if (id === "ninja" || id === "kareem") {
+                if (id === "ninja" || id === "kareem" || id === "tricky") {
                     var ninja = NinjaSkin.create(g, 2, id);
                     ninja.still();
                     m = ninja.model;
