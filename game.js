@@ -6111,6 +6111,14 @@ const SHOP_CATALOG = {
         description: "Cape animée : RXN rouge en coulures d'encre."
     },
     {
+        id: "vague",
+        name: "VAGUE BLEUE",
+        price: 500,
+        currency: "diamonds",
+        color: 0xffffff,
+        description: "Cape animée : une vague bleue peinte au pinceau."
+    },
+    {
         id: "encre",
         name: "ENCRE DU VENT",
         price: 0,
@@ -7159,6 +7167,7 @@ function animateCapePreview(id, model, time) {
     if (id === "krp") setKrpFrame(material, krpFrameAt(time));
     if (id === "rxn_ink") setRxnInkFrame(material, rxnInkFrameAt(time));
     if (id === "encre") setEncreFrame(material, rxnInkFrameAt(time));
+    if (id === "vague") setVagueFrame(material, rxnInkFrameAt(time));
     if (id === "rxn" || id === "rxn_white") {
         const phase = Math.floor(time) % 2;
         if (phase !== data.lastPhase) {
@@ -7843,6 +7852,21 @@ function setEncreFrame(material, index) {
     if (first) material.needsUpdate = true;
 }
 
+// CAPE VAGUE BLEUE (12 images)
+let vagueFrames = null;
+function setVagueFrame(material, index) {
+    if (!vagueFrames) {
+        const loader = new THREE.TextureLoader();
+        vagueFrames = Array.from({ length: 12 }, (_, i) =>
+            loader.load("vague-" + String(i).padStart(2, "0") + ".webp"));
+    }
+    if (material.userData.vagueFrame === index) return;
+    const first = !material.map;
+    material.userData.vagueFrame = index;
+    material.map = material.emissiveMap = vagueFrames[index];
+    if (first) material.needsUpdate = true;
+}
+
 // Modèle 3D d'une cape (utilisé en jeu et dans l'inventaire)
 function buildCape(id) {
     const cape = new THREE.Group();
@@ -7905,7 +7929,7 @@ geometry.setIndex(indices);
 geometry.computeVertexNormals();
 
 const capeMaterial = new THREE.MeshStandardMaterial({
-    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink", "encre"].includes(id)
+    color: ["rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink", "encre", "vague"].includes(id)
         ? 0xffffff
         : 0x030303,
     roughness: 0.85,
@@ -7942,6 +7966,12 @@ if (id === "encre") {
     capeMaterial.emissive = new THREE.Color(0xffffff);
     capeMaterial.emissiveIntensity = 0.55;
     setEncreFrame(capeMaterial, 0);
+}
+
+if (id === "vague") {
+    capeMaterial.emissive = new THREE.Color(0xffffff);
+    capeMaterial.emissiveIntensity = 0.55;
+    setVagueFrame(capeMaterial, 0);
 }
 
 const cloth = new THREE.Mesh(geometry, capeMaterial);
@@ -8062,7 +8092,7 @@ cape.userData.badgeRing = ringGroup;
     }
 
     // LOGOS DES AUTRES CAPES
-    else if (id !== "rs_gold" && id !== "tinso_gold" && id !== "krp" && id !== "rxn_ink" && id !== "encre") {
+    else if (id !== "rs_gold" && id !== "tinso_gold" && id !== "krp" && id !== "rxn_ink" && id !== "encre" && id !== "vague") {
 
         const logoCanvas = document.createElement("canvas");
         logoCanvas.width = 512;
@@ -8164,7 +8194,7 @@ function createCape() {
     }
 
     if (
-        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink", "encre"].includes(equippedCape) ||
+        !["nr", "rxn", "rxn_white", "certified", "rs_gold", "tinso_gold", "krp", "rxn_ink", "encre", "vague"].includes(equippedCape) ||
         !ownedCapes.includes(equippedCape)
     ) {
         return;
@@ -8411,6 +8441,10 @@ function animateCape() {
 
     if (shopCapeObject.userData.capeId === "encre" && shopCapeObject.userData.cloth) {
         setEncreFrame(shopCapeObject.userData.cloth.material, rxnInkFrameAt(time));
+    }
+
+    if (shopCapeObject.userData.capeId === "vague" && shopCapeObject.userData.cloth) {
+        setVagueFrame(shopCapeObject.userData.cloth.material, rxnInkFrameAt(time));
     }
 
     // Cape RXN INK : les images défilent

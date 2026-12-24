@@ -667,7 +667,7 @@
             [0.2, 0.4, 0.65, 1].map(function (o, i) {
                 return "<g fill='currentColor' opacity='" + o + "' transform='translate(" + (i * 38) + " 0)'><circle cx='42' cy='34' r='18'/><path d='M28 56h30l12 40-14 4-6-20v62H36V80l-8 20-12-6z'/></g>";
             }).join("") + "</svg>";
-        var file = { rs_gold: "cape_rs", krp: "krp-00", tinso_gold: "tinso-gold-00", rxn_ink: "rxn-ink-00" }[w.id];
+        var file = { rs_gold: "cape_rs", krp: "krp-00", tinso_gold: "tinso-gold-00", rxn_ink: "rxn-ink-00", vague: "vague-00" }[w.id];
         if (file) return "<img class='rk-item rk-capeimg' src='" + file + ".webp' alt=''>";
         var white = w.id === "rxn_white";
         return "<div class='rk-item rk-capeimg' style='background:" + (white ? "#fff" : "#08080a") + ";color:" + (white ? "#000" : "#fff") + "'>" + (w.id === "nr" ? "NR" : "RXN") + "</div>";

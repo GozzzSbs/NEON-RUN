@@ -17,7 +17,7 @@
         kareem: "kareem.glb",
         tricky: "tricky.glb"
     };
-    var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff, tinso_gold: 0xffffff, krp: 0xffffff };
+    var CAPE_COLORS = { nr: 0x030303, rxn: 0x030303, rxn_white: 0xffffff, certified: 0xffffff, rs_gold: 0xffffff, tinso_gold: 0xffffff, krp: 0xffffff, vague: 0xffffff };
     var KRP_DUR = [0.15, 0.12, 0.12, 0.12, 0.12, 0.12, 0.7, 0.7];
     var krpFrames = null;
     var TINSO_ORDER = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
@@ -164,6 +164,9 @@
         } else if (id === "encre") {
             frames = Array.from({ length: 12 }, function (_, i) { return loaderTex.load("anim-encre-" + String(i).padStart(2, "0") + ".jpg"); });
             frameAt = function (t) { return Math.floor(t * 10) % 12; };
+        } else if (id === "vague") {
+            frames = images("vague-", 12);
+            frameAt = function (t) { return Math.floor(t * 10) % 12; };
         } else if (id === "rs_gold") {
             frames = [loaderTex.load("cape_rs.webp")];
         } else if (id === "rxn" || id === "rxn_white") {
@@ -172,7 +175,7 @@
         } else {
             frames = [drawnCape(id)];
         }
-        if (id === "krp" || id === "tinso_gold" || id === "rxn_ink" || id === "encre") {
+        if (id === "krp" || id === "tinso_gold" || id === "rxn_ink" || id === "encre" || id === "vague") {
             mat.userData.glow = true;
             mat.emissive = new THREE.Color(0xffffff);
             mat.emissiveIntensity = 0.85;
