@@ -111,47 +111,16 @@
     }
 
     // ---------- miniatures des capes : le même modèle 3D qu'en jeu, vu de dos ----------
-    var capeRig = null, capeModels = {}, capeViews = [], capeLoop = 0, capeLast = 0;
+    var capeRig = null, capeViews = [], capeLoop = 0, capeLast = 0;
 
     function getCapeRig() {
         if (capeRig) return capeRig;
         var r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
         r.setSize(300, 360, false);
-        var sc = new THREE.Scene();
-        sc.add(new THREE.HemisphereLight(0xffffff, 0x7189a0, 0.85));
-        var d = new THREE.DirectionalLight(0xffffff, 0.45); d.position.set(2, 4, -5); sc.add(d);
-        var cam = new THREE.OrthographicCamera(-0.85, 0.85, 1.02, -1.02, 0.1, 20);
-        cam.position.set(0, 1.04, -6); cam.lookAt(0, 1.04, 0);
-        capeRig = { r: r, sc: sc, cam: cam };
+        var view = createCapePreviewScene();
+        view.fit(300 / 360);
+        capeRig = { r: r, sc: view.scene, cam: view.camera };
         return capeRig;
-    }
-
-    function capeModel(id) {
-        if (!capeModels[id]) {
-            var m = buildCape(id);
-            m.cape.position.set(0, 0, 0);
-            m.cape.userData.lastPhase = -1;
-            capeModels[id] = m;
-        }
-        return capeModels[id];
-    }
-
-    // mêmes animations qu'en jeu : images qui défilent, logo RXN / lune, anneau, tissu qui ondule
-    function animateModel(id, m, t) {
-        var data = m.cape.userData, mat = m.cloth.material;
-        if (id === "tinso_gold") setTinsoGoldFrame(mat, tinsoGoldFrameAt(t));
-        if (id === "krp") setKrpFrame(mat, krpFrameAt(t));
-        if (id === "rxn_ink") setRxnInkFrame(mat, rxnInkFrameAt(t));
-        if (id === "rxn" || id === "rxn_white") {
-            var phase = Math.floor(t) % 2;
-            if (phase !== data.lastPhase) {
-                data.lastPhase = phase;
-                data.drawCapeLogo(phase ? "moon" : "rxn");
-                data.logoTexture.needsUpdate = true;
-            }
-        }
-        if (data.badgeRing) data.badgeRing.rotation.z = t * 1.2;
-        if (typeof player !== "undefined" && player) softCape(m.cape, m.cloth, t);
     }
 
     function drawCapes(now) {
@@ -162,8 +131,8 @@
         capeLast = now;
         var rig3d = getCapeRig();
         capeViews.forEach(function (view) {
-            var m = capeModel(view.id);
-            animateModel(view.id, m, now / 1000);
+            var m = getCapePreviewModel(view.id);
+            animateCapePreview(view.id, m, now / 1000);
             rig3d.sc.add(m.cape);
             rig3d.r.render(rig3d.sc, rig3d.cam);
             var c = view.canvas.getContext("2d");

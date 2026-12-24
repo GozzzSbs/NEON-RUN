@@ -7115,11 +7115,62 @@ function changeShopTab(tab) {
 // ======================================================
 // AFFICHER LES ARTICLES
 // ======================================================
+// Aperçus des capes (inventaire et boutique) : même modèle, mêmes animations qu'en jeu
+const capePreviewModels = {};
+
+function getCapePreviewModel(id) {
+    if (!capePreviewModels[id]) {
+        const model = buildCape(id);
+        model.cape.position.set(0, 0, 0);
+        model.cape.userData.lastPhase = -1;
+        capePreviewModels[id] = model;
+    }
+    return capePreviewModels[id];
+}
+
+function animateCapePreview(id, model, time) {
+    const data = model.cape.userData;
+    const material = model.cloth.material;
+    if (id === "tinso_gold") setTinsoGoldFrame(material, tinsoGoldFrameAt(time));
+    if (id === "krp") setKrpFrame(material, krpFrameAt(time));
+    if (id === "rxn_ink") setRxnInkFrame(material, rxnInkFrameAt(time));
+    if (id === "rxn" || id === "rxn_white") {
+        const phase = Math.floor(time) % 2;
+        if (phase !== data.lastPhase) {
+            data.lastPhase = phase;
+            data.drawCapeLogo(phase ? "moon" : "rxn");
+            data.logoTexture.needsUpdate = true;
+        }
+    }
+    if (data.badgeRing) data.badgeRing.rotation.z = time * 1.2;
+    if (player) softCape(model.cape, model.cloth, time);
+}
+
+// scène avec la cape vue de dos ; aspect = largeur / hauteur de la vignette
+function createCapePreviewScene() {
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x7189a0, 0.85));
+    const light = new THREE.DirectionalLight(0xffffff, 0.45);
+    light.position.set(2, 4, -5);
+    scene.add(light);
+    const camera = new THREE.OrthographicCamera(-0.85, 0.85, 1.02, -1.02, 0.1, 20);
+    camera.position.set(0, 1.04, -6);
+    camera.lookAt(0, 1.04, 0);
+    function fit(aspect) {
+        const halfHeight = Math.max(1.02, 0.85 / aspect);
+        camera.left = -halfHeight * aspect;
+        camera.right = halfHeight * aspect;
+        camera.top = halfHeight;
+        camera.bottom = -halfHeight;
+        camera.updateProjectionMatrix();
+    }
+    return { scene, camera, fit };
+}
+
 function setupShopCapePreviews() {
     const grid = document.getElementById("shopGrid_capes");
     if (!grid) return;
 
-    // CRÉER LE CANVAS 3D
     let canvas = shopPreviewRenderer
         ? shopPreviewRenderer.domElement
         : document.getElementById("shopPreview3DCanvas");
@@ -7131,312 +7182,30 @@ function setupShopCapePreviews() {
 
     if (canvas.parentNode !== grid) grid.appendChild(canvas);
 
-    // CRÉER LE MOTEUR 3D UNE SEULE FOIS
     if (!shopPreviewRenderer) {
         shopPreviewRenderer = new THREE.WebGLRenderer({
             canvas: canvas,
             alpha: true,
             antialias: true
         });
-
-        shopPreviewRenderer.setPixelRatio(
-            Math.min(window.devicePixelRatio || 1, 1.5)
-        );
-
+        shopPreviewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         shopPreviewRenderer.setClearColor(0x000000, 0);
-
-        shopPreviewScene = new THREE.Scene();
-
-        shopPreviewCamera = new THREE.PerspectiveCamera(
-            35, 1, 0.1, 100
-        );
-
-        shopPreviewCamera.position.set(0, 0, 2.7);
-shopPreviewCamera.lookAt(0, 0.15, 0);
-        shopPreviewScene.add(
-            new THREE.AmbientLight(0xffffff, 1.5)
-        );
-
-        const light = new THREE.DirectionalLight(0xffffff, 2.5);
-light.position.set(2, 3, 5);
-shopPreviewScene.add(light);
-
-const fillLight = new THREE.DirectionalLight(0x55bbff, 0.8);
-fillLight.position.set(-3, 1, 2);
-shopPreviewScene.add(fillLight);
+        shopPreviewScene = createCapePreviewScene();
     }
 
-    // ARRÊTER L'ANCIENNE ANIMATION
     if (shopPreviewAnimation) {
         cancelAnimationFrame(shopPreviewAnimation);
         shopPreviewAnimation = null;
     }
 
-    // NETTOYER LES ANCIENNES MINIATURES
-shopPreviewItems.forEach(item => {
-    shopPreviewScene.remove(item.group);
-
-    item.group.traverse(object => {
-        if (object.geometry) {
-            object.geometry.dispose();
-        }
-
-        if (object.material) {
-            const materials = Array.isArray(object.material)
-                ? object.material
-                : [object.material];
-
-            materials.forEach(material => {
-                if (material.map) material.map.dispose();
-                material.dispose();
-            });
-        }
-    });
-});
-
-// RECONSTRUIRE LES MINIATURES
-shopPreviewItems = [];
-
+    shopPreviewItems = [];
     grid.querySelectorAll('.neon-shop-preview[data-preview-type="cape"]').forEach(preview => {
-    const id = preview.dataset.previewId;
-        if (!id) return;
-
-        const vertices = [];
-const indices = [];
-const uvs = [];
-
-const rows = 16;
-const columns = 16;
-
-for (let row = 0; row <= rows; row++) {
-    const v = row / rows;
-
-    for (let col = 0; col <= columns; col++) {
-        const u = col / columns;
-
-        const width = 0.42 + v * 0.16;
-
-        const x = (u * 2 - 1) * width;
-
-        const y =
-            0.65 - v * 1.1
-            + 0.08 * Math.pow(Math.abs(u * 2 - 1), 2) * v;
-
-        const z =
-            0.10 * Math.sin(v * Math.PI) *
-            Math.cos((u - 0.5) * Math.PI * 2)
-            + 0.025 * Math.sin(u * Math.PI * 4 + v * Math.PI * 3) * v;
-
-        vertices.push(x, y, z);
-        uvs.push(1 - u, 1 - v);
-    }
-}
-
-for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < columns; col++) {
-        const a = row * (columns + 1) + col;
-        const b = a + columns + 1;
-
-        indices.push(a, b, a + 1);
-        indices.push(b, b + 1, a + 1);
-    }
-}
-
-const geometry = new THREE.BufferGeometry();
-
-geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(vertices, 3)
-);
-
-geometry.setIndex(indices);
-        geometry.setAttribute(
-    "uv",
-    new THREE.Float32BufferAttribute(uvs, 2)
-);
-geometry.computeVertexNormals();
-
-        const material = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    side: THREE.DoubleSide,
-    roughness: 0.8
-});
-        const group = new THREE.Group();
-group.position.y = 0;
-        const cloth = new THREE.Mesh(geometry, material);
-        group.add(cloth);
-
-        const logoCanvas = document.createElement("canvas");
-        logoCanvas.width = 256;
-        logoCanvas.height = 256;
-
-        const texture = new THREE.CanvasTexture(logoCanvas);
-cloth.material.map = texture;
-cloth.material.needsUpdate = true;
-
-        if (id === "tinso_gold") {
-            cloth.material.emissive = new THREE.Color(0xffffff);
-            cloth.material.emissiveIntensity = 0.85;
-            setTinsoGoldFrame(cloth.material, 0);
-        }
-
-        if (id === "krp") {
-            cloth.material.emissive = new THREE.Color(0xffffff);
-            cloth.material.emissiveIntensity = 0.9;
-            setKrpFrame(cloth.material, 0);
-        }
-
-        if (id === "rxn_ink") {
-            cloth.material.emissive = new THREE.Color(0xffffff);
-            cloth.material.emissiveIntensity = 0.85;
-            setRxnInkFrame(cloth.material, 0);
-        }
-    
-
-        // BADGE DE LA CAPE CERTIFIÉE
-        let ring = null;
-
-        if (id === "certified") {
-            const ctx = logoCanvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, 256, 256);
-            ctx.fillStyle = "#1DA1F2";
-            ctx.beginPath();
-            ctx.arc(128, 128, 72, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = "white";
-            ctx.lineWidth = 15;
-ctx.lineCap = "round";
-ctx.lineJoin = "round";
-ctx.beginPath();
-ctx.moveTo(91, 128);
-ctx.lineTo(115, 151);
-ctx.lineTo(165, 101);
-ctx.stroke();
-
-            texture.needsUpdate = true;
-
-            ring = new THREE.Group();
-
-            const points = [];
-            const indices = [];
-            const segments = 168;
-
-            for (let i = 0; i < segments; i++) {
-                const a = i / segments * Math.PI * 2;
-                const outer = 0.43 + 0.025 * Math.cos(14 * a);
-const inner = 0.36;
-
-                points.push(
-                    Math.cos(a) * outer,
-                    Math.sin(a) * outer,
-                    0
-                );
-
-                points.push(
-                    Math.cos(a) * inner,
-                    Math.sin(a) * inner,
-                    0
-                );
-
-                const next = (i + 1) % segments;
-
-                indices.push(i * 2, next * 2, i * 2 + 1);
-                indices.push(next * 2, next * 2 + 1, i * 2 + 1);
-            }
-
-            const ringGeometry = new THREE.BufferGeometry();
-
-            ringGeometry.setAttribute(
-                "position",
-                new THREE.Float32BufferAttribute(points, 3)
-            );
-
-            ringGeometry.setIndex(indices);
-            ringGeometry.computeVertexNormals();
-
-            const ringMesh = new THREE.Mesh(
-                ringGeometry,
-                new THREE.MeshBasicMaterial({
-                    color: 0x168cff,
-                    side: THREE.DoubleSide
-                })
-            );
-
-            ring.add(ringMesh);
-            ring.position.z = 0.04;
-        }
-
-        shopPreviewScene.add(group);
-
-        shopPreviewItems.push({
-            id,
-            preview,
-            group,
-            cloth,
-            logoCanvas,
-            texture,
-            ring,
-            lastPhase: -1
-        });
+        const id = preview.dataset.previewId;
+        if (id) shopPreviewItems.push({ id, preview });
     });
 
-    // DESSINER LES LOGOS
-    function drawPreviewLogo(item, type) {
-        const ctx = item.logoCanvas.getContext("2d");
-        const color = item.id === "rxn_white" ? "#000000" : "#ffffff";
-
-        ctx.clearRect(0, 0, 256, 256);
-
-ctx.fillStyle = item.id === "rxn_white" || item.id === "certified"
-    ? "#ffffff"
-    : "#080808";
-
-ctx.fillRect(0, 0, 256, 256);
-
-ctx.fillStyle = color;
-        ctx.textAlign = "center";
-
-        if (type === "nr") {
-            ctx.font = "bold 100px Arial";
-            ctx.fillText("NR", 128, 155);
-        }
-
-        if (type === "rxn") {
-            ctx.font = "bold 76px Arial";
-            ctx.fillText("RXN", 128, 150);
-        }
-
-        if (type === "moon") {
-            ctx.beginPath();
-            ctx.arc(128, 128, 65, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.globalCompositeOperation = "destination-out";
-            ctx.beginPath();
-            ctx.arc(155, 105, 58, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalCompositeOperation = "source-over";
-        }
-
-        item.texture.needsUpdate = true;
-    }
-
-    shopPreviewItems.forEach(item => {
-        if (item.id === "nr") {
-            drawPreviewLogo(item, "nr");
-        } else if (item.id === "rxn" || item.id === "rxn_white") {
-            drawPreviewLogo(item, "rxn");
-        }
-    });
-
-    // ANIMATION DES MINIATURES
     function animatePreviews() {
-        if (
-            !shopElement ||
-            !shopElement.classList.contains("open")
-        ) {
+        if (!shopElement || !shopElement.classList.contains("open")) {
             shopPreviewAnimation = null;
             return;
         }
@@ -7445,80 +7214,35 @@ ctx.fillStyle = color;
         const height = grid.clientHeight;
 
         if (width && height) {
+            const { scene, camera, fit } = shopPreviewScene;
             shopPreviewRenderer.setSize(width, height, false);
 
-            const pixelRatio = shopPreviewRenderer.getPixelRatio();
             const canvasRect = canvas.getBoundingClientRect();
-
-            shopPreviewRenderer.setScissorTest(true);
-
             const time = performance.now() * 0.001;
 
+            shopPreviewRenderer.setScissorTest(false);
+            shopPreviewRenderer.clear();
+            shopPreviewRenderer.setScissorTest(true);
+
             shopPreviewItems.forEach(item => {
-    shopPreviewItems.forEach(other => {
-        other.group.visible = other === item;
-    });
+                const rect = item.preview.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                if (w <= 0 || h <= 0 || rect.bottom < 0 || rect.top > window.innerHeight) return;
 
-    const rect = item.preview.getBoundingClientRect();
-
-                const x = (rect.left - canvasRect.left) * pixelRatio;
-const y = (canvasRect.bottom - rect.bottom) * pixelRatio;
-const w = rect.width * pixelRatio;
-const h = rect.height * pixelRatio;
-                if (w <= 0 || h <= 0) return;
-
+                const x = rect.left - canvasRect.left;
+                const y = canvasRect.bottom - rect.bottom;
                 shopPreviewRenderer.setViewport(x, y, w, h);
                 shopPreviewRenderer.setScissor(x, y, w, h);
-                shopPreviewRenderer.clear(true, true, true);
 
-                item.group.rotation.y = time * 0.7;
-                item.group.rotation.z = Math.sin(time * 1.5) * 0.04;
-
-                if (item.id === "tinso_gold") {
-                    setTinsoGoldFrame(
-                        item.cloth.material,
-                        tinsoGoldFrameAt(time)
-                    );
-                }
-
-                if (item.id === "krp") {
-                    setKrpFrame(
-                        item.cloth.material,
-                        krpFrameAt(time)
-                    );
-                }
-
-                if (item.id === "rxn_ink") {
-                    setRxnInkFrame(item.cloth.material, rxnInkFrameAt(time));
-                }
-
-                if (item.ring) {
-                    item.ring.rotation.z = time * 1.2;
-                }
-
-                if (item.id === "rxn" || item.id === "rxn_white") {
-                    const phase = Math.floor(time) % 2;
-
-                    if (phase !== item.lastPhase) {
-                        item.lastPhase = phase;
-                        drawPreviewLogo(
-                            item,
-                            phase === 0 ? "rxn" : "moon"
-                        );
-                    }
-                }
-
-                shopPreviewCamera.aspect = rect.width / rect.height;
-                shopPreviewCamera.updateProjectionMatrix();
-
-                shopPreviewRenderer.render(
-                    shopPreviewScene,
-                    shopPreviewCamera
-                );
+                const model = getCapePreviewModel(item.id);
+                animateCapePreview(item.id, model, time);
+                fit(w / h);
+                scene.add(model.cape);
+                shopPreviewRenderer.render(scene, camera);
+                scene.remove(model.cape);
             });
-shopPreviewItems.forEach(item => {
-    item.group.visible = true;
-});
+
             shopPreviewRenderer.setScissorTest(false);
         }
 
