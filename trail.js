@@ -6,6 +6,7 @@
     var ghosts = [], tick = 0, made = 0, lastTarget = null, v = new THREE.Vector3();
 
     function equipped() { return localStorage.getItem("neonEquippedTrail") || ""; }
+    var COLORS = { lane_echo: 0x35dcff, echo_or: 0xffc629, echo_rose: 0xff4fc3, echo_vert: 0x3dff8a, echo_feu: 0xff5a1f, echo_arc: null };
     function equip(id) { localStorage.setItem("neonEquippedTrail", id); clear(); }
 
     function remove(g) {
@@ -19,7 +20,7 @@
     function snapshot(scene, player) {
         var source = player.userData.characterModel || player;
         var material = new THREE.MeshBasicMaterial({
-            color: COLOR, transparent: true, opacity: OPACITY, depthWrite: false
+            color: COLORS[equipped()] || new THREE.Color().setHSL(performance.now() / 1500 % 1, 1, 0.6), transparent: true, opacity: OPACITY, depthWrite: false
         });
         var group = new THREE.Group();
         player.updateMatrixWorld(true);
@@ -52,7 +53,7 @@
             g.material.opacity = OPACITY * g.life / LIFE;
             if (g.life <= 0) { remove(g); ghosts.splice(i, 1); }
         }
-        if (equipped() !== "lane_echo" || !player) return;
+        if (!(equipped() in COLORS) || !player) return;
         // nouveau changement de voie : on repart de zéro (3 traces par déplacement)
         if (lastTarget !== targetX) { lastTarget = targetX; tick = 0; made = 0; }
         if (Math.abs(targetX - player.position.x) < 0.25) { tick = 0; return; }

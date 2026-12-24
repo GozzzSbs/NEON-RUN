@@ -541,4 +541,212 @@
         "#rkProfile .rk-actions button{flex:1}" +
         "#rkProfile .rk-actions .rk-play{flex:1 0 100%;font-size:32px;background:#e23b4e;border:3px solid #ffd36b}" +
         "@media (max-width:700px){#rkProfile .rk-road{grid-template-columns:repeat(4,1fr)}#rkProfile{flex-direction:column;background:#3a1fb0}#rkProfile .rk-pl{width:100%;height:42%;flex:none;background:#1470e0}#rkProfile .rk-pr{padding:12px;gap:10px}#rkProfile .rk-stats{grid-template-columns:repeat(2,1fr)}}";
+
+    // ---------- boîtes NEON ----------
+    var BOXES = [
+        { id: "big", name: "Boîte Cadeau", price: 30, money: "diamonds", draws: 3, item: 6, c1: "#ff6b78", c2: "#a1122f", trim: "#ffd36b" },
+        { id: "mega", name: "Méga Boîte Néon", price: 80, money: "diamonds", draws: 6, item: 10, c1: "#d66bff", c2: "#3b147f", trim: "#5dffd2" }
+    ];
+    // traînées qu'on ne trouve que dans les boîtes
+    var TRAILS = [["echo_or", "Écho doré", "#ffc629"], ["echo_rose", "Écho rose", "#ff4fc3"], ["echo_vert", "Écho vert", "#3dff8a"],
+                  ["echo_feu", "Écho de feu", "#ff5a1f"], ["echo_arc", "Écho arc-en-ciel", "#b06bff"]];
+    function ownedTrails() {
+        try { return JSON.parse(localStorage.getItem("neonOwnedTrails")) || []; } catch (e) { return []; }
+    }
+    function listTrail(id) {
+        var tr = TRAILS.find(function (x) { return x[0] === id; });
+        if (tr && !SHOP_CATALOG.trails.some(function (x) { return x.id === id; }))
+            SHOP_CATALOG.trails.push({ id: id, name: tr[1].toUpperCase(), price: 0, description: "Gagnée dans une boîte." });
+    }
+    ownedTrails().forEach(listTrail);
+
+    // ce qu'on voit quand un objet sort
+    function itemArt(w) {
+        if (w.kind === "skin") return "<img class='rk-item' src='carte-ninja.webp' alt=''>";
+        if (w.kind === "trail") return "<svg viewBox='0 0 200 160' class='rk-item' style='color:" + w.color + "'>" +
+            [0.2, 0.4, 0.65, 1].map(function (o, i) {
+                return "<g fill='currentColor' opacity='" + o + "' transform='translate(" + (i * 38) + " 0)'><circle cx='42' cy='34' r='18'/><path d='M28 56h30l12 40-14 4-6-20v62H36V80l-8 20-12-6z'/></g>";
+            }).join("") + "</svg>";
+        var file = { rs_gold: "cape_rs", krp: "krp-00", tinso_gold: "tinso-gold-00", rxn_ink: "rxn-ink-00" }[w.id];
+        if (file) return "<img class='rk-item rk-capeimg' src='" + file + ".webp' alt=''>";
+        var white = w.id === "rxn_white";
+        return "<div class='rk-item rk-capeimg' style='background:" + (white ? "#fff" : "#08080a") + ";color:" + (white ? "#000" : "#fff") + "'>" + (w.id === "nr" ? "NR" : "RXN") + "</div>";
+    }
+    function confetti(target) {
+        var colors = ["#ffd34d", "#ff4fc3", "#3dff8a", "#35dcff", "#fff"];
+        for (var i = 0; i < 70; i++) {
+            var p = el("i", undefined, "rk-conf"), angle = Math.random() * 6.283, dist = 25 + Math.random() * 45;
+            p.style.background = colors[i % colors.length];
+            p.style.setProperty("--x", Math.cos(angle) * dist + "vw");
+            p.style.setProperty("--y", Math.sin(angle) * dist + "vh");
+            p.style.animationDelay = Math.random() * 0.15 + "s";
+            target.appendChild(p);
+        }
+    }
+
+    // boîte dessinée pour le jeu : visière néon, ruban et neige
+    function boxArt(b) {
+        var g = "bx-" + b.id;
+        return "<svg viewBox='0 0 200 190' aria-hidden='true'><defs><linearGradient id='" + g + "' x1='0' y1='0' x2='0' y2='1'>" +
+            "<stop offset='0' stop-color='" + b.c1 + "'/><stop offset='1' stop-color='" + b.c2 + "'/></linearGradient></defs>" +
+            "<g stroke='#0a0a18' stroke-width='6' stroke-linejoin='round'>" +
+            "<path d='M100 44C70 4 42 30 72 46ZM100 44C130 4 158 30 128 46Z' fill='" + b.trim + "'/>" +
+            "<rect x='30' y='76' width='140' height='102' rx='18' fill='url(#" + g + ")'/>" +
+            "<rect x='18' y='44' width='164' height='46' rx='16' fill='" + b.c1 + "'/>" +
+            "<rect x='86' y='44' width='28' height='134' fill='" + b.trim + "'/>" +
+            "<rect x='46' y='100' width='108' height='46' rx='23' fill='#10122b'/></g>" +
+            "<path d='M66 118l22 7M134 118l-22 7' stroke='" + b.trim + "' stroke-width='9' stroke-linecap='round'/>" +
+            "<path d='M104 126l-11 12h9l-6 10 16-15h-10z' fill='#ffd34d'/>" +
+            "<path d='M24 52q10-18 30-12q14-10 28 2q-12 0-18 8q-10-8-20 2q-10-6-20 0z' fill='#fff'/></svg>";
+    }
+    function price(b) { return (b.money === "coins" ? "🪙 " : "💎 ") + b.price; }
+    function rand(a, z) { return a + Math.floor(Math.random() * (z - a + 1)); }
+    
+    // tire les récompenses et les ajoute tout de suite au compte
+    function roll(box) {
+        var mult = box.id === "big" ? 1.5 : 2, rewards = [];
+        for (var n = 0; n < box.draws; n++) {
+            var x = Math.random() * 100;
+            if (x < box.item) {
+                var capes = SHOP_CATALOG.capes.filter(function (c) { return !c.exclusive && c.price > 0 && ownedCapes.indexOf(c.id) < 0; })
+                    .map(function (c) { return { kind: "cape", id: c.id, name: c.name }; });
+                var trails = TRAILS.filter(function (t) { return ownedTrails().indexOf(t[0]) < 0; })
+                    .map(function (t) { return { kind: "trail", id: t[0], name: t[1], color: t[2] }; });
+                var skins = ownedSkins.indexOf("ninja") < 0 ? [{ kind: "skin", id: "ninja", name: "NINJA" }] : [];
+                var kinds = [capes, trails, skins].filter(function (list) { return list.length; });
+                if (kinds.length) {
+                    var list = kinds[rand(0, kinds.length - 1)], win = list[rand(0, list.length - 1)];
+                    if (win.kind === "cape") ownedCapes.push(win.id);
+                    else if (win.kind === "skin") ownedSkins.push(win.id);
+                    else {
+                        localStorage.setItem("neonOwnedTrails", JSON.stringify(ownedTrails().concat(win.id)));
+                        listTrail(win.id);
+                    }
+                    win.text = win.name;
+                    win.rare = true;
+                    rewards.push(win);
+                } else {
+                    shopDiamonds += 40;
+                    rewards.push({ icon: "💎", text: "+40 diamants (tu as déjà tout)" });
+                }
+            } else if (x < 63) {
+                var c = Math.round(rand(20, 60) * mult);
+                shopWallet += c;
+                rewards.push({ icon: "🪙", text: "+" + c + " pièces" });
+            } else {
+                var d = Math.round(rand(2, 6) * mult);
+                shopDiamonds += d;
+                rewards.push({ icon: "💎", text: "+" + d + " diamants" });
+            }
+        }
+        return rewards;
+    }
+
+    function openBox(box) {
+        updateShopWallet();
+        if (shopDiamonds < box.price) return false;
+        shopDiamonds -= box.price;
+        var rewards = roll(box);
+        saveShop();
+        updateShopWallet();
+
+        var show = el("button", undefined, "rk-open"), art = el("div", undefined, "rk-shake"), text = el("b", "Touche pour ouvrir");
+        var count = el("small", box.draws + (box.draws > 1 ? " récompenses" : " récompense"));
+        art.innerHTML = boxArt(box);
+        show.append(art, text, count);
+        var step = 0, last = 0;
+        show.onclick = function () {
+            if (performance.now() - last < 350) return;
+            last = performance.now();
+            if (step > rewards.length) { show.remove(); openBoxes(); return; }
+            show.querySelectorAll(".rk-conf,.rk-flash,.rk-rays").forEach(function (n) { n.remove(); });
+            show.classList.remove("rk-win");
+            art.className = "rk-pop";
+            void art.offsetWidth; // relance l'animation
+            if (step < rewards.length) {
+                var w = rewards[step];
+                if (w.rare) {
+                    // grosse animation : flash, rayons, confettis
+                    art.innerHTML = itemArt(w);
+                    art.className = "rk-drop";
+                    show.classList.add("rk-win");
+                    show.append(el("span", undefined, "rk-rays"), el("span", undefined, "rk-flash"));
+                    confetti(show);
+                    text.textContent = { cape: "NOUVELLE CAPE : ", trail: "NOUVELLE TRAÎNÉE : ", skin: "NOUVEAU SKIN : " }[w.kind] + w.text;
+                } else {
+                    art.textContent = w.icon;
+                    text.textContent = w.text;
+                }
+                text.className = w.rare ? "rare" : "";
+                count.textContent = (step + 1) + " / " + rewards.length + " · touche pour continuer";
+            } else {
+                art.textContent = "🎉";
+                text.className = "";
+                text.textContent = rewards.map(function (w) { return w.text; }).join("  ·  ");
+                count.textContent = "Touche pour fermer";
+            }
+            step++;
+        };
+        document.body.appendChild(show);
+        show.focus();
+        return true;
+    }
+
+    function openBoxes() {
+        var old = document.getElementById("rkShop");
+        if (old) old.remove();
+        updateShopWallet();
+        var screen = el("div"), panel = el("div"), row = el("div", undefined, "rk-boxes"), tip = el("p");
+        screen.id = "rkShop";
+        BOXES.forEach(function (box) {
+            var b = el("button", undefined, "rk-boxcard"), art = el("div");
+            art.innerHTML = boxArt(box);
+            b.append(art, el("b", box.name), el("small", box.draws + " tirages · " + box.item + " % objet rare"), el("span", price(box)));
+            b.onclick = function () {
+                if (openBox(box)) screen.remove();
+                else tip.textContent = "Pas assez de diamants.";
+            };
+            row.appendChild(b);
+        });
+        var close = el("button", "Fermer", "rk-shut");
+        close.onclick = function () { screen.remove(); };
+        panel.append(el("h1", "Boîtes"), el("p", "💎 " + shopDiamonds), row, tip,
+            el("small", "Objet rare : cape, traînée ou Ninja (6 % ou 10 % par tirage). Sinon : diamants 37 %, pièces le reste."), close);
+        screen.appendChild(panel);
+        document.body.appendChild(screen);
+    }
+    var boxButton = el("button", "Boîtes", "rk-boxbtn");
+    boxButton.onclick = openBoxes;
+    nav.appendChild(boxButton);
+
+    css.textContent +=
+        "#menu.nr2 .nr2-nav .rk-boxbtn::after{content:'📦'}" +
+        "#rkShop,.rk-open{position:fixed;inset:0;z-index:100000;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center;background:repeating-conic-gradient(#1b4fc4 0 10deg,#2260d8 10deg 20deg)}" +
+        "#rkShop{display:grid;place-items:center;overflow:auto}#rkShop>div{width:min(940px,94vw);padding:12px 0}" +
+        "#rkShop h1{margin:0;font-size:44px;text-shadow:0 4px 0 #000}" +
+        ".rk-boxes{display:grid;grid-template-columns:repeat(2,minmax(0,280px));justify-content:center;gap:18px}" +
+        "#rkShop .rk-boxcard{width:auto;margin:0;padding:12px 8px;border:4px solid #0a0a18;border-radius:18px;background:#14244d;color:#fff;font-family:inherit;box-shadow:0 7px 0 #0a0a18;cursor:pointer}" +
+        "#rkShop .rk-boxcard:hover{transform:translateY(-4px)}#rkShop .rk-boxcard:disabled{filter:grayscale(1);cursor:default;transform:none}" +
+        ".rk-boxcard svg{width:100%;max-width:170px}.rk-boxcard b{display:block;font-weight:400;font-size:20px}.rk-boxcard small{display:block;opacity:.75}" +
+        ".rk-boxcard span{display:block;margin-top:8px;padding:8px;border-radius:10px;background:#18a558;font-size:20px}" +
+        "#rkShop .rk-shut{width:auto;display:block;margin:14px auto 0;padding:10px 28px;border:0;border-radius:12px;box-shadow:none;background:#e23b4e;color:#fff;font:20px 'Lilita One',system-ui;cursor:pointer}" +
+        ".rk-open{width:100%;height:100%;margin:0;border:0;border-radius:0;box-shadow:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}" +
+        ".rk-open svg{width:min(320px,70vw)}.rk-open div{font-size:150px;line-height:1.2}" +
+        ".rk-open b{font-weight:400;font-size:34px;text-shadow:0 3px 0 #000}.rk-open b.rare{color:#ffd34d;font-size:46px}.rk-open small{font-size:18px}" +
+        ".rk-shake{animation:rkShake 1s infinite}.rk-pop{animation:rkPop .4s ease-out}" +
+        "@keyframes rkShake{0%,60%,100%{transform:rotate(0)}68%{transform:rotate(-8deg)}76%{transform:rotate(8deg)}84%{transform:rotate(-5deg)}92%{transform:rotate(4deg)}}" +
+        "@keyframes rkPop{from{transform:scale(.2)}70%{transform:scale(1.15)}to{transform:scale(1)}}" +
+        "@media (max-width:700px){.rk-boxes{grid-template-columns:repeat(2,1fr)}}" +
+        ".rk-open{overflow:hidden}.rk-open>div,.rk-open>b,.rk-open>small{position:relative;z-index:2}.rk-open.rk-win{background:radial-gradient(circle,#5b2bd1,#0a0620 75%)}" +
+        ".rk-open .rk-item{width:min(260px,60vw);border-radius:18px}.rk-open svg.rk-item{filter:drop-shadow(0 0 18px currentColor)}" +
+        ".rk-open .rk-capeimg{width:170px;height:300px;object-fit:cover;display:grid;place-items:center;margin:auto;font-size:56px;border:5px solid #ffd34d;border-radius:8px 8px 40px 40px;box-shadow:0 0 45px #ffd34d;transform-origin:top;animation:rkWave 1.6s ease-in-out infinite}" +
+        ".rk-rays{position:absolute;left:50%;top:45%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(rgba(255,211,77,.28) 0 8deg,transparent 8deg 20deg);animation:rkSpin 14s linear infinite}" +
+        ".rk-flash{position:absolute;inset:0;z-index:5;background:#fff;pointer-events:none;animation:rkFlash .7s ease-out forwards}" +
+        ".rk-conf{position:absolute;left:50%;top:45%;width:10px;height:16px;z-index:3;pointer-events:none;animation:rkConf 1.5s cubic-bezier(.15,.8,.4,1) forwards}" +
+        ".rk-drop{animation:rkDrop .9s cubic-bezier(.2,1.6,.4,1)}" +
+        "@keyframes rkDrop{from{transform:translateY(-70vh) scale(2.4) rotate(-25deg)}to{transform:none}}" +
+        "@keyframes rkFlash{to{opacity:0}}@keyframes rkSpin{to{transform:rotate(360deg)}}" +
+        "@keyframes rkWave{50%{transform:skewX(5deg)}}" +
+        "@keyframes rkConf{to{transform:translate(var(--x),var(--y)) rotate(720deg);opacity:0}}" +
+        "@media (prefers-reduced-motion:reduce){.rk-shake,.rk-pop,.rk-drop,.rk-rays,.rk-capeimg{animation:none}.rk-flash,.rk-conf{display:none}}";
 })();
