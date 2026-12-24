@@ -6,7 +6,7 @@
     "#sr{position:fixed;inset:0;z-index:100001;overflow:hidden;background:#1b86e8;cursor:pointer;font-family:'Lilita One',system-ui,sans-serif;color:#fff;user-select:none}" +
     "#sr i{position:absolute;top:-70%;height:65%;background:#fff;opacity:.28;animation:srFall linear infinite}" +
     "@keyframes srFall{to{transform:translateY(270vh)}}" +
-    "#sr canvas{position:absolute;inset:0;width:100%;height:100%}" +
+    "#sr canvas{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;border-radius:0}" +
     "#sr.win{background:#ffd21f}#sr.win i{display:none}" +
     "#sr.win::before{content:'';position:absolute;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax;background:repeating-conic-gradient(#fff6 0 8deg,#0000 8deg 20deg);animation:srSpin 18s linear infinite}" +
     "@keyframes srSpin{to{transform:rotate(360deg)}}" +
