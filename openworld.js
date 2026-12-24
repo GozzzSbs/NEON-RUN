@@ -2,7 +2,7 @@
 (function () {
     "use strict";
     var SIZE = 0.72, SPEED = 6, R = 0.35, STEP = 0.55, CELL = 2;
-    var SPAWN = { x: 10.5, z: 7 }, AREA = { x0: -10, x1: 31, z0: -20, z1: 31 };
+    var SPAWN = { x: 10.5, z: 7 }, AREA = { x0: -10, x1: 31, z0: -20 };
     var menu = document.getElementById("menu");
     var ui, renderer, scene, camera, map, mapMixer, grid = {}, open = false, loading = false;
     var pos = new THREE.Vector3(), vy = 0, ground = true, yaw = 0, pitch = 0.3, dist = 6, face = 0, phase = 0;
@@ -106,6 +106,145 @@
         });
     }
 
+    // ----- agrandissement au sud : esplanade enneigée + terrain de foot -----
+    var EXT = { x0: -25, x1: 45, z0: 36, z1: 92 }, G = -7.46; // G = hauteur du sol au bord de la map
+    var PITCH = { x: 10.5, z: 65, w: 30, l: 42, gw: 8, gh: 3, gd: 2.2 }, BR = 0.45;
+    var ball3d, bv = new THREE.Vector3(), owner = false, score = [0, 0], goalT = 0, ballT = 0, posts = [];
+
+    function pitchTexture() {
+        var c = document.createElement("canvas"); c.width = 600; c.height = 840; // 20 px par unité
+        var x = c.getContext("2d");
+        for (var i = 0; i < 12; i++) { x.fillStyle = i % 2 ? "#2f8f3e" : "#37a047"; x.fillRect(0, i * 70, 600, 70); }
+        x.strokeStyle = x.fillStyle = "#fff"; x.lineWidth = 5;
+        x.strokeRect(10, 10, 580, 820);
+        x.beginPath(); x.moveTo(10, 420); x.lineTo(590, 420); x.stroke();
+        x.beginPath(); x.arc(300, 420, 90, 0, Math.PI * 2); x.stroke();
+        x.beginPath(); x.arc(300, 420, 8, 0, Math.PI * 2); x.fill();
+        x.strokeRect(130, 10, 340, 140); x.strokeRect(130, 690, 340, 140);
+        x.strokeRect(210, 10, 180, 60); x.strokeRect(210, 770, 180, 60);
+        var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+        return t;
+    }
+    function ballTexture() {
+        var c = document.createElement("canvas"); c.width = 256; c.height = 128;
+        var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 256, 128); x.fillStyle = "#151515";
+        for (var r = 0; r < 3; r++) for (var i = 0; i < 6; i++) { x.beginPath(); x.arc(i * 43 + (r % 2) * 21 + 10, 22 + r * 42, 11, 0, Math.PI * 2); x.fill(); }
+        var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+        return t;
+    }
+    function buildPitch() {
+        var d = EXT.z1 - 35.3;
+        var ground3d = mesh(new THREE.PlaneGeometry(EXT.x1 - EXT.x0, d).rotateX(-Math.PI / 2), 0xd9e4f2, (EXT.x0 + EXT.x1) / 2, G, 35.3 + d / 2, scene);
+        index(ground3d);
+
+        var grass = new THREE.Mesh(new THREE.PlaneGeometry(PITCH.w, PITCH.l).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: pitchTexture() }));
+        grass.position.set(PITCH.x, G + 0.03, PITCH.z); scene.add(grass);
+
+        // les deux cages : poteaux, barre et filet
+        [-1, 1].forEach(function (side) {
+            var line = PITCH.z + side * PITCH.l / 2;
+            [-1, 1].forEach(function (k) {
+                var px = PITCH.x + k * PITCH.gw / 2;
+                mesh(new THREE.CylinderGeometry(0.13, 0.13, PITCH.gh, 10), 0xffffff, px, G + PITCH.gh / 2, line, scene);
+                posts.push({ x: px, z: line });
+            });
+            mesh(new THREE.CylinderGeometry(0.13, 0.13, PITCH.gw, 10), 0xffffff, PITCH.x, G + PITCH.gh, line, scene).rotation.z = Math.PI / 2;
+            var net = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.35 });
+            function panel(w, h, sx, sy, x, y, z, rx, ry) {
+                var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h, sx, sy), net);
+                m.position.set(x, y, z); m.rotation.set(rx, ry, 0); scene.add(m);
+            }
+            panel(PITCH.gw, PITCH.gh, 20, 8, PITCH.x, G + PITCH.gh / 2, line + side * PITCH.gd, 0, 0);
+            panel(PITCH.gw, PITCH.gd, 20, 6, PITCH.x, G + PITCH.gh, line + side * PITCH.gd / 2, Math.PI / 2, 0);
+            [-1, 1].forEach(function (k) { panel(PITCH.gd, PITCH.gh, 6, 8, PITCH.x + k * PITCH.gw / 2, G + PITCH.gh / 2, line + side * PITCH.gd / 2, 0, Math.PI / 2); });
+        });
+
+        // barrière autour de la nouvelle zone
+        function fence(x0, z0, x1, z1) {
+            var len = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(len / 3);
+            for (var i = 0; i <= n; i++) mesh(new THREE.BoxGeometry(0.2, 1.3, 0.2), 0xc41f38, x0 + (x1 - x0) * i / n, G + 0.65, z0 + (z1 - z0) * i / n, scene);
+            mesh(new THREE.BoxGeometry(len, 0.14, 0.1), 0xffffff, (x0 + x1) / 2, G + 1.1, (z0 + z1) / 2, scene).rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+        }
+        fence(EXT.x0, EXT.z0, EXT.x0, EXT.z1); fence(EXT.x1, EXT.z0, EXT.x1, EXT.z1); fence(EXT.x0, EXT.z1, EXT.x1, EXT.z1);
+        fence(EXT.x0, EXT.z0, -10, EXT.z0); fence(31, EXT.z0, EXT.x1, EXT.z0);
+
+        // petits sapins sur les côtés
+        [-20, 40].forEach(function (x) {
+            for (var z = 42; z <= 87; z += 9) {
+                mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.8, 8), 0x6b4226, x, G + 0.4, z, scene);
+                mesh(new THREE.ConeGeometry(1.4, 2.2, 12), 0x136b35, x, G + 1.8, z, scene);
+                mesh(new THREE.ConeGeometry(1, 1.8, 12), 0x136b35, x, G + 2.9, z, scene);
+                bulb(x, G + 3.95, z, scene);
+                posts.push({ x: x, z: z });
+            }
+        });
+
+        ball3d = new THREE.Mesh(new THREE.SphereGeometry(BR, 24, 18), new THREE.MeshLambertMaterial({ map: ballTexture() }));
+        scene.add(ball3d); resetBall();
+    }
+    function resetBall() { ball3d.position.set(PITCH.x, G + BR, PITCH.z); bv.set(0, 0, 0); goalT = 0; }
+    function sendBall() {
+        if (!online || !ball3d) return;
+        var p = ball3d.position;
+        channel.send({ type: "broadcast", event: "ball", payload: { x: p.x, y: p.y, z: p.z, vx: bv.x, vy: bv.y, vz: bv.z, a: score[0], b: score[1], g: goalT } });
+    }
+    function near() { return ball3d && Math.hypot(ball3d.position.x - pos.x, ball3d.position.z - pos.z) < 1.8 && Math.abs(ball3d.position.y - pos.y - BR) < 2; }
+    function kick() {
+        if (!open || goalT > 0 || !near()) return;
+        owner = true;
+        bv.set(Math.sin(face) * 19, 5.5, Math.cos(face) * 19);
+        sendBall();
+    }
+    function updateBall(dt, moving) {
+        var p = ball3d.position;
+        if (goalT > 0 && (goalT -= dt) <= 0) { resetBall(); if (owner) sendBall(); }
+        // dribble : le joueur pousse le ballon en le touchant
+        var dx = p.x - pos.x, dz = p.z - pos.z, d = Math.hypot(dx, dz), min = R + BR;
+        if (goalT <= 0 && d < min && Math.abs(p.y - pos.y - BR) < 1.5) {
+            var nx = d ? dx / d : Math.sin(face), nz = d ? dz / d : Math.cos(face), v = moving ? SPEED * 1.35 : 2;
+            p.x = pos.x + nx * min; p.z = pos.z + nz * min;
+            bv.x = nx * v; bv.z = nz * v; if (moving) bv.y = Math.max(bv.y, 1.5);
+            owner = true;
+        }
+        var oldX = p.x, oldZ = p.z;
+        bv.y -= 22 * dt;
+        p.addScaledVector(bv, dt);
+        if (p.y < G + BR) { p.y = G + BR; bv.y = bv.y < -2 ? -bv.y * 0.6 : 0; }
+        var drag = Math.exp(-(goalT > 0 ? 4 : p.y <= G + BR + 0.01 ? 0.9 : 0.2) * dt);
+        bv.x *= drag; bv.z *= drag;
+        // barrière
+        if (p.x < EXT.x0 + BR || p.x > EXT.x1 - BR) { p.x = Math.max(EXT.x0 + BR, Math.min(EXT.x1 - BR, p.x)); bv.x *= -0.7; }
+        if (p.z < EXT.z0 + BR || p.z > EXT.z1 - BR) { p.z = Math.max(EXT.z0 + BR, Math.min(EXT.z1 - BR, p.z)); bv.z *= -0.7; }
+        // poteaux et sapins
+        posts.forEach(function (q) {
+            var ex = p.x - q.x, ez = p.z - q.z, e = Math.hypot(ex, ez), m = BR + 0.15;
+            if (!e || e >= m || p.y > G + PITCH.gh + BR) return;
+            ex /= e; ez /= e; p.x = q.x + ex * m; p.z = q.z + ez * m;
+            var dot = bv.x * ex + bv.z * ez;
+            if (dot < 0) { bv.x -= 1.7 * dot * ex; bv.z -= 1.7 * dot * ez; }
+        });
+        // cages : but, filet et barre
+        [-1, 1].forEach(function (side, i) {
+            var line = PITCH.z + side * PITCH.l / 2, depth = (p.z - line) * side, before = (oldZ - line) * side;
+            var inside = Math.abs(p.x - PITCH.x) < PITCH.gw / 2, wasInside = Math.abs(oldX - PITCH.x) < PITCH.gw / 2;
+            if (depth < -BR || depth > PITCH.gd + BR || p.y > G + PITCH.gh + BR) return;
+            if (depth > 0 && inside !== wasInside) { p.x = oldX; bv.x *= -0.3; inside = wasInside; } // filet des côtés
+            if (!inside) return;
+            if (before > PITCH.gd && depth <= PITCH.gd) { p.z = oldZ; bv.z *= -0.4; return; } // derrière la cage
+            if (p.y > G + PITCH.gh - BR) { bv.z *= -0.6; bv.y = -Math.abs(bv.y); p.z = oldZ; return; } // barre
+            if (depth > PITCH.gd - BR) { p.z = line + side * (PITCH.gd - BR); bv.z = 0; }
+            if (depth > BR && before >= 0 && goalT <= 0 && owner) { score[i]++; goalT = 2.5; sendBall(); }
+        });
+        // rotation selon le roulement
+        var roll = Math.hypot(bv.x, bv.z);
+        if (roll > 0.05) ball3d.rotateOnWorldAxis(nrm.set(bv.z, 0, -bv.x).normalize(), roll * dt / BR);
+        if (owner && (roll > 0.3 || Math.abs(bv.y) > 0.3) && (ballT -= dt) <= 0) { ballT = 0.1; sendBall(); }
+
+        var onPitch = pos.z > EXT.z0;
+        ui.querySelector("[data-kick]").style.display = onPitch ? "block" : "none";
+        ui.querySelector("[data-score]").textContent = onPitch ? (goalT > 0 ? "⚽ BUT ! " : "⚽ ") + score[0] + " - " + score[1] : "";
+    }
+
     function build() {
         ui = document.createElement("div");
         ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#14234a;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
@@ -116,6 +255,8 @@
             '<div data-info style="position:absolute;top:52px;right:16px;text-shadow:0 2px 3px #000;text-align:right"></div>' +
             '<div data-stick style="position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0004;border:3px solid #fff8"></div>' +
             '<button data-jump style="position:absolute;right:24px;bottom:34px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:18px">SAUT</button>' +
+            '<div data-score style="position:absolute;top:96px;left:0;right:0;text-align:center;font-size:30px;text-shadow:0 2px 3px #000;pointer-events:none"></div>' +
+            '<button data-kick style="display:none;position:absolute;right:128px;bottom:34px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#c41f38;color:#fff;font:inherit;font-size:18px">TIR</button>' +
             '<small style="position:absolute;bottom:4px;left:0;right:0;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none">Map « Subway Surfers Environment » par Subs (Sketchfab), CC BY 4.0</small>';
         document.body.appendChild(ui);
         var canvas = ui.querySelector("canvas");
@@ -129,6 +270,7 @@
 
         ui.querySelector("[data-x]").onclick = close;
         ui.querySelector("[data-jump]").addEventListener("pointerdown", jump);
+        ui.querySelector("[data-kick]").addEventListener("pointerdown", kick);
         var drag = null;
         canvas.addEventListener("pointerdown", function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
         canvas.addEventListener("pointermove", function (e) {
@@ -192,7 +334,10 @@
     function step(dx, dz) {
         if (!dx && !dz) return;
         var x = pos.x + dx, z = pos.z + dz;
-        if (x < AREA.x0 || x > AREA.x1 || z < AREA.z0 || z > AREA.z1 || blocked(dx, dz)) return;
+        var inTown = x >= AREA.x0 && x <= AREA.x1 && z >= AREA.z0 && z <= EXT.z0;
+        var inExt = x >= EXT.x0 + R && x <= EXT.x1 - R && z > EXT.z0 && z <= EXT.z1 - R;
+        if ((!inTown && !inExt) || blocked(dx, dz)) return;
+        if (posts.some(function (q) { return Math.hypot(x - q.x, z - q.z) < R + 0.2; })) return;
         if (Math.hypot(x - TREE.x, z - TREE.z) < 2.8) return; // sapin et cadeaux
         if (floorAt(x, z, pos.y + STEP) === -Infinity) return;
         pos.x = x; pos.z = z;
@@ -248,6 +393,7 @@
             var state = ch.presenceState();
             Object.keys(peers).forEach(function (id) { if (!state[id]) removePeer(id); });
             Object.keys(state).forEach(function (id) { if (id !== myId) addPeer(id, state[id][0]); });
+            if (owner) sendBall(); // les nouveaux arrivants voient le ballon et le score
         });
         ch.on("broadcast", { event: "pos" }, function (msg) {
             var d = msg.payload, p = d && peers[d.id];
@@ -255,6 +401,12 @@
             if (!p.to) { p.rig.hero.position.set(d.x, d.y, d.z); p.rig.hero.visible = p.name.visible = true; }
             p.to = new THREE.Vector3(d.x, d.y, d.z);
             p.face = d.f; p.mode = d.m === "run" || d.m === "jump" ? d.m : "idle"; p.phase = d.ph; p.jump = d.j;
+        });
+        ch.on("broadcast", { event: "ball" }, function (msg) {
+            var d = msg.payload;
+            if (ch !== channel || !ball3d || !d || ![d.x, d.y, d.z, d.vx, d.vy, d.vz, d.a, d.b, d.g].every(Number.isFinite)) return;
+            owner = false; // le dernier joueur qui touche le ballon le contrôle
+            ball3d.position.set(d.x, d.y, d.z); bv.set(d.vx, d.vy, d.vz); score = [d.a, d.b]; goalT = d.g;
         });
         ch.subscribe(function (status) {
             if (ch !== channel) return;
@@ -349,6 +501,7 @@
         hero.position.copy(pos); hero.rotation.y = face; hero.scale.setScalar(SIZE);
         var mode = !ground ? "jump" : moving ? "run" : "idle", jumpP = Math.max(0, Math.min(1, (8 - vy) / 16));
         NeonAvatar.tick(t, dt, mode, phase, jumpP);
+        updateBall(dt, moving);
         fade(dt);
         trail(pos, hero, localStorage.getItem("neonEquippedTrail") || "", dt, moving);
         sync(t, dt, mode, jumpP);
@@ -375,13 +528,13 @@
         menu.classList.add("hidden"); ui.style.display = "block";
         scene.add(NeonAvatar.hero);
         var info = ui.querySelector("[data-info]");
-        var help = "ZQSD / flèches : bouger · Espace : sauter<br>Glisser : caméra · Molette : zoom";
+        var help = "ZQSD / flèches : bouger · Espace : sauter · E : tirer<br>Glisser : caméra · Molette : zoom";
         info.innerHTML = map ? help : "Chargement de la map...";
         if (map) respawn();
         else if (!loading) {
             loading = true;
             new THREE.GLTFLoader().load("openworld.glb", function (g) {
-                map = g.scene; scene.add(map); index(map); snowify(map); decorate();
+                map = g.scene; scene.add(map); index(map); snowify(map); decorate(); buildPitch();
                 if (g.animations.length) { mapMixer = new THREE.AnimationMixer(map); g.animations.forEach(function (c) { mapMixer.clipAction(c).play(); }); }
                 info.innerHTML = help; respawn();
             }, undefined, function (e) { loading = false; info.textContent = "Impossible de charger la map."; console.error(e); });
@@ -401,6 +554,7 @@
         e.preventDefault(); e.stopImmediatePropagation();
         keys[e.code] = true;
         if (e.code === "Space") jump();
+        if (e.code === "KeyE" && !e.repeat) kick();
         if (e.code === "Escape") close();
     }, true);
     window.addEventListener("keyup", function (e) { keys[e.code] = false; }, true);
