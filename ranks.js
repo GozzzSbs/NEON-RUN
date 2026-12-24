@@ -775,6 +775,7 @@
             if (step > rewards.length) { show.remove(); openBoxes(); return; }
             show.querySelectorAll(".rk-conf,.rk-flash,.rk-rays").forEach(function (n) { n.remove(); });
             show.classList.remove("rk-win");
+            show.style.background = "";
             art.className = "rk-pop";
             void art.offsetWidth; // relance l'animation
             if (step < rewards.length) {
@@ -787,6 +788,7 @@
                     art.innerHTML = itemArt(w);
                     art.className = "rk-drop";
                     show.classList.add("rk-win");
+                    if (w.kind === "skin") show.style.background = "radial-gradient(circle," + ({ epique: "#a64be8,#4a127f", legendaire: "#ffc81e,#a86400", mythique: "#e6323f,#6e0712" }[w.rarity] || "#2a7de0,#123a80") + " 75%)";
                     show.append(el("span", undefined, "rk-rays"), el("span", undefined, "rk-flash"));
                     confetti(show);
                     if (w.kind === "skin") revealSkin(w.id);

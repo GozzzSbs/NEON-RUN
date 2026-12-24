@@ -10,6 +10,10 @@
     "#sr.win{background:#ffd21f}#sr.win i{display:none}" +
     "#sr.win::before{content:'';position:absolute;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax;background:repeating-conic-gradient(#fff6 0 8deg,#0000 8deg 20deg);animation:srSpin 18s linear infinite}" +
     "@keyframes srSpin{to{transform:rotate(360deg)}}" +
+    "#sr u{position:absolute;pointer-events:none;width:var(--s);height:var(--s);margin:calc(var(--s)/-2);background:var(--c);animation:srFloat var(--d) linear infinite}" +
+    "#sr u.hex{clip-path:polygon(50% 0,65% 24%,93% 25%,80% 50%,93% 75%,65% 76%,50% 100%,35% 76%,7% 75%,20% 50%,7% 25%,35% 24%)}" +
+    "#sr u.spark{background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}" +
+    "@keyframes srFloat{0%{transform:translate(0,0) rotate(0) scale(.3);opacity:0}20%,75%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(360deg) scale(1.15);opacity:0}}" +
     "#sr .flash{position:absolute;inset:0;background:#fff;animation:srFlash .6s forwards;pointer-events:none}@keyframes srFlash{to{opacity:0}}" +
     "#sr .star{position:absolute;left:50%;top:50%;color:#f08a18;text-shadow:0 3px 0 #a9560a;animation:srStar 1.8s ease-out forwards;pointer-events:none}" +
     "@keyframes srStar{to{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}" +
@@ -36,6 +40,21 @@
     box.appendChild(renderer.domElement);
     document.body.appendChild(box);
 
+    // fond à la couleur de la rareté, dès le début
+    var key = window.NEON_CHARACTERS[id].rarity;
+    var col = { epique: ["#c06cff", "#6a1fb0", "#e9b3ff"], legendaire: ["#ffff45", "#ffbe0b", "#f08a18"], mythique: ["#ff4a55", "#a80f1e", "#ffb02e"] }[key] || ["#5cb8ff", "#1b6fd0", "#bfe4ff"];
+    box.style.background = "radial-gradient(circle," + col[0] + "," + col[1] + " 75%)";
+
+    // les petites formes qui tournent derrière le perso (avant le canvas = en arrière-plan)
+    for (var m = 0; m < 26; m++) {
+      var deco = document.createElement("u"), hex = m < 10, angle = Math.random() * 6.28;
+      deco.className = hex ? "hex" : "spark";
+      var dur = 3 + Math.random() * 3;
+      deco.style.cssText = "left:" + Math.random() * 100 + "%;top:" + Math.random() * 100 + "%;--s:" + (hex ? 30 + Math.random() * 60 : 10 + Math.random() * 18) +
+        "px;--c:" + col[2] + ";--d:" + dur + "s;animation-delay:-" + Math.random() * dur + "s;--x:" + Math.cos(angle) * 18 + "vmin;--y:" + Math.sin(angle) * 18 + "vmin";
+      box.insertBefore(deco, renderer.domElement);
+    }
+
     var scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, .1, 50);
     cam.position.set(0, 1.3, 7); cam.lookAt(0, 1, 0);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x6a4cff, 1));
@@ -51,7 +70,6 @@
       originals.forEach(function (o) { o[0].material = o[1]; });
       box.classList.add("win");
       var rarity = window.NEON_RARITIES[window.NEON_CHARACTERS[id].rarity];
-      box.style.background = { epique: "#9646dc", legendaire: "#ffcd28", mythique: "#d71928" }[window.NEON_CHARACTERS[id].rarity] || "";
       var html = "<div class='flash'></div>";
       for (var k = 0; k < 24; k++) {
         var a = Math.random() * 6.28, r = 30 + Math.random() * 40;
