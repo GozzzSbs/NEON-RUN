@@ -751,8 +751,18 @@
         return true;
     }
 
+    // boîte offerte par le passe (ne coûte rien)
+    window.neonFreeBox = function (id, done) {
+        var box = BOXES.filter(function (b) { return b.id === id; })[0];
+        updateShopWallet();
+        var rewards = roll(box);
+        saveShop();
+        updateShopWallet();
+        play(box, rewards, done);
+    };
+
     // joue l'ouverture (ne donne rien : les récompenses sont déjà ajoutées)
-    function play(box, rewards) {
+    function play(box, rewards, done) {
         var show = el("button", undefined, "rk-open"), art = el("div", undefined, "rk-shake"), text = el("b", "Touche pour ouvrir");
         var count = el("small", rewards.length + " récompenses");
         art.innerHTML = boxArt(box);
@@ -772,7 +782,7 @@
         show.onclick = function () {
             if (performance.now() - last < 350) return;
             last = performance.now();
-            if (step > rewards.length) { show.remove(); openBoxes(); return; }
+            if (step > rewards.length) { show.remove(); (done || openBoxes)(); return; }
             show.querySelectorAll(".rk-conf,.rk-flash,.rk-rays").forEach(function (n) { n.remove(); });
             show.classList.remove("rk-win");
             show.style.background = "";
