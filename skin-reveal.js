@@ -50,6 +50,8 @@
       won = now;
       originals.forEach(function (o) { o[0].material = o[1]; });
       box.classList.add("win");
+      var rarity = window.NEON_RARITIES[window.NEON_CHARACTERS[id].rarity];
+      box.style.background = { epique: "#9646dc", legendaire: "#ffcd28", mythique: "#d71928" }[window.NEON_CHARACTERS[id].rarity] || "";
       var html = "<div class='flash'></div>";
       for (var k = 0; k < 24; k++) {
         var a = Math.random() * 6.28, r = 30 + Math.random() * 40;
@@ -57,6 +59,8 @@
       }
       box.insertAdjacentHTML("beforeend", html + "<div class='card'><b></b><em>Nouveau skin débloqué !</em><p></p></div>");
       box.querySelector(".card b").textContent = info.name;
+      box.querySelector(".card em").textContent = "Nouveau skin " + rarity.name + " !";
+      box.querySelector(".card em").style.color = rarity.color;
       box.querySelector(".card p").textContent = info.description;
     }
 

@@ -6021,7 +6021,7 @@ const SHOP_CATALOG = {
         {
             id: "kareem",
             name: "KAREEM",
-            price: 0,
+            price: 900,
             currency: "diamonds",
             color: 0xf59e0b,
             description: "Kareem salue et danse dans le lobby."
@@ -6201,12 +6201,15 @@ if (
 }
 
 
-// JAKE est le skin de départ. KAREEM reste offert.
+// JAKE est le seul skin de départ.
 if (!ownedSkins.includes("jake")) {
     ownedSkins.push("jake");
 }
-if (!ownedSkins.includes("kareem")) {
-    ownedSkins.push("kareem");
+// KAREEM n'est plus offert : on le retire UNE SEULE FOIS aux comptes qui l'avaient reçu.
+if (!localStorage.getItem("neonKareemLocked")) {
+    ownedSkins = ownedSkins.filter(id => id !== "kareem");
+    localStorage.setItem("neonOwnedSkins", JSON.stringify(ownedSkins));
+    localStorage.setItem("neonKareemLocked", "1");
 }
 ownedSkins = ownedSkins.filter(id => id === "jake" || id === "kareem" || id === "ninja" || id === "tricky");
 

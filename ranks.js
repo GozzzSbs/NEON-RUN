@@ -594,6 +594,59 @@
         { id: "big", name: "Boîte Cadeau", price: 30, money: "diamonds", draws: 3, item: 6, c1: "#ff6b78", c2: "#a1122f", trim: "#ffd36b" },
         { id: "mega", name: "Méga Boîte Néon", price: 80, money: "diamonds", draws: 6, item: 10, c1: "#d66bff", c2: "#3b147f", trim: "#5dffd2" }
     ];
+    // ---------- rareté des personnages ----------
+    var RARITIES = window.NEON_RARITIES = {
+        commun: { name: "COMMUN", color: "#b9c6ff" },
+        epique: { name: "ÉPIQUE", color: "#d66bff" },
+        legendaire: { name: "LÉGENDAIRE", color: "#ffc400" },
+        mythique: { name: "MYTHIQUE", color: "#ff3b4a" }
+    };
+    // big / mega = % de chance PAR TIRAGE dans chaque boîte (modifie ces chiffres si tu veux)
+    var CHARACTERS = window.NEON_CHARACTERS = {
+        jake: { rarity: "commun" },   // offert au départ
+        kareem: { rarity: "legendaire", big: 1, mega: 2 },
+        tricky: { rarity: "epique", big: 4, mega: 7 },
+        ninja: { rarity: "mythique", big: 0.4, mega: 1 }
+    };
+    // persos encore à gagner : jamais ceux qu'on a déjà (pas de doublon)
+    function lockedSkins() {
+        return SHOP_CATALOG.skins.filter(function (s) { return CHARACTERS[s.id] && CHARACTERS[s.id].mega && ownedSkins.indexOf(s.id) < 0; });
+    }
+    // capes, traînées et couronne pas encore obtenues
+    function lockedItems() {
+        var capes = SHOP_CATALOG.capes.filter(function (c) { return !c.exclusive && c.price > 0 && ownedCapes.indexOf(c.id) < 0; })
+            .map(function (c) { return { kind: "cape", id: c.id, name: c.name }; });
+        var trails = TRAILS.filter(function (t) { return ownedTrails().indexOf(t[0]) < 0; })
+            .map(function (t) { return { kind: "trail", id: t[0], name: t[1], color: t[2] }; });
+        var crowns = SHOP_CATALOG.accessories.filter(function (a) { return ownedAccessories.indexOf(a.id) < 0; })
+            .map(function (a) { return { kind: "accessory", id: a.id, name: a.name }; });
+        return [capes, trails, crowns].filter(function (list) { return list.length; });
+    }
+    // tableau des raretés affiché sous les boîtes
+    function oddsTable() {
+        var table = el("div", undefined, "rk-odds");
+        SHOP_CATALOG.skins.forEach(function (skin) {
+            var info = CHARACTERS[skin.id];
+            if (!info) return;
+            var rarity = RARITIES[info.rarity], card = el("div"), img = el("img");
+            card.style.borderColor = rarity.color;
+            img.src = "carte-" + skin.id + ".webp";
+            img.alt = "";
+            var tag = el("em", rarity.name);
+            tag.style.color = rarity.color;
+            card.append(img, el("b", skin.name), tag);
+            if (!info.mega) card.append(el("small", "Offert au départ"));
+            else if (ownedSkins.indexOf(skin.id) >= 0) card.append(el("small", "✔ Déjà obtenu"));
+            else BOXES.forEach(function (box) {
+                // chance sur la boîte entière, avec la règle « 1 objet rare max »
+                var total = lockedSkins().reduce(function (sum, s) { return sum + CHARACTERS[s.id][box.id]; }, lockedItems().length ? box.item : 0) / 100;
+                var whole = info[box.id] / 100 * (1 - Math.pow(1 - total, box.draws)) / total * 100;
+                card.append(el("small", box.name + " : " + info[box.id] + " % par tirage, " + whole.toFixed(1).replace(".", ",") + " % par boîte"));
+            });
+            table.appendChild(card);
+        });
+        return table;
+    }
     // traînées qu'on ne trouve que dans les boîtes
     var TRAILS = [["echo_arc", "Écho arc-en-ciel", "#b06bff"]];
     function ownedTrails() {
@@ -643,32 +696,37 @@
         var mult = box.id === "big" ? 1.5 : 2, rewards = [];
         for (var n = 0; n < box.draws; n++) {
             var x = Math.random() * 100;
-            if (x < box.item && !rewards.some(function (w) { return w.rare; })) { // 1 objet rare max par boîte
-                var capes = SHOP_CATALOG.capes.filter(function (c) { return !c.exclusive && c.price > 0 && ownedCapes.indexOf(c.id) < 0; })
-                    .map(function (c) { return { kind: "cape", id: c.id, name: c.name }; });
-                var trails = TRAILS.filter(function (t) { return ownedTrails().indexOf(t[0]) < 0; })
-                    .map(function (t) { return { kind: "trail", id: t[0], name: t[1], color: t[2] }; });
-                var skins = SHOP_CATALOG.skins.filter(function (s) { return s.price > 0 && ownedSkins.indexOf(s.id) < 0; })
-                    .map(function (s) { return { kind: "skin", id: s.id, name: s.name }; });
-                var crowns = SHOP_CATALOG.accessories.filter(function (a) { return ownedAccessories.indexOf(a.id) < 0; })
-                    .map(function (a) { return { kind: "accessory", id: a.id, name: a.name }; });
-                var kinds = [capes, trails, skins, crowns].filter(function (list) { return list.length; });
-                if (kinds.length) {
-                    var list = kinds[rand(0, kinds.length - 1)], win = list[rand(0, list.length - 1)];
-                    if (win.kind === "cape") ownedCapes.push(win.id);
-                    else if (win.kind === "skin") ownedSkins.push(win.id);
-                    else if (win.kind === "accessory") ownedAccessories.push(win.id);
-                    else {
-                        localStorage.setItem("neonOwnedTrails", JSON.stringify(ownedTrails().concat(win.id)));
-                        listTrail(win.id);
-                    }
-                    win.text = win.name;
-                    win.rare = true;
-                    rewards.push(win);
-                } else {
-                    shopDiamonds += 40;
-                    rewards.push({ icon: "💎", text: "+40 diamants (tu as déjà tout)" });
+            var win = null, limit = 0, spare = false;
+            if (!rewards.some(function (w) { return w.rare; })) { // 1 objet rare max par boîte
+                // 1) les personnages, chacun avec sa propre chance
+                lockedSkins().forEach(function (s) {
+                    var from = limit;
+                    limit += CHARACTERS[s.id][box.id];
+                    if (x >= from && x < limit) win = { kind: "skin", id: s.id, name: s.name, rarity: CHARACTERS[s.id].rarity };
+                });
+                // 2) les capes, traînées et couronne
+                if (!win && x >= limit && x < limit + box.item) {
+                    var kinds = lockedItems();
+                    if (kinds.length) {
+                        var list = kinds[rand(0, kinds.length - 1)];
+                        win = list[rand(0, list.length - 1)];
+                    } else spare = true;
                 }
+            }
+            if (win) {
+                if (win.kind === "cape") ownedCapes.push(win.id);
+                else if (win.kind === "skin") ownedSkins.push(win.id);
+                else if (win.kind === "accessory") ownedAccessories.push(win.id);
+                else {
+                    localStorage.setItem("neonOwnedTrails", JSON.stringify(ownedTrails().concat(win.id)));
+                    listTrail(win.id);
+                }
+                win.text = win.name;
+                win.rare = true;
+                rewards.push(win);
+            } else if (spare) {
+                shopDiamonds += 40;
+                rewards.push({ icon: "💎", text: "+40 diamants (tu as déjà tout)" });
             } else if (x < 63) {
                 var c = Math.round(rand(20, 60) * mult);
                 shopWallet += c;
@@ -722,7 +780,8 @@
             if (step < rewards.length) {
                 var w = rewards[step];
                 badge(step + 1);
-                title.textContent = w.rare ? { cape: "CAPE", trail: "TRAÎNÉE", skin: "SKIN" }[w.kind] : (w.icon === "🪙" ? "PIÈCES" : "DIAMANTS");
+                title.style.color = w.rarity ? RARITIES[w.rarity].color : "";
+                title.textContent = w.rare ? { cape: "CAPE", trail: "TRAÎNÉE", accessory: "ACCESSOIRE", skin: "SKIN " + (w.rarity ? RARITIES[w.rarity].name : "") }[w.kind] : (w.icon === "🪙" ? "PIÈCES" : "DIAMANTS");
                 if (w.rare) {
                     // grosse animation : flash, rayons, confettis
                     art.innerHTML = itemArt(w);
@@ -731,7 +790,7 @@
                     show.append(el("span", undefined, "rk-rays"), el("span", undefined, "rk-flash"));
                     confetti(show);
                     if (w.kind === "skin") revealSkin(w.id);
-                    text.textContent = { cape: "NOUVELLE CAPE : ", trail: "NOUVELLE TRAÎNÉE : ", skin: "NOUVEAU SKIN : " }[w.kind] + w.text;
+                    text.textContent = { cape: "NOUVELLE CAPE : ", trail: "NOUVELLE TRAÎNÉE : ", accessory: "NOUVEL ACCESSOIRE : ", skin: "NOUVEAU SKIN : " }[w.kind] + w.text;
                 } else {
                     art.textContent = w.icon;
                     text.textContent = "x " + w.text.match(/\d+/)[0];
@@ -739,6 +798,7 @@
                 text.className = w.rare ? "rare" : "";
                 count.textContent = (step + 1) + " / " + rewards.length + " · touche pour continuer";
             } else {
+                title.style.color = "";
                 title.textContent = "RÉCOMPENSES";
                 badge(rewards.length);
                 art.textContent = "🎉";
@@ -777,7 +837,7 @@
         BOXES.forEach(function (box) {
             var b = el("button", undefined, "rk-boxcard"), art = el("div");
             art.innerHTML = boxArt(box);
-            b.append(art, el("b", box.name), el("small", box.draws + " tirages · " + box.item + " % objet rare"), el("span", price(box)));
+            b.append(art, el("b", box.name), el("small", box.draws + " tirages"), el("span", price(box)));
             b.onclick = function () { confirmBuy(box, screen, tip); };
             row.appendChild(b);
         });
@@ -785,19 +845,20 @@
         close.onclick = function () { screen.remove(); };
         // bouton réservé au développeur : montre les animations sans rien donner ni dépenser
         if (document.getElementById("neonDeveloperBadge")) {
-            var test = el("button", "👁 Tester les animations", "rk-shut");
-            test.onclick = function () {
-                screen.remove();
-                play(BOXES[1], [
-                    { icon: "🪙", text: "+179 pièces" },
-                    { icon: "💎", text: "+9 diamants" },
-                    { kind: "skin", id: "ninja", text: "TEST", rare: true }
-                ]);
-            };
-            panel.appendChild(test);
+            ["tricky", "kareem", "ninja"].forEach(function (id) {
+                var test = el("button", "👁 Tester " + id.toUpperCase(), "rk-shut");
+                test.onclick = function () {
+                    screen.remove();
+                    play(BOXES[1], [
+                        { icon: "🪙", text: "+179 pièces" },
+                        { kind: "skin", id: id, rarity: CHARACTERS[id].rarity, text: id.toUpperCase(), rare: true }
+                    ]);
+                };
+                panel.appendChild(test);
+            });
         }
-        panel.append(el("h1", "Boîtes"), el("p", "💎 " + shopDiamonds), row, tip,
-            el("small", "Objet rare : cape, traînée ou Ninja (6 % ou 10 % par tirage, 1 maximum par boîte). Sinon : diamants 37 %, pièces le reste."), close);
+        panel.append(el("h1", "Boîtes"), el("p", "💎 " + shopDiamonds), row, tip, oddsTable(),
+            el("small", "Cape, traînée ou couronne : 6 % (Cadeau) ou 10 % (Méga) par tirage. 1 objet rare ou perso maximum par boîte, jamais de doublon. Diamants 37 %, pièces le reste."), close);
         screen.appendChild(panel);
         document.body.appendChild(screen);
     }
@@ -805,6 +866,11 @@
     boxButton.onclick = openBoxes;
     nav.appendChild(boxButton);
 
+    css.textContent +=
+        "#rkShop .rk-odds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0}" +
+        "#rkShop .rk-odds>div{width:200px;padding:8px;box-sizing:border-box;background:#14244d;border:4px solid;border-radius:14px}" +
+        "#rkShop .rk-odds img{width:80px;border-radius:8px}#rkShop .rk-odds b,#rkShop .rk-odds em,#rkShop .rk-odds small{display:block;font-weight:400;font-style:normal}" +
+        "#rkShop .rk-odds small{margin-top:4px;font-size:12px;opacity:.85}";
     css.textContent +=
         "#menu.nr2 .nr2-nav .rk-boxbtn::after{content:'📦'}" +
         "#rkShop,.rk-open{position:fixed;inset:0;z-index:100000;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center;background:repeating-conic-gradient(#1b4fc4 0 10deg,#2260d8 10deg 20deg)}" +
