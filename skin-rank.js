@@ -1,14 +1,14 @@
 /* skin-rank.js — un rang et des trophées pour chaque personnage */
 (function () {
   "use strict";
-  var KEY = "neonSkinTrophies", MAX = 1000;
+  var KEY = "neonSkinTrophies", MAX = 680; // rang 35, le dernier
   // rang, trophées nécessaires, couleur. 1 rang tous les 20 trophées.
   var TIERS = [[1, 0, "#d9661a"], [5, 80, "#8e8ad6"], [10, 180, "#e8a21c"], [15, 280, "#0fa8e0"], [20, 380, "#b32be0"],
-    [25, 480, "#17a862"], [30, 580, "#d32a3f"], [35, 680, "#4a2f94"], [40, 780, "#9fdcf0"], [45, 880, "rainbow"], [50, 980, "rainbow"], ["MAX", MAX, "rainbow"]];
+    [25, 480, "#17a862"], [30, 580, "#d32a3f"], [35, 680, "#4a2f94"]];
 
   function all() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function get(id) { return all()[id] || 0; }
-  function rank(t) { return t >= MAX ? "MAX" : t < 80 ? 1 + Math.floor(t / 20) : 5 + Math.floor((t - 80) / 20); }
+  function rank(t) { return t >= MAX ? 35 : t < 80 ? 1 + Math.floor(t / 20) : 5 + Math.floor((t - 80) / 20); }
   function color(t) {
     var c = TIERS.filter(function (x) { return t >= x[1]; }).pop()[2];
     return c === "rainbow" ? "conic-gradient(#5ff,#b6f,#f3b,#fd4,#fa3,#5ff)" : c;
@@ -50,14 +50,33 @@
     "#skPill .sk-bar{box-shadow:inset 0 0 0 2px #ffffff30,0 0 10px #ff8c1a88}" +
     "#skPill .sk-bar::after{content:'';position:absolute;top:0;bottom:0;left:-30%;width:20%;background:linear-gradient(90deg,#fff0,#fff9,#fff0);transform:skewX(-20deg);animation:skShine 2.6s .3s infinite}" +
     "@media (prefers-reduced-motion:reduce){.sk-glow,.sk-glow s,.sk-badge u,#skPill .sk-bar::after{animation:none}}";
+  // grande fenêtre des rangs : une case par rang
+  css.textContent +=
+    "#skList{display:flex;padding:16px;background:#050a2ee6}" +
+    "#skList .sk-panel{margin:auto;width:min(980px,100%);box-sizing:border-box;padding:24px;background:#111c4e;border:4px solid #0a0a18;border-radius:24px;box-shadow:0 10px 0 #0006}" +
+    "#skList h2{margin:0 0 20px;font-weight:400;font-size:36px;text-shadow:0 4px 0 #000}" +
+    "#skList ul{max-width:none;margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:18px}" +
+    "#skList li{width:200px;padding:20px 8px 14px;box-sizing:border-box;background:linear-gradient(#22307a,#17225c);border:4px solid var(--c);border-radius:20px;box-shadow:0 6px 0 #0a0a18}" +
+    "#skList li.ici{box-shadow:0 0 26px var(--c),0 6px 0 #0a0a18;transform:translateY(-6px)}" +
+    "#skList li.bloque{background:#141a3d;opacity:.6}" +
+    "#skList .sk-badge{width:96px;height:110px;font-size:46px}#skList .sk-badge small{font-size:17px}" +
+    "#skList strong{display:block;margin-top:12px;font-weight:400;font-size:26px}" +
+    "#skList em{display:block;margin-top:4px;font-style:normal;font-size:15px;color:#b9c6ff}#skList li.ici em{color:#ffd23f}" +
+    "#skList .sk-close{display:inline-block;margin-top:24px;padding:12px 48px;background:#e23b4e;border:3px solid #0a0a18;border-radius:14px;box-shadow:0 5px 0 #0a0a18;font-size:24px;cursor:pointer}" +
+    "@media(max-width:600px){#skList li{width:calc(50% - 10px)}}";
   document.head.appendChild(css);
 
   function openList() {
+    var t = typeof equippedSkin === "undefined" ? 0 : get(equippedSkin);
+    var mine = TIERS.filter(function (x) { return t >= x[1]; }).length - 1;
     var box = document.createElement("div"); box.id = "skList";
-    box.innerHTML = "<h2>Rangs du personnage</h2><ul>" + TIERS.map(function (x) {
-      return "<li>" + badge(x[1]) + "<div>" + x[1] + " 🏆</div></li>";
-    }).join("") + "</ul><button class='play-button'>Fermer</button>";
-    box.querySelector("button").onclick = function () { box.remove(); };
+    box.innerHTML = "<div class='sk-panel'><h2>Rangs du personnage</h2><ul>" + TIERS.map(function (x, i) {
+      var state = i === mine ? "ici" : i < mine ? "fait" : "bloque";
+      return "<li class='" + state + "' style='--c:" + x[2] + "'>" + badge(x[1]) + "<strong>🏆 " + x[1] + "</strong><em>" +
+        (state === "ici" ? "Tu es ici" : state === "fait" ? "✔ Débloqué" : "Encore " + (x[1] - t)) + "</em></li>";
+    }).join("") + "</ul><div class='sk-close'>Fermer</div></div>";
+    box.querySelector(".sk-close").onclick = function () { box.remove(); };
+    box.onclick = function (e) { if (e.target === box) box.remove(); };
     document.body.appendChild(box);
   }
 
