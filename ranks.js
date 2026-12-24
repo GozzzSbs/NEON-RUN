@@ -212,6 +212,7 @@
         var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
         var from0 = r === 0 ? (games() - 1) / PLACEMENT * 100 :
             r !== oldRank ? (diff < 0 ? 100 : 0) : next ? (before - from) / (next[1] - from) * 100 : 100;
+        report(selectedMode === "nocoin" ? "nocoin" : "coins", diff);
         showEnd(reason, diff, r, oldRank, next, from0, pct);
         refresh();
     };
@@ -220,10 +221,11 @@
     function claimGifts() {
         if (!supabaseClient) return;
         supabaseClient.rpc("claim_trophy_gifts").then(function (res) {
-            if (res.error || !res.data) return;
+            if (res.error || !res.data) return report(null, 0);
             playerTrophies = Math.max(0, playerTrophies + res.data);
             localStorage.setItem("neonTrophies", playerTrophies);
             refresh();
+            report(null, 0);
             var note = document.createElement("div");
             note.textContent = (res.data > 0 ? "🎁 Tu as reçu +" : "Trophées retirés : ") + res.data + " 🏆";
             note.style.cssText = "position:fixed;top:90px;left:50%;transform:translateX(-50%);z-index:100001;background:#14244d;color:#fff;border:3px solid #ffd36b;border-radius:16px;padding:14px 24px;font:22px 'Lilita One',system-ui";
@@ -264,4 +266,83 @@
             button.disabled = false;
         };
     }, 1000);
+
+    // ---------- classement ----------
+    function report(mode, delta) {
+        if (!supabaseClient || (!mode && !games() && !playerTrophies)) return;
+        supabaseClient.rpc("report_ranked", { p_trophies: playerTrophies, p_games: games(), p_mode: mode, p_delta: delta })
+            .then(function (res) { if (res.error) console.warn("Classement :", res.error.message); });
+    }
+
+    function el(tag, text, cls) {
+        var e = document.createElement(tag);
+        if (text !== undefined) e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+    }
+    function openBoard() {
+        var screen = el("div"), panel = el("div", undefined, "rk-board"), tabs = el("div", undefined, "rk-tabs"), list = el("div"), asked = "";
+        screen.id = "rkBoard";
+        var close = el("button", "Fermer", "rk-close");
+        close.onclick = function () { screen.remove(); };
+        function row(cells, cls) {
+            var line = el("div", undefined, "rk-row " + (cls || ""));
+            cells.forEach(function (c) { var cell = el("span"); cell.append(c); line.appendChild(cell); });
+            list.appendChild(line);
+        }
+        async function load(mode, tab) {
+            asked = mode;
+            Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle("on", b === tab); });
+            list.textContent = "Chargement...";
+            var res = supabaseClient ? await supabaseClient.rpc("neon_leaderboard", { p_mode: mode }) : { error: true };
+            if (asked !== mode) return;
+            list.textContent = "";
+            if (res.error) { list.textContent = "Impossible de charger le classement."; return; }
+            row(["#", "Joueur", "Rang", "Trophées", "Parties"], "rk-head");
+            var me = localStorage.getItem("neonPlayerPseudo");
+            var defs = typeof GIFT_EXTRA_ITEMS !== "undefined" ? GIFT_EXTRA_ITEMS.badge : [];
+            res.data.forEach(function (p, i) {
+                var name = el("b", p.pseudo);
+                (p.badges || []).forEach(function (id) {
+                    var d = defs.find(function (x) { return x.id === id; });
+                    if (!d) return;
+                    var badge = el("i", d.icon || "★");
+                    badge.style.background = d.color || "#8a5cff";
+                    badge.title = d.name;
+                    name.appendChild(badge);
+                });
+                var r = 0;
+                if (p.total_games >= PLACEMENT) for (var k = 1; k < RANKS.length; k++) if (p.total >= RANKS[k][1]) r = k;
+                var rank = el("em"), img = el("img");
+                img.src = "rank-" + r + ".webp";
+                img.alt = "";
+                rank.append(img, RANKS[r][0]);
+                row([String(i + 1), name, rank, p.trophies + " 🏆", String(p.games)], p.pseudo === me ? "me" : "");
+            });
+            if (!res.data.length) list.appendChild(el("p", "Personne ici pour l'instant. Joue une partie pour être le premier."));
+        }
+        [["coins", "🪙 Coins"], ["nocoin", "🚫 No coin"]].forEach(function (m) {
+            var tab = el("button", m[1]);
+            tab.onclick = function () { load(m[0], tab); };
+            tabs.appendChild(tab);
+        });
+        panel.append(el("h1", "Classement"), tabs, list, close);
+        screen.appendChild(panel);
+        document.body.appendChild(screen);
+        load("coins", tabs.firstChild);
+    }
+    window.openLeaderboard = openBoard;
+
+    css.textContent +=
+        "#rkBoard{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(5,10,30,.8);color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
+        ".rk-board{width:min(900px,94vw);max-height:90vh;overflow:auto;background:#101c42;border:2px solid #38508f;border-radius:20px;padding:18px}" +
+        ".rk-board h1{margin:0 0 10px}" +
+        "#rkBoard button{width:auto;margin:0 8px 12px 0;padding:10px 22px;border:0;border-radius:999px;box-shadow:none;background:#24376f;color:#fff;font:18px 'Lilita One',system-ui;cursor:pointer}" +
+        "#rkBoard .rk-tabs button.on{background:#fff;color:#14244d}" +
+        ".rk-row{display:grid;grid-template-columns:40px 2fr 1.4fr 1fr 70px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #243566}" +
+        ".rk-row.me{background:#2c4282;border-radius:10px}.rk-head{opacity:.65;font-size:13px}" +
+        ".rk-row span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rk-row b{font-weight:400}" +
+        ".rk-row em{font-style:normal;display:flex;align-items:center;gap:8px}.rk-row img{width:32px;height:32px}" +
+        ".rk-row i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;border-radius:50%;font-size:11px}" +
+        "@media (max-width:600px){.rk-row{grid-template-columns:24px 1.6fr 1fr 62px 30px;font-size:12px;padding:6px 2px}.rk-row img{width:22px;height:22px}}";
 })();
