@@ -3001,7 +3001,8 @@ function checkCollisions() {
             distance < 1.3
         ) {
             // VARIANTE 0 : BARRIÈRE SUSPENDUE
-            if (obstacle.variant === 0 && !sliding) {
+            // (un saut depuis le sol monte à 3 au maximum ; depuis un train on passe par-dessus)
+            if (obstacle.variant === 0 && !sliding && player.position.y < 3.4) {
                 endGame("Tu as heurté une barrière !");
                 return;
             }
@@ -4440,7 +4441,8 @@ function checkCollisions() {
             distance < 1.3
         ) {
             // VARIANTE 0 : BARRIÈRE SUSPENDUE
-            if (obstacle.variant === 0 && !sliding) {
+            // (un saut depuis le sol monte à 3 au maximum ; depuis un train on passe par-dessus)
+            if (obstacle.variant === 0 && !sliding && player.position.y < 3.4) {
                 endGame("Tu as heurté une barrière !");
                 return;
             }
