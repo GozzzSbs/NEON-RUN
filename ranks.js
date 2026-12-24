@@ -649,9 +649,14 @@
         var rewards = roll(box);
         saveShop();
         updateShopWallet();
+        play(box, rewards);
+        return true;
+    }
 
+    // joue l'ouverture (ne donne rien : les récompenses sont déjà ajoutées)
+    function play(box, rewards) {
         var show = el("button", undefined, "rk-open"), art = el("div", undefined, "rk-shake"), text = el("b", "Touche pour ouvrir");
-        var count = el("small", box.draws + (box.draws > 1 ? " récompenses" : " récompense"));
+        var count = el("small", rewards.length + " récompenses");
         art.innerHTML = boxArt(box);
         show.append(art, text, count);
         var step = 0, last = 0;
@@ -689,7 +694,6 @@
         };
         document.body.appendChild(show);
         show.focus();
-        return true;
     }
 
     function openBoxes() {
@@ -710,6 +714,19 @@
         });
         var close = el("button", "Fermer", "rk-shut");
         close.onclick = function () { screen.remove(); };
+        // bouton réservé au développeur : montre les animations sans rien donner ni dépenser
+        if (document.getElementById("neonDeveloperBadge")) {
+            var test = el("button", "👁 Tester les animations", "rk-shut");
+            test.onclick = function () {
+                screen.remove();
+                play(BOXES[1], [
+                    { kind: "cape", id: "rs_gold", text: "TEST", rare: true },
+                    { kind: "trail", id: "echo_or", color: "#ffc629", text: "TEST", rare: true },
+                    { kind: "skin", id: "ninja", text: "TEST", rare: true }
+                ]);
+            };
+            panel.appendChild(test);
+        }
         panel.append(el("h1", "Boîtes"), el("p", "💎 " + shopDiamonds), row, tip,
             el("small", "Objet rare : cape, traînée ou Ninja (6 % ou 10 % par tirage). Sinon : diamants 37 %, pièces le reste."), close);
         screen.appendChild(panel);
