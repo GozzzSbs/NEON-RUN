@@ -1,0 +1,105 @@
+/* ranks.js — rangs, trophées gagnés/perdus à chaque partie, écran des rangs */
+(function () {
+    var RANKS = [["Non classé", null], ["Bronze", 0], ["Argent", 50], ["Cristal", 120], ["Améthyste", 200],
+                 ["Saphir", 300], ["Maître", 420], ["Champion", 600], ["Légende", 800]];
+    var PLACEMENT = 3; // parties avant d'être classé
+    var MULT = { facile: 0.5, normal: 1, difficile: 1.5, extreme: 2 };
+
+    function games() { return Number(localStorage.getItem("neonRankedGames") || 0); }
+    function rankOf(t) {
+        if (games() < PLACEMENT) return 0;
+        var r = 1;
+        for (var i = 2; i < RANKS.length; i++) if (t >= RANKS[i][1]) r = i;
+        return r;
+    }
+    // le gain dépend du temps de survie ; la difficulté augmente les gains
+    function change(seconds, diff) {
+        if (seconds < 20) return -5;
+        if (seconds < 35) return -2;
+        var base = seconds < 60 ? 4 : seconds < 100 ? 8 : 12;
+        return Math.round(base * (MULT[diff] || 1));
+    }
+
+    var time = 0, last = performance.now();
+    setInterval(function () {
+        var now = performance.now();
+        if (running && !paused && !gameEnded) time += Math.min(now - last, 500) / 1000;
+        last = now;
+    }, 200);
+
+    var css = document.createElement("style");
+    css.textContent = "#gameOver .result{max-height:95vh;overflow:auto}" +
+        ".rk-res{margin:12px 0;text-align:center}.rk-res img{width:96px;height:96px}" +
+        ".rk-res strong{display:block;font-size:30px}.rk-up{color:#5dffa0}.rk-down{color:#ff6b7a}" +
+        ".rk-bar{height:10px;margin:8px auto;max-width:240px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}" +
+        ".rk-bar i{display:block;height:100%;background:#ffd36b}" +
+        "#trophyCounter img{width:30px;height:30px}" +
+        "#menu.nr2 .nr2-nav .rk-btn::after{content:'🎖️'}" +
+        "#rkScreen{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(5,10,30,.85);color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
+        "#rkScreen>div{width:min(640px,92vw);max-height:90vh;overflow:auto;text-align:center}" +
+        "#rkScreen ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}" +
+        "#rkScreen li{background:#17254f;border:2px solid transparent;border-radius:14px;padding:10px 4px}" +
+        "#rkScreen li.me{border-color:#ffd36b}#rkScreen img{width:72px;height:72px;display:block;margin:auto}" +
+        "#rkScreen small{display:block;opacity:.75;font-family:system-ui}";
+    document.head.appendChild(css);
+
+    var pill = document.getElementById("trophyCounter");
+    var icon = document.createElement("img");
+    pill.textContent = "";
+    var count = document.createElement("span");
+    count.id = "trophyCount";
+    pill.append(icon, count);
+    function refresh() {
+        var r = rankOf(playerTrophies);
+        icon.src = "rank-" + r + ".webp";
+        icon.alt = RANKS[r][0];
+        count.textContent = playerTrophies + " 🏆";
+    }
+    refresh();
+
+    function openRanks() {
+        var me = rankOf(playerTrophies), box = document.createElement("div");
+        box.id = "rkScreen";
+        box.innerHTML = "<div><h1>Rangs</h1><ul>" + RANKS.map(function (r, i) {
+            var need = i === 0 ? PLACEMENT + " premières parties" : r[1] + " 🏆" + (i === RANKS.length - 1 ? " et plus" : "");
+            return "<li class='" + (i === me ? "me" : "") + "'><img src='rank-" + i + ".webp' alt=''>" + r[0] + "<small>" + need + "</small></li>";
+        }).join("") + "</ul><button class='play-button'>Fermer</button></div>";
+        box.querySelector("button").onclick = function () { box.remove(); };
+        document.body.appendChild(box);
+    }
+    var nav = document.querySelector("#menu .nr2-nav");
+    var btn = document.createElement("button");
+    btn.className = "rk-btn";
+    btn.textContent = "Rangs";
+    btn.onclick = openRanks;
+    nav.appendChild(btn);
+
+    var oldStart = window.startGame;
+    window.startGame = function () { time = 0; return oldStart.apply(this, arguments); };
+
+    var oldEnd = window.endGame;
+    window.endGame = function (reason) {
+        if (gameEnded) return;
+        oldEnd.apply(this, arguments);
+        var before = playerTrophies, oldRank = rankOf(before);
+        playerTrophies = Math.max(0, before + change(time, difficulty));
+        localStorage.setItem("neonTrophies", playerTrophies);
+        localStorage.setItem("neonRankedGames", games() + 1);
+        var diff = playerTrophies - before, r = rankOf(playerTrophies), next = RANKS[r + 1];
+        var from = r > 1 ? RANKS[r][1] : 0;
+        var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
+        var box = document.getElementById("rkResult");
+        if (!box) {
+            box = document.createElement("div");
+            box.id = "rkResult";
+            box.className = "rk-res";
+            var stats = document.querySelector("#gameOver .resultStats");
+            stats.parentNode.insertBefore(box, stats.nextSibling);
+        }
+        var msg = r > oldRank ? (oldRank === 0 ? "Tu es classé : " : "Rang supérieur : ") : r < oldRank ? "Rang perdu : " : "";
+        box.innerHTML = "<img src='rank-" + r + ".webp' alt=''>" +
+            "<strong class='" + (diff < 0 ? "rk-down" : "rk-up") + "'>" + (diff > 0 ? "+" : "") + diff + " 🏆</strong>" +
+            "<div>" + msg + RANKS[r][0] + " (" + playerTrophies + " 🏆)</div><div class='rk-bar'><i style='width:" + pct + "%'></i></div>";
+        refresh();
+    };
+})();
