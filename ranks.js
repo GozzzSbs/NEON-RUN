@@ -377,7 +377,41 @@
         var cape = SHOP_CATALOG.capes.find(function (x) { return x.id === equippedCape; });
         var label = el("div", undefined, "rk-label");
         label.append(el("b", skin ? skin.name : ""), el("small", cape ? cape.name : "Sans cape"));
-        left.append(stage, label);
+        // sous le perso : changer de skin et de cape
+        function caption() {
+            var sk = SHOP_CATALOG.skins.find(function (x) { return x.id === equippedSkin; });
+            var cp = SHOP_CATALOG.capes.find(function (x) { return x.id === equippedCape; });
+            label.firstChild.textContent = sk ? sk.name : "";
+            label.lastChild.textContent = cp ? cp.name : "Sans cape";
+        }
+        function button(text, cls, action) {
+            var b = el("button", text, cls);
+            b.onclick = action;
+            return b;
+        }
+        var swaps = el("div", undefined, "rk-swaps"), tip = el("div", undefined, "rk-tip");
+        swaps.append(button("⇄ Skin", "", function () {
+            var other = equippedSkin === "ninja" ? "kareem" : "ninja";
+            if (ownedSkins.indexOf(other) < 0) { tip.textContent = "Achète le Ninja dans la boutique."; return; }
+            equippedSkin = other;
+            saveShop();
+            try {
+                if (player) scene.remove(player);
+                createPlayer();
+                applyShopCape();
+                applyShopAccessory();
+            } catch (e) { console.warn("Changement de skin :", e); }
+            caption();
+        }), label, button("⇄ Cape", "", function () {
+            var list = [""].concat(SHOP_CATALOG.capes.map(function (c) { return c.id; })
+                .filter(function (id) { return ownedCapes.indexOf(id) >= 0; }));
+            if (list.length < 2) { tip.textContent = "Tu n'as pas encore de cape."; return; }
+            equippedCape = list[(list.indexOf(equippedCape) + 1) % list.length];
+            saveShop();
+            try { applyShopCape(); } catch (e) { console.warn("Changement de cape :", e); }
+            caption();
+        }));
+        left.append(stage, tip, swaps);
 
         var name = el("div", undefined, "rk-name");
         name.appendChild(el("b", pseudo));
@@ -433,7 +467,28 @@
         };
         head.append(card, name);
 
-        right.append(el("h1", "PROFIL"), head, rank, stats);
+        // le chemin des rangs
+        var road = el("div", undefined, "rk-road");
+        RANKS.slice(1).forEach(function (info, i) {
+            var step = el("button", undefined, i + 1 <= r ? "got" : ""), pic = el("img");
+            pic.src = "rank-" + (i + 1) + ".webp";
+            pic.alt = info[0];
+            step.title = info[0] + " : " + info[1] + " 🏆";
+            step.append(pic, el("small", info[0]));
+            step.onclick = function () { closeProfile(); openRanks(); };
+            road.appendChild(step);
+        });
+
+        var actions = el("div", undefined, "rk-actions");
+        function go(action) { return function () { closeProfile(); action(); }; }
+        actions.append(
+            button("🎒 Inventaire", "", go(function () { openInventory(); })),
+            button("🎁 Boutique", "", go(function () { openShop(); })),
+            button("🏆 Classement", "", go(function () { openLeaderboard(); })),
+            button("🎖️ Rangs", "", go(openRanks)),
+            button("▶ JOUER", "rk-play", go(function () { startGame(); })));
+
+        right.append(el("h1", "PROFIL"), head, rank, stats, road, actions);
         screen.append(left, right, back);
         document.body.appendChild(screen);
 
@@ -454,7 +509,7 @@
     css.textContent +=
         "#rkProfile{position:fixed;inset:0;z-index:100000;display:flex;color:#fff;font-family:'Lilita One',system-ui,sans-serif;background:linear-gradient(100deg,#1470e0 0 44%,#05060c 44% 44.6%,#3a1fb0 44.6%)}" +
         "#rkProfile .rk-pl{position:relative;width:44%;background:radial-gradient(circle at 50% 50%,#35b7ff,transparent 65%)}" +
-        "#rkProfile .rk-label{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);min-width:200px;text-align:center;background:#14244de6;border-radius:10px;padding:8px 16px;pointer-events:none}" +
+        "#rkProfile .rk-label{min-width:180px;text-align:center;background:#14244de6;border-radius:10px;padding:8px 16px;pointer-events:none}" +
         "#rkProfile .rk-label b{display:block;font-weight:400;font-size:24px}" +
         "#rkProfile .rk-pr{flex:1;overflow:auto;padding:24px 5%;display:flex;flex-direction:column;gap:18px}" +
         "#rkProfile h1{margin:0;font-size:34px;text-shadow:0 3px 0 #000}" +
@@ -471,5 +526,19 @@
         "#rkProfile .rk-stats div{background:#1b1670;border-radius:10px;padding:10px;text-align:center}" +
         "#rkProfile .rk-stats small{display:block;opacity:.8;font-size:13px}#rkProfile .rk-stats b{font-weight:400;font-size:24px}" +
         "#rkProfile .rk-back{position:absolute;left:14px;top:14px;width:auto;margin:0;padding:6px 22px;border:0;border-radius:10px;box-shadow:none;background:#14244d;color:#fff;font-size:30px;cursor:pointer}" +
-        "@media (max-width:700px){#rkProfile{flex-direction:column;background:#3a1fb0}#rkProfile .rk-pl{width:100%;height:42%;flex:none;background:#1470e0}#rkProfile .rk-pr{padding:12px;gap:10px}#rkProfile .rk-stats{grid-template-columns:repeat(2,1fr)}}";
+        "body:has(#rkProfile) #neonDeveloperBadge{display:none!important}" +
+        "#rkProfile .rk-swaps{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;align-items:stretch;gap:10px}" +
+        "#rkProfile .rk-swaps .rk-label{pointer-events:none}" +
+        "#rkProfile .rk-tip{position:absolute;bottom:92px;left:0;right:0;text-align:center;color:#ffd36b;pointer-events:none;text-shadow:0 2px 3px #000}" +
+        "#rkProfile .rk-swaps button,#rkProfile .rk-actions button{width:auto;margin:0;border:0;border-radius:12px;background:#14244d;color:#fff;font:18px 'Lilita One',system-ui;padding:12px 16px;cursor:pointer;box-shadow:0 5px 0 #000;transition:transform .12s}" +
+        "#rkProfile button:hover{filter:brightness(1.25)}#rkProfile button:active{transform:translateY(3px)}#rkProfile button:focus-visible{outline:3px solid #ffd36b}" +
+        "#rkProfile .rk-road{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}" +
+        "#rkProfile .rk-road button{width:auto;min-width:0;margin:0;padding:6px 2px;border:2px solid transparent;border-radius:10px;box-shadow:none;background:#1b1670;color:#fff;font-family:inherit;cursor:pointer}" +
+        "#rkProfile .rk-road img{display:block;width:100%;max-width:56px;margin:auto;filter:grayscale(1);opacity:.45}" +
+        "#rkProfile .rk-road .got img{filter:none;opacity:1}#rkProfile .rk-road .got{border-color:#ffd36b}" +
+        "#rkProfile .rk-road small{display:block;font-size:11px;overflow:hidden}" +
+        "#rkProfile .rk-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:auto;padding-bottom:6px}" +
+        "#rkProfile .rk-actions button{flex:1}" +
+        "#rkProfile .rk-actions .rk-play{flex:1 0 100%;font-size:32px;background:#e23b4e;border:3px solid #ffd36b}" +
+        "@media (max-width:700px){#rkProfile .rk-road{grid-template-columns:repeat(4,1fr)}#rkProfile{flex-direction:column;background:#3a1fb0}#rkProfile .rk-pl{width:100%;height:42%;flex:none;background:#1470e0}#rkProfile .rk-pr{padding:12px;gap:10px}#rkProfile .rk-stats{grid-template-columns:repeat(2,1fr)}}";
 })();
