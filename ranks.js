@@ -667,7 +667,18 @@
         var show = el("button", undefined, "rk-open"), art = el("div", undefined, "rk-shake"), text = el("b", "Touche pour ouvrir");
         var count = el("small", rewards.length + " récompenses");
         art.innerHTML = boxArt(box);
-        show.append(art, text, count);
+        // titre en haut, compteur d'objets en bas à droite
+        var title = el("h2"), left = el("span", undefined, "rk-left");
+        rewards.sort(function (a, b) { return (a.rare ? 1 : 0) - (b.rare ? 1 : 0); }); // les rares à la fin
+        function badge(from) {
+            var rest = rewards.slice(from), rare = rest.some(function (w) { return w.rare; });
+            left.hidden = !rest.length;
+            left.className = "rk-left" + (rare ? " hot" : "");
+            left.innerHTML = (rare ? "BONUS RESTANT(S) : " : "OBJET(S) RESTANT(S) : ") + "<i>" + rest.length + "</i>";
+        }
+        art.className = "rk-fall";
+        badge(0);
+        show.append(title, art, text, count, left);
         var step = 0, last = 0;
         show.onclick = function () {
             if (performance.now() - last < 350) return;
@@ -679,6 +690,8 @@
             void art.offsetWidth; // relance l'animation
             if (step < rewards.length) {
                 var w = rewards[step];
+                badge(step + 1);
+                title.textContent = w.rare ? { cape: "CAPE", trail: "TRAÎNÉE", skin: "SKIN" }[w.kind] : (w.icon === "🪙" ? "PIÈCES" : "DIAMANTS");
                 if (w.rare) {
                     // grosse animation : flash, rayons, confettis
                     art.innerHTML = itemArt(w);
@@ -690,11 +703,13 @@
                     text.textContent = { cape: "NOUVELLE CAPE : ", trail: "NOUVELLE TRAÎNÉE : ", skin: "NOUVEAU SKIN : " }[w.kind] + w.text;
                 } else {
                     art.textContent = w.icon;
-                    text.textContent = w.text;
+                    text.textContent = "x " + w.text.match(/\d+/)[0];
                 }
                 text.className = w.rare ? "rare" : "";
                 count.textContent = (step + 1) + " / " + rewards.length + " · touche pour continuer";
             } else {
+                title.textContent = "RÉCOMPENSES";
+                badge(rewards.length);
                 art.textContent = "🎉";
                 text.className = "";
                 text.textContent = rewards.map(function (w) { return w.text; }).join("  ·  ");
@@ -704,6 +719,22 @@
         };
         document.body.appendChild(show);
         show.focus();
+    }
+
+    // fenêtre « Confirmer l'achat »
+    function confirmBuy(box, screen, tip) {
+        var veil = el("div", undefined, "rk-veil"), win = el("div"), art = el("div");
+        var no = el("button", "✖", "rk-no"), yes = el("button", price(box), "rk-yes");
+        art.innerHTML = boxArt(box);
+        no.onclick = function () { veil.remove(); };
+        yes.onclick = function () {
+            veil.remove();
+            if (openBox(box)) screen.remove();
+            else tip.textContent = "Pas assez de diamants.";
+        };
+        win.append(el("h3", "Confirmer l'achat"), no, el("b", box.name), art, yes);
+        veil.appendChild(win);
+        screen.appendChild(veil);
     }
 
     function openBoxes() {
@@ -716,10 +747,7 @@
             var b = el("button", undefined, "rk-boxcard"), art = el("div");
             art.innerHTML = boxArt(box);
             b.append(art, el("b", box.name), el("small", box.draws + " tirages · " + box.item + " % objet rare"), el("span", price(box)));
-            b.onclick = function () {
-                if (openBox(box)) screen.remove();
-                else tip.textContent = "Pas assez de diamants.";
-            };
+            b.onclick = function () { confirmBuy(box, screen, tip); };
             row.appendChild(b);
         });
         var close = el("button", "Fermer", "rk-shut");
@@ -730,6 +758,8 @@
             test.onclick = function () {
                 screen.remove();
                 play(BOXES[1], [
+                    { icon: "🪙", text: "+179 pièces" },
+                    { icon: "💎", text: "+9 diamants" },
                     { kind: "cape", id: "rs_gold", text: "TEST", rare: true },
                     { kind: "trail", id: "echo_or", color: "#ffc629", text: "TEST", rare: true },
                     { kind: "skin", id: "ninja", text: "TEST", rare: true }
@@ -775,5 +805,17 @@
         "@keyframes rkFlash{to{opacity:0}}@keyframes rkSpin{to{transform:rotate(360deg)}}" +
         "@keyframes rkWave{50%{transform:skewX(5deg)}}" +
         "@keyframes rkConf{to{transform:translate(var(--x),var(--y)) rotate(720deg);opacity:0}}" +
+        ".rk-open,.rk-open.rk-win{background:repeating-conic-gradient(#ffffff0d 0 8deg,#0000 8deg 20deg),#1d2a9e}" +
+        ".rk-open h2{position:relative;z-index:2;margin:0;font-weight:400;font-size:48px;text-shadow:0 4px 0 #000}" +
+        ".rk-fall{animation:rkFall .8s cubic-bezier(.3,1.5,.5,1),rkShake 1s .8s infinite}@keyframes rkFall{from{transform:translateY(-100vh) rotate(-25deg)}}" +
+        ".rk-left{position:absolute;right:16px;bottom:16px;z-index:4;font-size:20px;text-shadow:0 2px 0 #000}" +
+        ".rk-left i{display:inline-block;min-width:44px;margin-left:8px;padding:6px 8px;border-radius:8px;font-style:normal;font-size:26px;background:#e0232e;box-shadow:0 4px 0 #0008}" +
+        ".rk-left.hot i{background:#ffc400;animation:rkBlink .6s infinite}@keyframes rkBlink{50%{background:#fff6b0;transform:scale(1.25);box-shadow:0 0 22px #ffd21f}}" +
+        ".rk-veil{position:fixed;inset:0;display:grid;place-items:center;background:#000b}" +
+        ".rk-veil>div{position:relative;width:min(340px,90vw);padding:0 0 18px;background:#2a5fd0;border:4px solid #0a0a18}" +
+        ".rk-veil h3{margin:0 0 12px;padding:12px;font-weight:400;background:#17336f}.rk-veil b{font-weight:400;font-size:24px}.rk-veil svg{width:180px}" +
+        "#rkShop .rk-veil button{display:block;width:auto;margin:0 auto;border:3px solid #0a0a18;color:#fff;font:22px 'Lilita One',system-ui;cursor:pointer}" +
+        "#rkShop .rk-veil .rk-no{position:absolute;right:6px;top:8px;background:#e23b4e}#rkShop .rk-veil .rk-yes{padding:10px 40px;background:#18a558}" +
+        "@media (prefers-reduced-motion:reduce){.rk-fall,.rk-left.hot i{animation:none}}" +
         "@media (prefers-reduced-motion:reduce){.rk-shake,.rk-pop,.rk-drop,.rk-rays,.rk-capeimg{animation:none}.rk-flash,.rk-conf{display:none}}";
 })();
