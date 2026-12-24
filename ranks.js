@@ -351,4 +351,107 @@
         ".rk-row em{font-style:normal;display:flex;align-items:center;gap:8px}.rk-row img{width:32px;height:32px}" +
         ".rk-row i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;border-radius:50%;font-size:11px}" +
         "@media (max-width:600px){.rk-row{grid-template-columns:24px 1.6fr 1fr 62px 30px;font-size:12px;padding:6px 2px}.rk-row img{width:22px;height:22px}}";
+
+    // ---------- profil : skin et cape à gauche, infos à droite ----------
+    function closeProfile() {
+        var screen = document.getElementById("rkProfile");
+        if (!screen) return;
+        var stage = document.getElementById("nr2Stage"), menu = document.getElementById("menu");
+        stage.removeAttribute("style");
+        menu.insertBefore(stage, menu.querySelector(".nr2-shade"));
+        screen.remove();
+    }
+    function openProfile() {
+        closeProfile();
+        var pseudo = localStorage.getItem("neonPlayerPseudo") || "RUNNER";
+        var screen = el("div"), left = el("div", undefined, "rk-pl"), right = el("div", undefined, "rk-pr");
+        screen.id = "rkProfile";
+
+        var back = el("button", "←", "rk-back");
+        back.setAttribute("aria-label", "Retour");
+        back.onclick = closeProfile;
+
+        var stage = document.getElementById("nr2Stage");
+        stage.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
+        var skin = SHOP_CATALOG.skins.find(function (x) { return x.id === equippedSkin; });
+        var cape = SHOP_CATALOG.capes.find(function (x) { return x.id === equippedCape; });
+        var label = el("div", undefined, "rk-label");
+        label.append(el("b", skin ? skin.name : ""), el("small", cape ? cape.name : "Sans cape"));
+        left.append(stage, label);
+
+        var name = el("div", undefined, "rk-name");
+        name.appendChild(el("b", pseudo));
+        var owned = [];
+        try { owned = JSON.parse(localStorage.getItem("neonBadges")) || []; } catch (e) {}
+        owned.forEach(function (id) {
+            var d = GIFT_EXTRA_ITEMS.badge.find(function (x) { return x.id === id; });
+            if (!d) return;
+            var badge = el("i", d.icon || "★");
+            badge.style.background = d.color || "#8a5cff";
+            badge.title = d.name;
+            name.appendChild(badge);
+        });
+
+        var r = rankOf(playerTrophies), next = RANKS[r + 1];
+        var from = r > 1 ? RANKS[r][1] : 0;
+        var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
+        var rank = el("div", undefined, "rk-rank"), img = el("img"), info = el("div"), bar = el("div", undefined, "rk-bar"), fill = el("i");
+        img.src = "rank-" + r + ".webp";
+        img.alt = "";
+        fill.style.width = pct + "%";
+        bar.appendChild(fill);
+        var goal = r === 0 ? games() + " / " + PLACEMENT + " parties pour être classé" :
+            next ? playerTrophies + " / " + next[1] + " 🏆 vers " + next[0] : playerTrophies + " 🏆";
+        info.append(el("b", RANKS[r][0]), bar, el("small", goal));
+        rank.append(img, info);
+
+        var stats = el("div", undefined, "rk-stats");
+        function stat(title, value) {
+            var box = el("div"), v = el("b", String(value));
+            box.append(el("small", title), v);
+            stats.appendChild(box);
+            return v;
+        }
+        stat("Trophées", "🏆 " + playerTrophies);
+        stat("Parties jouées", games());
+        var classic = stat("Record classique", "…");
+        var noCoin = stat("Record no coin", "…");
+        stat("Pièces", "🪙 " + Number(localStorage.getItem("neonWallet") || 0));
+        stat("Diamants", "💎 " + Number(localStorage.getItem("neonDiamonds") || 0));
+
+        right.append(el("h1", "PROFIL"), name, rank, stats);
+        screen.append(left, right, back);
+        document.body.appendChild(screen);
+
+        if (!supabaseClient) { classic.textContent = noCoin.textContent = "—"; return; }
+        supabaseClient.from("neon_scores").select("score, time_seconds, game_mode").eq("player_pseudo", pseudo).then(function (res) {
+            if (res.error) { classic.textContent = noCoin.textContent = "—"; return; }
+            function best(mode, key) {
+                return Math.max.apply(null, [0].concat(res.data.filter(function (x) { return x.game_mode === mode; })
+                    .map(function (x) { return Number(x[key]) || 0; })));
+            }
+            classic.textContent = best("classic", "score");
+            noCoin.textContent = best("nocoin", "time_seconds").toFixed(2) + " s";
+        });
+    }
+    window.openAccount = openProfile;
+    window.addEventListener("keydown", function (e) { if (e.key === "Escape") closeProfile(); });
+
+    css.textContent +=
+        "#rkProfile{position:fixed;inset:0;z-index:100000;display:flex;color:#fff;font-family:'Lilita One',system-ui,sans-serif;background:linear-gradient(100deg,#1470e0 0 44%,#05060c 44% 44.6%,#3a1fb0 44.6%)}" +
+        "#rkProfile .rk-pl{position:relative;width:44%;background:radial-gradient(circle at 50% 50%,#35b7ff,transparent 65%)}" +
+        "#rkProfile .rk-label{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);min-width:200px;text-align:center;background:#14244de6;border-radius:10px;padding:8px 16px;pointer-events:none}" +
+        "#rkProfile .rk-label b{display:block;font-weight:400;font-size:24px}" +
+        "#rkProfile .rk-pr{flex:1;overflow:auto;padding:24px 5%;display:flex;flex-direction:column;gap:18px}" +
+        "#rkProfile h1{margin:0;font-size:34px;text-shadow:0 3px 0 #000}" +
+        "#rkProfile .rk-name{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#14244d;border-radius:12px;padding:12px 18px;font-size:30px}" +
+        "#rkProfile .rk-name b{font-weight:400}#rkProfile .rk-name i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:16px}" +
+        "#rkProfile .rk-rank{display:flex;align-items:center;gap:14px}#rkProfile .rk-rank img{width:96px;height:96px}" +
+        "#rkProfile .rk-rank>div{flex:1}#rkProfile .rk-rank b{font-weight:400;font-size:24px}" +
+        "#rkProfile .rk-bar{height:18px;max-width:none;margin:6px 0;background:#14082e;border:2px solid #000}#rkProfile .rk-bar i{background:#ff9d1e}" +
+        "#rkProfile .rk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}" +
+        "#rkProfile .rk-stats div{background:#1b1670;border-radius:10px;padding:10px;text-align:center}" +
+        "#rkProfile .rk-stats small{display:block;opacity:.8;font-size:13px}#rkProfile .rk-stats b{font-weight:400;font-size:24px}" +
+        "#rkProfile .rk-back{position:absolute;left:14px;top:14px;width:auto;margin:0;padding:6px 22px;border:0;border-radius:10px;box-shadow:none;background:#14244d;color:#fff;font-size:30px;cursor:pointer}" +
+        "@media (max-width:700px){#rkProfile{flex-direction:column;background:#3a1fb0}#rkProfile .rk-pl{width:100%;height:42%;flex:none;background:#1470e0}#rkProfile .rk-pr{padding:12px;gap:10px}#rkProfile .rk-stats{grid-template-columns:repeat(2,1fr)}}";
 })();
