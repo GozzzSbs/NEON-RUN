@@ -6,7 +6,9 @@
     var ghosts = [], tick = 0, made = 0, lastTarget = null, v = new THREE.Vector3();
 
     function equipped() { return localStorage.getItem("neonEquippedTrail") || ""; }
-    var COLORS = { lane_echo: 0x35dcff, echo_or: 0xffc629, echo_rose: 0xff4fc3, echo_vert: 0x3dff8a, echo_feu: 0xff5a1f, echo_arc: null };
+    var COLORS = { lane_echo: 0x35dcff, echo_arc: null };
+    // un ancien écho supprimé qui était équipé est remplacé par l'écho de base
+    if (equipped() && !(equipped() in COLORS)) localStorage.setItem("neonEquippedTrail", "lane_echo");
     function equip(id) { localStorage.setItem("neonEquippedTrail", id); clear(); }
 
     function remove(g) {

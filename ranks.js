@@ -548,8 +548,7 @@
         { id: "mega", name: "Méga Boîte Néon", price: 80, money: "diamonds", draws: 6, item: 10, c1: "#d66bff", c2: "#3b147f", trim: "#5dffd2" }
     ];
     // traînées qu'on ne trouve que dans les boîtes
-    var TRAILS = [["echo_or", "Écho doré", "#ffc629"], ["echo_rose", "Écho rose", "#ff4fc3"], ["echo_vert", "Écho vert", "#3dff8a"],
-                  ["echo_feu", "Écho de feu", "#ff5a1f"], ["echo_arc", "Écho arc-en-ciel", "#b06bff"]];
+    var TRAILS = [["echo_arc", "Écho arc-en-ciel", "#b06bff"]];
     function ownedTrails() {
         try { return JSON.parse(localStorage.getItem("neonOwnedTrails")) || []; } catch (e) { return []; }
     }
