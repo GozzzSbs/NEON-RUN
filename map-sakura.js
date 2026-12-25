@@ -16,7 +16,8 @@
                 if (!o.isMesh) return;
                 if (!materiaux.has(o.material)) {
                     if (o.material.map) o.material.map.encoding = THREE.LinearEncoding;
-                    var m = new THREE.MeshBasicMaterial({ map: o.material.map, side: THREE.DoubleSide });
+                    var m = new THREE.MeshBasicMaterial({ map: o.material.map, side: THREE.DoubleSide,
+                        color: nom === "Japon_Decor" ? 0xc0acd8 : 0x6f6aa8 });   // teintes de nuit
                     m.userData.shared = true;
                     materiaux.set(o.material, m);
                 }
@@ -32,8 +33,25 @@
         segment.add(model);
         closeSides(segment, {
             rock: "#e8dcc0", shades: ["#e4d7bb", "#ebe0c5"],
-            wallTint: 0xffffff, ground: 0x8a7458, center: 0
+            wallTint: 0x5c5890, ground: 0x2c2540, center: 0
         });
+        // halo des lanternes, à l'emplacement de chacune
+        var c = document.createElement("canvas");
+        c.width = c.height = 64;
+        var g = c.getContext("2d"), d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        d.addColorStop(0, "rgba(255,225,150,1)");
+        d.addColorStop(1, "rgba(255,170,60,0)");
+        g.fillStyle = d;
+        g.fillRect(0, 0, 64, 64);
+        var halo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false });
+        for (var k = 0; k < 5; k++) {
+            [-4.6, 4.6].forEach(function (z) {
+                var lumiere = new THREE.Sprite(halo);
+                lumiere.position.set(-130.76 + 42.22 * (k + 0.5) / 5 + 3.82 + 109.6, 1.55, z);
+                lumiere.scale.set(3, 3, 1);
+                segment.add(lumiere);
+            });
+        }
         for (var i = 0; i < SUBWAY_COUNT; i++) {
             var piece = segment.clone();
             piece.rotation.y = Math.PI / 2;
@@ -50,7 +68,7 @@
         c.width = l;
         c.height = h;
         dessin(c.getContext("2d"), l, h);
-        return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) });
+        return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0xbdb4e6 });
     }
     function rect(g, couleur, x, y, l, h) { g.fillStyle = couleur; g.fillRect(x, y, l, h); }
     function fleur(g, x, y, r) {
@@ -146,10 +164,11 @@
     var ciel = window.applyMapSky;
     window.applyMapSky = function () {
         if (selectedMap !== "sakura") { afficher(false); return ciel.apply(this, arguments); }
-        setStpeteNight(false);
-        scene.background = new THREE.Color(0xffd9e8);
-        scene.fog = new THREE.Fog(0xffd9e8, 70, 230);
-        floor.material.color.setHex(0x8a7458);
+        setStpeteNight(true);     // ciel sombre et lune
+        snow.visible = false;     // sans la neige de St. Petersburg
+        scene.background = new THREE.Color(0x2a1848);
+        scene.fog = new THREE.Fog(0x2a1848, 60, 210);
+        floor.material.color.setHex(0x3a3058);
         afficher(true);
     };
 
