@@ -9,6 +9,53 @@
     var tris, tri = new THREE.Triangle(), keys = {}, stick = { x: 0, y: 0 }, ghosts = [], ghostT = 0, clock = new THREE.Clock();
     var ray = new THREE.Ray(), hit = new THREE.Vector3(), nrm = new THREE.Vector3();
 
+    // disque flou : sert aux pétales et aux halos des lumières
+    function rond(rgb) {
+        var c = document.createElement("canvas"); c.width = c.height = 64;
+        var g = c.getContext("2d"), d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        d.addColorStop(0, "rgba(" + rgb + ",1)"); d.addColorStop(0.55, "rgba(" + rgb + ",0.6)"); d.addColorStop(1, "rgba(" + rgb + ",0)");
+        g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+    }
+
+    // lanternes en pierre et lampadaires le long de l'allée
+    function eclairer() {
+        var pierre = new THREE.MeshLambertMaterial({ color: 0x9a9aa6 }), bois = new THREE.MeshLambertMaterial({ color: 0x2b1d1a });
+        var flamme = new THREE.MeshBasicMaterial({ color: 0xffd27a }), papier = new THREE.MeshBasicMaterial({ color: 0xff5a3c });
+        var halo = new THREE.SpriteMaterial({ map: rond("255,180,90"), blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 });
+        function bloc(g, mat, l, h, p, x, y, z) {
+            var m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mat); m.position.set(x || 0, y, z || 0); g.add(m);
+        }
+        function lueur(g, x, y, taille) {
+            var s = new THREE.Sprite(halo); s.position.set(x, y, 0); s.scale.set(taille, taille, 1); g.add(s);
+        }
+        function poser(g, x, z) {
+            var y = floorAt(x, z, 4);
+            if (!isFinite(y)) return false;
+            g.position.set(x, y, z); scene.add(g); return true;
+        }
+        function lanterne(x, z) {
+            var g = new THREE.Group();
+            bloc(g, pierre, 0.6, 0.2, 0.6, 0, 0.1); bloc(g, pierre, 0.22, 0.7, 0.22, 0, 0.55);
+            bloc(g, flamme, 0.42, 0.34, 0.42, 0, 1.07); bloc(g, pierre, 0.82, 0.14, 0.82, 0, 1.31);
+            bloc(g, pierre, 0.2, 0.18, 0.2, 0, 1.47); lueur(g, 0, 1.07, 2);
+            poser(g, x, z);
+        }
+        function lampadaire(x, z, avecLumiere) {
+            var g = new THREE.Group(), c = x < 0 ? 1 : -1;     // le bras penche vers l'allée
+            bloc(g, bois, 0.18, 3.4, 0.18, 0, 1.7); bloc(g, bois, 0.9, 0.12, 0.12, c * 0.4, 3.3);
+            bloc(g, papier, 0.45, 0.6, 0.45, c * 0.75, 2.85);
+            bloc(g, bois, 0.55, 0.08, 0.55, c * 0.75, 3.17); bloc(g, bois, 0.55, 0.08, 0.55, c * 0.75, 2.53);
+            lueur(g, c * 0.75, 2.85, 2.8);
+            if (poser(g, x, z) && avecLumiere) {
+                var p = new THREE.PointLight(0xff9a50, 1.1, 14, 1.6); p.position.set(c * 0.75, 2.8, 0); g.add(p);
+            }
+        }
+        for (var z = 44, n = 0; z >= -12; z -= 8, n++) { lanterne(-3.2, z); lanterne(3.2, z); }
+        for (var k = 0, z2 = 40; z2 >= -8; z2 -= 16, k++) { lampadaire(-7, z2, true); lampadaire(7, z2, true); }
+        [[-18, 30], [18, 30], [-18, 6], [18, 6], [-30, 46], [30, 46]].forEach(function (p) { lampadaire(p[0], p[1], false); });
+    }
+
     // pétales de cerisier qui tombent autour du joueur
     var petals;
     function decorate() {
@@ -17,7 +64,7 @@
             pts[n] = Math.random() * 40 - 20; pts[n + 1] = Math.random() * 16; pts[n + 2] = Math.random() * 40 - 20;
         }
         var geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pts, 3));
-        petals = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffb3cf, size: 0.13 }));
+        petals = new THREE.Points(geo, new THREE.PointsMaterial({ map: rond("255,179,207"), size: 0.16, transparent: true, depthWrite: false }));
         petals.frustumCulled = false; scene.add(petals);
     }
     function fall(dt, t) {
@@ -32,7 +79,7 @@
     }
 
     // ----- graphismes : ciel, brume, ombres, eau animée -----
-    var HORIZON = 0xd6ecf7, sky, sun, waterTime = { value: 0 }, SUN = new THREE.Vector3(18, 26, 14), slow = 0, seen = 0;
+    var HORIZON = 0x241c4a, sky, sun, waterTime = { value: 0 }, SUN = new THREE.Vector3(-14, 16, -30), slow = 0, seen = 0;
     function potato() { return document.body.classList.contains("potato"); }
     function setQuality() {
         renderer.setPixelRatio(potato() ? 0.8 : Math.min(window.devicePixelRatio || 1, 1.75));
@@ -42,7 +89,7 @@
     function makeSky() {
         sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 16), new THREE.ShaderMaterial({
             side: THREE.BackSide, depthWrite: false, fog: false,
-            uniforms: { horizon: { value: new THREE.Color(HORIZON) }, top: { value: new THREE.Color(0x3f8fe0) }, sunDir: { value: SUN.clone().normalize() }, time: waterTime },
+            uniforms: { horizon: { value: new THREE.Color(HORIZON) }, top: { value: new THREE.Color(0x070a22) }, sunDir: { value: SUN.clone().normalize() }, time: waterTime },
             vertexShader: "varying vec3 d; void main() { d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
             fragmentShader: "uniform vec3 horizon, top, sunDir; uniform float time; varying vec3 d;" +
                 "float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
@@ -52,8 +99,9 @@
                 " vec3 c = mix(horizon, top, pow(y, 0.55));" +
                 " vec2 p = v.xz / (y + 0.18) * 1.6 + time * 0.012;" +
                 " float cloud = n(p) * 0.55 + n(p * 2.3) * 0.3 + n(p * 5.1) * 0.15;" +
-                " c = mix(c, vec3(1.0), smoothstep(0.52, 0.8, cloud) * smoothstep(0.03, 0.25, y));" +
-                " float s = max(dot(v, sunDir), 0.0); c += vec3(1.0, 0.85, 0.55) * (pow(s, 900.0) + pow(s, 12.0) * 0.18);" +
+                " c = mix(c, vec3(0.17, 0.15, 0.32), smoothstep(0.52, 0.8, cloud) * smoothstep(0.03, 0.25, y));" +
+                " float s = max(dot(v, sunDir), 0.0); c += vec3(0.85, 0.9, 1.0) * (smoothstep(0.9990, 0.9993, s) + pow(s, 60.0) * 0.22);" +
+                " c += vec3(step(0.996, h(floor(v.xz / (y + 0.3) * 260.0)))) * smoothstep(0.08, 0.3, y) * (1.0 - cloud);" +
                 " gl_FragColor = vec4(c, 1.0); }"
         }));
         sky.frustumCulled = false; scene.add(sky);
@@ -105,7 +153,7 @@
         function load() {
             var draco = new THREE.DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/");
             new THREE.GLTFLoader().setDRACOLoader(draco).load("japon.glb", function (g) {
-                map = g.scene; map.scale.setScalar(MAP_SCALE); scene.add(map); index(map); beautify(map); decorate();
+                map = g.scene; map.scale.setScalar(MAP_SCALE); scene.add(map); index(map); beautify(map); decorate(); eclairer();
                 draco.dispose();
                 info.innerHTML = help; respawn();
             }, undefined, fail);
@@ -165,10 +213,10 @@
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
         renderer.outputEncoding = THREE.sRGBEncoding;
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x9fd4f5);
+        scene.background = new THREE.Color(HORIZON);
         camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
-        scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x7a7050, 0.75));
-        sun = new THREE.DirectionalLight(0xffe6bf, 0.95); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
+        scene.add(new THREE.HemisphereLight(0x7a82d0, 0x2a2238, 0.55));
+        sun = new THREE.DirectionalLight(0x9fb4ff, 0.4); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
         var sc = sun.shadow.camera; sc.left = sc.bottom = -28; sc.right = sc.top = 28; sc.near = 1; sc.far = 90;
@@ -450,10 +498,12 @@
             loading = true;
             loadMap(info, help);
         }
+        if (window.NeonAudio) { NeonAudio.init(); NeonAudio.japon(true); }
         connect(); clock.getDelta(); frame();
     }
     function close() {
         open = false;
+        if (window.NeonAudio) NeonAudio.japon(false);
         disconnect();
         ghosts.forEach(clearGhost); ghosts = [];
         NeonAvatar.release();

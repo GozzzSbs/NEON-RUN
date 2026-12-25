@@ -49,8 +49,39 @@
     lobbyTrack.addEventListener("error", function () { lobbyReady = false; });
     lobbyTrack.src = "lobby-music.mp3";
 
+    // ---------- musique de l'open world : japon-music.mp3, sinon une mélodie koto jouée par le jeu ----------
+    var japon = false, japonReady = false, japonTrack = new Audio();
+    japonTrack.loop = true;
+    japonTrack.preload = "auto";
+    japonTrack.addEventListener("canplay", function () { japonReady = true; });
+    japonTrack.addEventListener("error", function () { japonReady = false; });
+    japonTrack.src = "japon-music.mp3";
+
+    function updateJaponTrack() {
+        var wanted = japon && japonReady && !muted && cfg().music && !document.hidden;
+        japonTrack.volume = Math.min(1, 0.45 * musicScale());
+        if (wanted && japonTrack.paused) {
+            var p = japonTrack.play();
+            if (p) p.catch(function () {});
+        } else if (!wanted && !japonTrack.paused) japonTrack.pause();
+    }
+
+    // gamme japonaise (miyako-bushi), phrases lentes ; 0 = silence
+    var KOTO = [440, 0, 466, 0, 587, 0, 0, 0, 659, 0, 587, 0, 466, 0, 0, 0,
+                440, 0, 0, 0, 349, 0, 330, 0, 440, 0, 0, 0, 0, 0, 0, 0,
+                659, 0, 698, 0, 880, 0, 0, 0, 698, 0, 659, 0, 587, 0, 0, 0,
+                466, 0, 587, 0, 466, 0, 440, 0, 330, 0, 0, 0, 0, 0, 0, 0];
+    function playKoto(i, t) {
+        var f = KOTO[i % KOTO.length];
+        if (f) {
+            tone(f, "triangle", t, 1.4, 0.2, { bus: musicBus });
+            tone(f * 2, "sine", t, 0.5, 0.05, { bus: musicBus });
+        }
+        if (i % 32 === 0) tone(i % 64 ? 147 : 110, "sine", t, 4.5, 0.12, { bus: musicBus });
+    }
+
     function updateLobbyTrack() {
-        var wanted = lobbyReady && mode === "menu" && !muted && cfg().music && !document.hidden;
+        var wanted = !japon && lobbyReady && mode === "menu" && !muted && cfg().music && !document.hidden;
         lobbyTrack.volume = Math.min(1, 0.5 * musicScale()) * (ducked ? 0.3 : 1);
         if (wanted && lobbyTrack.paused) {
             var p = lobbyTrack.play();
@@ -167,12 +198,14 @@
     // ---------- musique ----------
     function tick() {
         if (!ctx) return;
-        var dur = 60 / (mode === "game" ? 132 : 108) / 4;
+        var dur = japon ? 0.27 : 60 / (mode === "game" ? 132 : 108) / 4;
         updateLobbyTrack();
-        var musicOn = cfg().music && !(mode === "menu" && lobbyReady);
+        updateJaponTrack();
+        var musicOn = cfg().music && !(japon ? japonReady : mode === "menu" && lobbyReady);
         while (nextTime < ctx.currentTime + 0.15) {
             if (musicOn) {
-                playCarol(step, nextTime, dur);
+                if (japon) playKoto(step, nextTime);
+                else playCarol(step, nextTime, dur);
             }
             nextTime += dur;
             step = (step + 1) % 256;
@@ -238,6 +271,7 @@
             mode = m;
         },
         duck: setDuck,
+        japon: function (on) { if (!!on !== japon) step = 0; japon = !!on; },
         isMuted: function () { return muted; }
     };
 
