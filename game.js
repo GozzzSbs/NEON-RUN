@@ -3413,6 +3413,20 @@ function createLavaPlatform(voie, z, fragile) {
     lavaPlatforms.push({ object: wagon, lane: voie, fragile: fragile, temps: 0, chute: 0, alerte: alerte });
 }
 
+// les pièces sont des pièges : on en met partout sauf sur le chemin à suivre
+function poserPieces(z, ancienne) {
+    const hauteur = LAVA_PLATFORM_TOP + 1.1;
+    lavaPlatforms.slice(-3).forEach(w => {
+        if (w.fragile || w.lane === voieSure || w.lane === ancienne) return;
+        [4, 0, -4].forEach(d => createCoin(w.lane, z + d, hauteur));
+    });
+    // quand le chemin change de voie, deux pièces obligent à slalomer
+    if (ancienne !== voieSure) {
+        createCoin(voieSure, z + 4, hauteur);
+        createCoin(ancienne, z - 4, hauteur);
+    }
+}
+
 // une rangée = 3 wagons ; on garde toujours un chemin solide
 function spawnLavaSegment(z) {
     numeroRangee++;
@@ -3423,22 +3437,15 @@ function spawnLavaSegment(z) {
     }
     for (let voie = 0; voie < 3; voie++) {
         const protege = voie === voieSure || voie === ancienne;
-        createLavaPlatform(voie, z, numeroRangee > 5 && !protege && Math.random() < 0.7);
+        createLavaPlatform(voie, z, numeroRangee > 5 && !protege && Math.random() < 0.5);
     }
+    poserPieces(z, ancienne);
 }
 
 function remplirLave() {
     while (fondLave > -260) {
         fondLave -= WAGON_PAS;
         spawnLavaSegment(fondLave);
-    }
-    while (prochainePiece > fondLave) {
-        const voie = SLALOM[numeroPiece % SLALOM.length];
-        const solide = !lavaPlatforms.some(w => w.fragile && w.lane === voie &&
-            Math.abs(w.object.position.z - prochainePiece) < WAGON_PAS / 2);
-        if (solide) createCoin(voie, prochainePiece, (-prochainePiece + distanceDepart < RAMPE_HAUT ? 0 : LAVA_PLATFORM_TOP) + 1.1);
-        numeroPiece++;
-        prochainePiece -= PIECE_ECART;
     }
 }
 
@@ -3457,6 +3464,8 @@ function resetLavaPlatforms() {
     numeroPiece = 0;
     fondLave = -RAMPE_HAUT + WAGON_PAS / 2;
     prochainePiece = -18; // premières pièces au sol
+    // au sol, avant la rampe : des pièces sur les côtés
+    [-20, -28, -36].forEach(z => [0, 2].forEach(v => createCoin(v, z, 1.1)));
     remplirLave();
 }
 
@@ -4407,7 +4416,7 @@ function selectMode(mode, button) {
     const descriptions = {
         classic: "🚆 Évite les trains et les barrières.\n⬆️ Saute par-dessus les obstacles.\n🏃 Glisse pour éviter les obstacles en hauteur.\n🪙 Ramasse les pièces et bats ton record !",
         nocoin: "🚫🪙 Ne touche aucune pièce !\n🚆 Évite les trains et les barrières.\n🏃 Concentre-toi sur les obstacles !",
-        lava: "🌋 La voie est devenue de la lave !\n🚃 Les wagons qui tremblent vont tomber : change de voie !\n🏃 Évite de tomber dans la lave !",
+        lava: "🌋 La voie est devenue de la lave !\n🚃 Les wagons qui tremblent vont tomber : change de voie !\n🚫🪙 Ne touche aucune pièce !\n🏃 Évite de tomber dans la lave !",
         metro: "🚇 Bienvenue dans le métro !\n🚆 Attention aux trains qui arrivent !\n⚠️ Évite les obstacles sur les rails.\n🏃 Survis le plus longtemps possible !"
     };
 
@@ -4636,7 +4645,7 @@ function checkCollisions() {
             coin.parent.remove(coin);
             coinObjects.splice(i, 1);
 
-            if (selectedMode === "nocoin" || window.neonDuel) {
+            if (selectedMode === "nocoin" || selectedMode === "lava" || window.neonDuel) {
                 endGame("Tu as ramassé une pièce !");
                 return;
             }
