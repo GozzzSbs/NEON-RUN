@@ -243,6 +243,44 @@
         }
     };
 
+    // mode lave : on rehausse les portiques pour que la caméra passe toujours dessous
+    var portiquesHauts = false;
+    function rehausserPortiques(oui) {
+        if (oui === portiquesHauts || !decor.children.length) return;
+        portiquesHauts = oui;
+        var faites = new Set(), v = new THREE.Vector3();
+        decor.children.forEach(function (piece) {
+            piece.traverse(function (o) {
+                if (!o.isMesh || faites.has(o.geometry)) return;
+                faites.add(o.geometry);
+                var vers = new THREE.Matrix4();
+                for (var p = o; p !== piece; p = p.parent) { p.updateMatrix(); vers.premultiply(p.matrix); }
+                var retour = vers.clone().invert(), pos = o.geometry.attributes.position, g = o.geometry;
+                if (!g.userData.origine) {
+                    var hauts = [];
+                    for (var i = 0; i < pos.count; i++) {
+                        v.fromBufferAttribute(pos, i);
+                        var brut = v.clone();
+                        v.applyMatrix4(vers);
+                        // sommets des portiques : au-dessus de la voie, très haut
+                        if (v.y * SUBWAY_SCALE * DECOR_HAUTEUR > 12 && Math.abs(v.z * SUBWAY_SCALE) < 10) {
+                            v.y += 10 / (SUBWAY_SCALE * DECOR_HAUTEUR);
+                            hauts.push({ i: i, bas: brut, haut: v.clone().applyMatrix4(retour) });
+                        }
+                    }
+                    g.userData.origine = hauts;
+                }
+                g.userData.origine.forEach(function (s) {
+                    var c = oui ? s.haut : s.bas;
+                    pos.setXYZ(s.i, c.x, c.y, c.z);
+                });
+                pos.needsUpdate = true;
+                g.computeBoundingBox();
+                g.computeBoundingSphere();
+            });
+        });
+    }
+
     function afficher(oui) {
         decor.visible = oui && !isPotato();
         petales.visible(oui && !isPotato());
@@ -288,6 +326,7 @@
         var dt = Math.min(horloge.getDelta(), 0.05);
         if (map !== "sakura") return;
         decor.position.y = selectedMode === "lava" ? -4 : 0;
+        rehausserPortiques(selectedMode === "lava");
         afficher(selectedMode !== "metro");
         decor.children.forEach(function (piece) {
             piece.position.z += vitesse;
