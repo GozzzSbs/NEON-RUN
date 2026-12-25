@@ -17,7 +17,7 @@
             pts[n] = Math.random() * 40 - 20; pts[n + 1] = Math.random() * 16; pts[n + 2] = Math.random() * 40 - 20;
         }
         var geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pts, 3));
-        petals = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffb3cf, size: 0.13 }));
+        petals = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xb98ab4, size: 0.13 }));
         petals.frustumCulled = false; scene.add(petals);
     }
     function fall(dt, t) {
@@ -32,7 +32,7 @@
     }
 
     // ----- graphismes : ciel, brume, ombres, eau animée -----
-    var HORIZON = 0xd6ecf7, sky, sun, waterTime = { value: 0 }, SUN = new THREE.Vector3(18, 26, 14), slow = 0, seen = 0;
+    var HORIZON = 0x1b2350, sky, sun, waterTime = { value: 0 }, SUN = new THREE.Vector3(18, 26, 14), slow = 0, seen = 0, lantern;
     function potato() { return document.body.classList.contains("potato"); }
     function setQuality() {
         renderer.setPixelRatio(potato() ? 0.8 : Math.min(window.devicePixelRatio || 1, 1.75));
@@ -42,9 +42,9 @@
     function makeSky() {
         sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 16), new THREE.ShaderMaterial({
             side: THREE.BackSide, depthWrite: false, fog: false,
-            uniforms: { horizon: { value: new THREE.Color(HORIZON) }, top: { value: new THREE.Color(0x3f8fe0) }, sunDir: { value: SUN.clone().normalize() }, time: waterTime },
+            uniforms: { horizon: { value: new THREE.Color(HORIZON) }, top: { value: new THREE.Color(0x050818) }, moonDir: { value: new THREE.Vector3(-0.25, 0.3, -1).normalize() }, sunDir: { value: SUN.clone().normalize() }, time: waterTime },
             vertexShader: "varying vec3 d; void main() { d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-            fragmentShader: "uniform vec3 horizon, top, sunDir; uniform float time; varying vec3 d;" +
+            fragmentShader: "uniform vec3 horizon, top, moonDir; uniform float time; varying vec3 d;" +
                 "float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
                 "float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);" +
                 " return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }" +
@@ -52,8 +52,10 @@
                 " vec3 c = mix(horizon, top, pow(y, 0.55));" +
                 " vec2 p = v.xz / (y + 0.18) * 1.6 + time * 0.012;" +
                 " float cloud = n(p) * 0.55 + n(p * 2.3) * 0.3 + n(p * 5.1) * 0.15;" +
-                " c = mix(c, vec3(1.0), smoothstep(0.52, 0.8, cloud) * smoothstep(0.03, 0.25, y));" +
-                " float s = max(dot(v, sunDir), 0.0); c += vec3(1.0, 0.85, 0.55) * (pow(s, 900.0) + pow(s, 12.0) * 0.18);" +
+                " vec3 q = v * 160.0; float e = h(floor(q.xy) + floor(q.z) * 17.0);" +
+                " c += vec3(step(0.992, e)) * (1.0 - smoothstep(0.1, 0.45, length(fract(q) - 0.5))) * smoothstep(0.03, 0.2, y) * (0.75 + 0.25 * sin(time * 3.0 + e * 900.0));" +
+                " c = mix(c, vec3(0.13, 0.15, 0.3), smoothstep(0.52, 0.8, cloud) * smoothstep(0.03, 0.25, y));" +
+                " float s = max(dot(v, moonDir), 0.0); c = mix(c, vec3(0.96, 0.95, 0.86), smoothstep(0.9990, 0.9993, s)); c += vec3(0.45, 0.55, 0.9) * pow(s, 80.0) * 0.35;" +
                 " gl_FragColor = vec4(c, 1.0); }"
         }));
         sky.frustumCulled = false; scene.add(sky);
@@ -90,6 +92,7 @@
     function graphics(dt) {
         waterTime.value += dt;
         sky.position.copy(camera.position);
+        lantern.position.set(pos.x, pos.y + 2.2, pos.z);
         // le soleil suit le joueur : les ombres restent précises autour de lui
         sun.position.copy(pos).add(SUN); sun.target.position.copy(pos); sun.target.updateMatrixWorld();
         shadows(NeonAvatar.hero);
@@ -151,7 +154,7 @@
     function size0() { renderer.setSize(1, 1, false); } // force le redimensionnement à l'image suivante
     function build() {
         ui = document.createElement("div");
-        ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#9fd4f5;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
+        ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#1b2350;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
         ui.innerHTML = '<canvas style="width:100%;height:100%;display:block"></canvas>' +
             '<button data-x style="position:absolute;top:14px;left:14px;padding:10px 18px;border:0;border-radius:99px;background:#c41f38;color:#fff;font:inherit;font-size:18px">← LOBBY</button>' +
             '<div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:22px;text-shadow:0 2px 3px #000;pointer-events:none">🌸 JAPON 🏯</div>' +
@@ -166,13 +169,14 @@
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
         renderer.outputEncoding = THREE.sRGBEncoding;
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x9fd4f5);
+        scene.background = new THREE.Color(HORIZON);
         camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
-        scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x7a7050, 0.75));
-        sun = new THREE.DirectionalLight(0xffe6bf, 0.95); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
+        scene.add(new THREE.HemisphereLight(0x6c7fd0, 0x2a2038, 0.42));
+        sun = new THREE.DirectionalLight(0x9fb4ff, 0.42); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
         var sc = sun.shadow.camera; sc.left = sc.bottom = -28; sc.right = sc.top = 28; sc.near = 1; sc.far = 90;
+        lantern = new THREE.PointLight(0xffb866, 0.9, 14, 2); scene.add(lantern); // lumière chaude autour du joueur
         makeSky();
         window.addEventListener("neon-settings", function () { setQuality(); size0(); });
 
