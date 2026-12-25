@@ -59,7 +59,7 @@
 
     function updateJaponTrack() {
         var wanted = japon && japonReady && !muted && cfg().music && !document.hidden;
-        japonTrack.volume = Math.min(1, 0.45 * musicScale());
+        japonTrack.volume = Math.min(1, 0.45 * musicScale()) * (ducked ? 0.3 : 1);
         if (wanted && japonTrack.paused) {
             var p = japonTrack.play();
             if (p) p.catch(function () {});
@@ -198,6 +198,9 @@
     // ---------- musique ----------
     function tick() {
         if (!ctx) return;
+        // map JAPON choisie : on passe sur la musique japonaise (menu et course)
+        var sakura = typeof selectedMap !== "undefined" && selectedMap === "sakura";
+        if (sakura !== japon) { step = 0; japon = sakura; }
         var dur = japon ? 0.27 : 60 / (mode === "game" ? 132 : 108) / 4;
         updateLobbyTrack();
         updateJaponTrack();

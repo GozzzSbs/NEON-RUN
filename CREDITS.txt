@@ -13,3 +13,6 @@ Source : https://sketchfab.com/3d-models/lowpoly-3d-train-eefc996de2be46fa8eccc6
 "Jake Mario" (https://sketchfab.com/3d-models/jake-mario-46dc832d893a4fb49801248ba71849b6) par Jamessmartguy, licence CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Squelette et animations ajoutés.
 
 openworld.glb : "Subway Surfers Environment" par Subs (https://sketchfab.com/Subsarts), CC BY 4.0
+
+
+Musique japonaise (japon-music.mp3) : "Shizuka" par AERØHEAD (https://soundcloud.com/aerohead), licence CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
