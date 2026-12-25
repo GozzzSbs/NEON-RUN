@@ -3297,6 +3297,7 @@ function setLavaVisuals(enabled) {
     });
 
     lavaGroup.visible = enabled;
+    if (!enabled) retirerDepart();
 
     scene.background = new THREE.Color(
         enabled ? 0x260b12 : 0x55baff
@@ -3336,6 +3337,54 @@ function kitWagon() {
         vitre: mat(0x2a2c48)
     };
     return wagonKit;
+}
+
+// ----- départ au sol + rampe vers les toits -----
+const RAMPE_BAS = 55, RAMPE_HAUT = 69;   // distance jusqu'au bas et au haut de la rampe
+let departLave = null;
+let distanceDepart = 0;
+
+function retirerDepart() {
+    if (departLave) scene.remove(departLave);
+    departLave = null;
+}
+
+function creerDepart() {
+    retirerDepart();
+    departLave = new THREE.Group();
+    const blanc = new THREE.MeshBasicMaterial({ color: 0xe8f4ff });
+    const boite = (parent, w, h, d, m, x, y, z) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+        mesh.position.set(x, y, z);
+        parent.add(mesh);
+        return mesh;
+    };
+    const chevron = (parent, y, z) => [-1, 1].forEach(c => {
+        boite(parent, 0.8, 0.04, 0.22, blanc, c * 0.36, y, z).rotation.y = -c * 0.35;
+    });
+    const longueur = RAMPE_HAUT + 14;
+    const milieu = 14 - longueur / 2;
+    boite(departLave, 10, 0.3, longueur, mat(0x2a1512), 0, -0.17, milieu);
+    lanePositions.forEach(x => [-0.95, 0.95].forEach(e =>
+        boite(departLave, 0.14, 0.03, longueur, blanc, x + e, 0, milieu)));
+    for (let z = -6; z > -RAMPE_BAS; z -= 7) chevron(departLave, 0.03, z);
+
+    const rampe = new THREE.Group();
+    const long = Math.hypot(RAMPE_HAUT - RAMPE_BAS, LAVA_PLATFORM_TOP);
+    boite(rampe, 2.5, 0.2, long, mat(0xb9b6bd), 0, -0.1, 0);
+    [-1.3, 1.3].forEach(x => boite(rampe, 0.14, 0.3, long, mat(0xffd23f), x, 0.08, 0));
+    for (let z = long / 2 - 2; z > -long / 2 + 1; z -= 2.6) chevron(rampe, 0.03, z);
+    rampe.position.set(0, LAVA_PLATFORM_TOP / 2, -(RAMPE_BAS + RAMPE_HAUT) / 2);
+    rampe.rotation.x = Math.atan2(LAVA_PLATFORM_TOP, RAMPE_HAUT - RAMPE_BAS);
+    departLave.add(rampe);
+    scene.add(departLave);
+}
+
+// hauteur du sol sous le joueur
+function hauteurLave() {
+    if (distanceDepart >= RAMPE_HAUT) return LAVA_PLATFORM_TOP;
+    if (distanceDepart <= RAMPE_BAS || Math.abs(player.position.x) > 1.6) return 0;
+    return LAVA_PLATFORM_TOP * (distanceDepart - RAMPE_BAS) / (RAMPE_HAUT - RAMPE_BAS);
 }
 
 function createLavaPlatform(voie, z, fragile) {
@@ -3379,7 +3428,7 @@ function remplirLave() {
         const voie = SLALOM[numeroPiece % SLALOM.length];
         const solide = !lavaPlatforms.some(w => w.fragile && w.lane === voie &&
             Math.abs(w.object.position.z - prochainePiece) < WAGON_PAS / 2);
-        if (solide) createCoin(voie, prochainePiece, LAVA_PLATFORM_TOP + 1.1);
+        if (solide) createCoin(voie, prochainePiece, (-prochainePiece + distanceDepart < RAMPE_HAUT ? 0 : LAVA_PLATFORM_TOP) + 1.1);
         numeroPiece++;
         prochainePiece -= PIECE_ECART;
     }
@@ -3388,13 +3437,17 @@ function remplirLave() {
 function resetLavaPlatforms() {
     lavaPlatforms.forEach(item => scene.remove(item.object));
     lavaPlatforms = [];
+    retirerDepart();
     if (selectedMode !== "lava") return;
+
+    distanceDepart = 0;
+    creerDepart();
 
     voieSure = 1;
     numeroRangee = 0;
     numeroPiece = 0;
-    fondLave = WAGON_PAS;
-    prochainePiece = -18;
+    fondLave = -RAMPE_HAUT + WAGON_PAS / 2;
+    prochainePiece = -18; // premières pièces au sol
     remplirLave();
 }
 
@@ -3403,6 +3456,17 @@ function moveLavaPlatforms() {
 
     fondLave += speed;
     prochainePiece += speed;
+
+    const avantMur = distanceDepart < RAMPE_HAUT;
+    distanceDepart += speed;
+    if (departLave) {
+        departLave.position.z = distanceDepart;
+        if (distanceDepart > RAMPE_HAUT + 30) retirerDepart();
+    }
+    // au bout de la rampe : sans elle (ni un saut), on percute les trains
+    if (avantMur && distanceDepart >= RAMPE_HAUT && player.position.y < LAVA_PLATFORM_TOP - 1.2) {
+        endGame("Tu as percuté un train : prends la rampe !");
+    }
 
     lavaPlatforms = lavaPlatforms.filter(item => {
         const w = item.object;
@@ -3435,6 +3499,7 @@ function moveLavaPlatforms() {
 }
 
 function isPlayerAboveLavaPlatform() {
+    if (distanceDepart < RAMPE_HAUT + 0.5) return true;
     return lavaPlatforms.some(item =>
         item.object.position.y > -0.7 &&
         Math.abs(lanePositions[item.lane] - player.position.x) < 1.75 &&
@@ -4393,7 +4458,7 @@ function jump() {
     player.scale.y = 1;
 
     jumping = true;
-    jumpVelocity = selectedMode === "lava" ? 0.48 : JUMP_VELOCITY;
+    jumpVelocity = JUMP_VELOCITY;
     neonSfx("jump");
 }
 
@@ -4624,7 +4689,7 @@ function animateRunner() {
             if (sliding) {
                 ninja.slide(1 - slideTimer / 50);
             } else if (jumping) {
-                const start = selectedMode === "lava" ? 0.48 : JUMP_VELOCITY;
+                const start = JUMP_VELOCITY;
                 ninja.jump((start - jumpVelocity) / (2 * start));
             } else {
                 ninja.run(frame * Math.PI / 12); // un cycle = 0,4 s
@@ -5514,7 +5579,7 @@ speedMultiplier = Math.min(
     speedMultiplier + SPEED_INCREASE
 );
 
-    speed = baseSpeed * speedMultiplier;
+    speed = baseSpeed * speedMultiplier * (selectedMode === "lava" ? 0.75 : 1); // mode lave 25 % plus lent
 
 // EFFET DE VITESSE AVEC LA CAMÉRA
 const targetFov = 65 + THREE.MathUtils.clamp(
@@ -5582,7 +5647,7 @@ player.rotation.z +=
         const previousY = player.position.y;
         player.position.y += jumpVelocity;
 
-        jumpVelocity -= selectedMode === "lava" ? 0.035 : JUMP_GRAVITY;
+        jumpVelocity -= JUMP_GRAVITY;
 // DÉTECTION DE L'ATTERRISSAGE SUR UN TRAIN
 if (jumpVelocity < 0) {
     for (const obstacle of obstacles) {
@@ -5613,7 +5678,7 @@ if (jumpVelocity < 0) {
     }
 }
         const landingHeight =
-            selectedMode === "lava" ? LAVA_PLATFORM_TOP : 0;
+            selectedMode === "lava" ? hauteurLave() : 0;
 
         if (player.position.y <= landingHeight) {
             player.position.y = landingHeight;
@@ -5641,7 +5706,7 @@ if (jumpVelocity < 0) {
     }
 
     if (selectedMode === "lava" && !jumping) {
-        player.position.y = LAVA_PLATFORM_TOP;
+        player.position.y = hauteurLave();
     }
 
     animateRunner();
