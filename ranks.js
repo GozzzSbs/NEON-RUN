@@ -65,13 +65,10 @@
         icon.alt = RANKS[r][0];
         count.textContent = playerTrophies;
         fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
-        alerte.hidden = !trophyRewards.some(function (item, i) {
-            return playerTrophies >= item.trophies && !claimedTrophyRewards.includes(i);
-        });
+        alerte.hidden = !(window.neonRoadPending && window.neonRoadPending());
     }
     refresh();
-    var oldClaim = window.claimTrophyReward;
-    window.claimTrophyReward = function () { var res = oldClaim.apply(this, arguments); refresh(); return res; };
+    window.neonRefreshTrophies = refresh;
 
     function openRanks() {
         var me = rankOf(playerTrophies), box = document.createElement("div");
