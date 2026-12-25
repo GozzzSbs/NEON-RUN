@@ -3368,6 +3368,7 @@ function creerDepart() {
 // hauteur du sol sous le joueur
 function hauteurLave() {
     if (distanceDepart >= RAMPE_HAUT) return LAVA_PLATFORM_TOP;
+    if (distanceDepart > RAMPE_HAUT - 8 && player.position.y > LAVA_PLATFORM_TOP - 2.5) return LAVA_PLATFORM_TOP;
     if (distanceDepart <= RAMPE_BAS || Math.abs(player.position.x) > 1.6) return 0;
     return LAVA_PLATFORM_TOP * (distanceDepart - RAMPE_BAS) / (RAMPE_HAUT - RAMPE_BAS);
 }
@@ -3448,6 +3449,7 @@ function resetLavaPlatforms() {
     if (selectedMode !== "lava") return;
 
     distanceDepart = 0;
+    tempsDansLeVide = 0;
     creerDepart();
 
     voieSure = 1;
@@ -3505,14 +3507,22 @@ function moveLavaPlatforms() {
     });
 
     remplirLave();
+    tempsDansLeVide = (jumping || toitSousLeJoueur()) ? 0 : tempsDansLeVide + 1;
+}
+
+const TOLERANCE_VIDE = 9;   // pas de jeu (0,15 s) pendant lesquels on peut encore sauter
+let tempsDansLeVide = 0;
+
+function toitSousLeJoueur() {
+    if (distanceDepart < RAMPE_HAUT + 0.5) return true;
+    return lavaPlatforms.some(item =>
+        item.object.position.y > -2.2 &&   // un wagon qui commence à tomber porte encore
+        Math.abs(lanePositions[item.lane] - player.position.x) < 1.9 &&
+        Math.abs(item.object.position.z) < WAGON_PAS / 2 + 0.6);
 }
 
 function isPlayerAboveLavaPlatform() {
-    if (distanceDepart < RAMPE_HAUT + 0.5) return true;
-    return lavaPlatforms.some(item =>
-        item.object.position.y > -0.7 &&
-        Math.abs(lanePositions[item.lane] - player.position.x) < 1.75 &&
-        Math.abs(item.object.position.z) < WAGON_PAS / 2 + 0.3);
+    return tempsDansLeVide < TOLERANCE_VIDE;
 }
 // ======================================================
 // GÉNÉRATION
