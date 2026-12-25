@@ -10,13 +10,11 @@
 <link rel="stylesheet" href="maps-v2.css">
 <link rel="stylesheet" href="inventory.css">
 <link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="route.css">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 </head>
 
 <body>
-
-<!-- ECRAN DE CHARGEMENT -->
-<script src="chargement.js"></script>
 
 <div class="background-grid"></div>
 
@@ -297,7 +295,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>if (window.neonSuivreChargement) neonSuivreChargement();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="settings.js"></script>
 <script src="audio.js"></script>
@@ -314,6 +311,10 @@
 <script src="skin-reveal.js"></script>
 <script src="skin-rank.js"></script>
 <script src="pass.js"></script>
+<script src="pdp.js"></script>
+<script src="route.js"></script>
+<script src="petales.js"></script>
+<script src="map-sakura.js"></script>
 <section id="inventory-screen" class="hidden" role="dialog" aria-modal="false" aria-labelledby="invTitle">
     <div class="inv-panel">
         <div class="inv-head">
@@ -346,6 +347,15 @@
                 <div><h3>ST. PETERSBURG</h3><p>Ville d'hiver</p></div>
             </div>
             <div class="map-scene"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="170" fill="#bfe3ff"/><rect y="105" width="400" height="65" fill="#8a8f9c"/><path d="M0 70h105l35 100H0zM400 70H295l-35 100h140z" fill="#6b4a3a"/><g fill="#5bb8e8"><circle cx="40" cy="62" r="34"/><circle cx="92" cy="72" r="22"/><circle cx="360" cy="62" r="34"/><circle cx="308" cy="72" r="22"/></g><path d="M188 105L110 170M212 105L290 170M197 105L170 170M203 105L230 170" stroke="#333a4a" stroke-width="4"/></svg><div class="map-desc">Modèle « Subway surfers St. Petersburg » par monica.paola.rendon (Sketchfab), licence CC BY 4.0, adapté au jeu.</div></div>
+        </article>
+        <article class="map-card map-subway" data-map="sakura" role="button" tabindex="0" onclick="selectMap('sakura')">
+            <div class="map-bar"><span class="map-emblem">★</span><span class="map-bar-text"></span></div>
+            <button class="map-info" type="button" aria-label="Infos sur la map JAPON" onclick="event.stopPropagation();this.closest('.map-card').classList.toggle('show-info')">i</button>
+            <div class="map-head">
+                <span class="map-icon">🌸</span>
+                <div><h3>JAPON</h3><p>Sakura en fleurs</p></div>
+            </div>
+            <div class="map-scene"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="170" fill="#ffd9e8"/><rect y="105" width="400" height="65" fill="#8a7458"/><path d="M0 70h105l35 100H0zM400 70H295l-35 100h140z" fill="#f2e8d0"/><g fill="#f78fbb"><circle cx="40" cy="55" r="34"/><circle cx="90" cy="66" r="22"/><circle cx="360" cy="55" r="34"/><circle cx="310" cy="66" r="22"/></g><path d="M188 105L110 170M212 105L290 170M197 105L170 170M203 105L230 170" stroke="#3a2a20" stroke-width="4"/><path d="M148 45h104M158 62h84M170 45v70M230 45v70" stroke="#d62d26" stroke-width="9" fill="none"/></svg><div class="map-desc">Modèle « Subway Surfers » par Capy Studio's (Sketchfab), licence CC BY 4.0, modifié aux couleurs du Japon.</div></div>
         </article>
         </div>
     </div>
