@@ -344,7 +344,9 @@ function afficherFormulaireNouveauMotDePasse() {
 // ======================================================
 // RÉGLAGES DU FEELING (saut, trains, caméra, boucle de jeu)
 // ======================================================
-const TRAIN_STRETCH = 1.5;                       // les trains sont 1,5x plus hauts
+const TRAIN_STRETCH = 2;                         // trains géants : 2x plus hauts
+const TRAIN_LARGEUR = 1.1;                       // et un peu plus larges
+const DECOR_HAUTEUR = 1.4;                       // décor plus haut : on se sent tout petit
 const TRAIN_ROOF_Y = 3.78 * TRAIN_STRETCH;       // hauteur du toit (personnage : 3)
 const JUMP_VELOCITY = 0.1875;                    // saut plus long : ~1,07 s, hauteur ~3
 const JUMP_GRAVITY = 0.00586;
@@ -1502,7 +1504,7 @@ new THREE.GLTFLoader().load("subway-map.glb", gltf => {
     for (let i = 0; i < SUBWAY_COUNT; i++) {
         const piece = segment.clone();
         piece.rotation.y = Math.PI / 2;
-        piece.scale.setScalar(SUBWAY_SCALE);
+        piece.scale.set(SUBWAY_SCALE, SUBWAY_SCALE * DECOR_HAUTEUR, SUBWAY_SCALE);
         piece.position.z = -i * SUBWAY_STEP;
         subwayDecor.add(piece);
     }
@@ -1613,7 +1615,7 @@ new THREE.GLTFLoader().load("st-petersburg.glb", gltf => {
     for (let i = 0; i < SUBWAY_COUNT; i++) {
         const piece = segment.clone();
         piece.rotation.y = Math.PI / 2;
-        piece.scale.setScalar(SUBWAY_SCALE);
+        piece.scale.set(SUBWAY_SCALE, SUBWAY_SCALE * DECOR_HAUTEUR, SUBWAY_SCALE);
         piece.position.z = -i * SUBWAY_STEP;
         stpeteDecor.add(piece);
     }
@@ -2947,6 +2949,7 @@ for (const side of [-1, 1]) {
 
     // TRAIN PLUS HAUT QUE LE PERSONNAGE (impossible à sauter par-dessus)
     train.scale.y = TRAIN_STRETCH;
+    train.scale.x = TRAIN_LARGEUR;
 
     train.position.set(lanePositions[laneIndex], 0, z);
 
@@ -3237,6 +3240,7 @@ function createCoin(laneIndex, z, height = 1.3, onTrain = false, train = null) {
         // le train est étiré en hauteur : on remet la pièce à la bonne place et on la garde ronde
         height = 3.78 + (height - 3.78) / TRAIN_STRETCH;
         coin.scale.y = 1 / TRAIN_STRETCH;
+        coin.scale.x = 1 / TRAIN_LARGEUR;
 
         coin.position.set(
             0,
@@ -5657,8 +5661,8 @@ const recul = camera.aspect < 0.8 ? 1 : 0; // écran vertical : on recule un peu
 camera.position.x +=
     (player.position.x * 0.7 - camera.position.x) * 0.12;
 
-camera.position.y = 6.2 + recul + player.position.y * 0.5;
-camera.position.z = 8 + recul * 2.5;
+camera.position.y = 5.6 + recul + player.position.y * 0.65;   // caméra basse : les trains dominent
+camera.position.z = 9 + recul * 2.5;
 
 camera.lookAt(
     camera.position.x,
@@ -5861,7 +5865,7 @@ resetLavaPlatforms();
     applyShopCape();
 
     const recul = camera.aspect < 0.8 ? 1 : 0;
-    camera.position.set(0, 6.2 + recul, 8 + recul * 2.5);
+    camera.position.set(0, 5.6 + recul, 9 + recul * 2.5);
     camera.lookAt(0, 2, -9);
 
     if (shopCapeObject) {

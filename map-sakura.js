@@ -55,7 +55,7 @@
         for (var i = 0; i < SUBWAY_COUNT; i++) {
             var piece = segment.clone();
             piece.rotation.y = Math.PI / 2;
-            piece.scale.setScalar(SUBWAY_SCALE);
+            piece.scale.set(SUBWAY_SCALE, SUBWAY_SCALE * DECOR_HAUTEUR, SUBWAY_SCALE);
             piece.position.z = -i * SUBWAY_STEP;
             decor.add(piece);
         }
