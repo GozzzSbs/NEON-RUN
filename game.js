@@ -380,7 +380,7 @@ let lavaPlatforms = [];
 let lavaPlatformTimer = 0;
 let lavaLastLane = 1;
 
-const LAVA_PLATFORM_TOP = 0.42;
+const LAVA_PLATFORM_TOP = 2.4;
 
 const normalTrackMeshes = [];
 
@@ -3311,128 +3311,134 @@ function setLavaVisuals(enabled) {
 // PLATEFORMES DE LAVE
 // ======================================================
 
-function createLavaPlatform(laneIndex, z, width = 2.55, depth = 5.2) {
-    const platform = new THREE.Group();
+const WAGON_LONG = 12;
+const WAGON_PAS = 12.5;          // longueur + petit attelage
+const PIECE_ECART = 10;          // distance entre deux pièces (slalom)
+const SLALOM = [0, 1, 2, 1];
+let voieSure = 1;
+let fondLave = 0;                // z du dernier wagon généré
+let prochainePiece = 0;
+let numeroRangee = 0;
+let numeroPiece = 0;
+let wagonKit = null;
 
-    // BASE EN BOIS
-    const wood = new THREE.Mesh(
-        new THREE.BoxGeometry(width, 0.55, depth),
-        mat(0x8B5A2B)
-    );
-
-    wood.position.y = -0.02;
-    platform.add(wood);
-
-    // SURFACE EN BOIS
-    const top = new THREE.Mesh(
-        new THREE.BoxGeometry(width - 0.2, 0.12, depth - 0.2),
-        mat(0xA66A35)
-    );
-
-    top.position.y = 0.31;
-    platform.add(top);
-
-    // BORDS LUMINEUX
-    const edgeMaterial = new THREE.MeshBasicMaterial({
-        color: 0xff5a12
-    });
-
-    for (const side of [-1, 1]) {
-        const edge = new THREE.Mesh(
-            new THREE.BoxGeometry(0.09, 0.08, depth),
-            edgeMaterial
-        );
-
-        edge.position.set(side * (width / 2 - 0.1), 0.34, 0);
-        platform.add(edge);
-    }
-
-    platform.position.set(lanePositions[laneIndex], 0, z);
-    platform.userData.width = width;
-    platform.userData.depth = depth;
-
-    scene.add(platform);
-
-    lavaPlatforms.push({
-        object: platform,
-        lane: laneIndex
-    });
+function kitWagon() {
+    if (wagonKit) return wagonKit;
+    const boite = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+    wagonKit = {
+        caisse: boite(2.55, 2.9, WAGON_LONG),
+        toit: boite(2.3, 0.16, WAGON_LONG - 0.3),
+        bloc: boite(1.3, 0.14, 2.2),
+        vitres: boite(2.6, 0.7, WAGON_LONG - 1.6),
+        caisses: [0x8d8a96, 0x8a6a72, 0x6f7590].map(c => mat(c)),
+        gris: mat(0x9b9aa3),
+        fonce: mat(0x55545e),
+        vitre: mat(0x2a2c48)
+    };
+    return wagonKit;
 }
 
+function createLavaPlatform(voie, z, fragile) {
+    const k = kitWagon();
+    const wagon = new THREE.Group();
+    const piece = (geo, m, y, dz = 0) => {
+        const mesh = new THREE.Mesh(geo, m);
+        mesh.position.set(0, y, dz);
+        wagon.add(mesh);
+    };
+    piece(k.caisse, k.caisses[(numeroRangee + voie) % 3], LAVA_PLATFORM_TOP - 1.6);
+    piece(k.toit, k.gris, LAVA_PLATFORM_TOP - 0.08);
+    piece(k.bloc, k.fonce, LAVA_PLATFORM_TOP - 0.06, -3);
+    piece(k.bloc, k.fonce, LAVA_PLATFORM_TOP - 0.06, 3);
+    piece(k.vitres, k.vitre, LAVA_PLATFORM_TOP - 1.2);
+    wagon.position.set(lanePositions[voie], 0, z);
+    scene.add(wagon);
+    lavaPlatforms.push({ object: wagon, lane: voie, fragile: fragile, temps: 0, chute: 0 });
+}
+
+// une rangée = 3 wagons ; on garde toujours un chemin solide
 function spawnLavaSegment(z) {
-    const choices = [lavaLastLane];
+    numeroRangee++;
+    const ancienne = voieSure;
+    if (numeroRangee > 5 && numeroRangee % 2 === 0) {
+        const choix = [voieSure - 1, voieSure + 1].filter(v => v >= 0 && v <= 2);
+        voieSure = choix[Math.floor(Math.random() * choix.length)];
+    }
+    for (let voie = 0; voie < 3; voie++) {
+        const protege = voie === voieSure || voie === ancienne;
+        createLavaPlatform(voie, z, numeroRangee > 5 && !protege && Math.random() < 0.7);
+    }
+}
 
-    if (lavaLastLane > 0) choices.push(lavaLastLane - 1);
-    if (lavaLastLane < 2) choices.push(lavaLastLane + 1);
-
-    const nextLane = choices[Math.floor(Math.random() * choices.length)];
-
-    lavaLastLane = nextLane;
-    createLavaPlatform(nextLane, z);
+function remplirLave() {
+    while (fondLave > -260) {
+        fondLave -= WAGON_PAS;
+        spawnLavaSegment(fondLave);
+    }
+    while (prochainePiece > fondLave) {
+        const voie = SLALOM[numeroPiece % SLALOM.length];
+        const solide = !lavaPlatforms.some(w => w.fragile && w.lane === voie &&
+            Math.abs(w.object.position.z - prochainePiece) < WAGON_PAS / 2);
+        if (solide) createCoin(voie, prochainePiece, LAVA_PLATFORM_TOP + 1.1);
+        numeroPiece++;
+        prochainePiece -= PIECE_ECART;
+    }
 }
 
 function resetLavaPlatforms() {
     lavaPlatforms.forEach(item => scene.remove(item.object));
-
     lavaPlatforms = [];
-    lavaPlatformTimer = 0;
-    lavaLastLane = 1;
-
     if (selectedMode !== "lava") return;
 
-    createLavaPlatform(1, -25, 9.2, 100);
-
-    for (let i = 0; i < 12; i++) {
-        spawnLavaSegment(-65 - i * 12);
-    }
+    voieSure = 1;
+    numeroRangee = 0;
+    numeroPiece = 0;
+    fondLave = WAGON_PAS;
+    prochainePiece = -18;
+    remplirLave();
 }
 
 function moveLavaPlatforms() {
     if (selectedMode !== "lava") return;
 
-    lavaPlatformTimer++;
-console.log("Plateformes :", lavaPlatforms.map(item => item.object.position.z));
-    lavaPlatforms.forEach(item => {
-        item.object.position.z += speed;
-    });
+    fondLave += speed;
+    prochainePiece += speed;
 
     lavaPlatforms = lavaPlatforms.filter(item => {
-        const platformEnd =
-    item.object.position.z - item.object.userData.depth / 2;
+        const w = item.object;
+        w.position.z += speed;
 
-if (platformEnd > 2) {
-    scene.remove(item.object);
-    return false;
-}
+        // il commence à trembler environ 1,3 s avant d'arriver sur toi
+        if (item.fragile && (item.temps > 0 || w.position.z + WAGON_LONG / 2 > -speed * 80)) {
+            item.temps++;
+            const x = lanePositions[item.lane];
+            if (item.temps < 40) {
+                w.position.x = x + (Math.random() - 0.5) * 0.22;
+                w.position.y = (Math.random() - 0.5) * 0.12;
+                w.rotation.z = (Math.random() - 0.5) * 0.05;
+            } else {
+                item.chute += 0.012;
+                w.position.x = x;
+                w.position.y -= item.chute;
+                w.rotation.z += (item.lane === 0 ? 1 : -1) * 0.012;
+            }
+        }
 
+        if (w.position.z - WAGON_LONG / 2 > 14 || w.position.y < -8) {
+            scene.remove(w);
+            return false;
+        }
         return true;
     });
 
-    if (lavaPlatformTimer > 12) {
-        const furthestZ = lavaPlatforms.reduce(
-            (min, item) => Math.min(min, item.object.position.z),
-            0
-        );
-
-        spawnLavaSegment(furthestZ - 12);
-        lavaPlatformTimer = 0;
-    }
+    remplirLave();
 }
 
 function isPlayerAboveLavaPlatform() {
-    return lavaPlatforms.some(item => {
-        const p = item.object;
-
-        const sameLane =
-            Math.abs(p.position.x - player.position.x) <
-            p.userData.width / 2 + 0.8;
-
-        const abovePlatform =
-            Math.abs(p.position.z) <
-            p.userData.depth / 2 + 1.5;
-
-        return sameLane && abovePlatform;
-    });
+    return lavaPlatforms.some(item =>
+        item.object.position.y > -0.7 &&
+        Math.abs(lanePositions[item.lane] - player.position.x) < 1.75 &&
+        Math.abs(item.object.position.z) < WAGON_PAS / 2 + 0.3);
 }
 // ======================================================
 // GÉNÉRATION
@@ -3655,6 +3661,7 @@ function spawnHardPattern(name) {
 }
 
 function spawnObjects() {
+    if (selectedMode === "lava") return; // le mode lave gère ses wagons et ses pièces
     handmadePattern = false;
     const laneIndex = Math.floor(Math.random() * 3);
 // =====================================
@@ -4313,7 +4320,7 @@ function selectMode(mode, button) {
     const descriptions = {
         classic: "🚆 Évite les trains et les barrières.\n⬆️ Saute par-dessus les obstacles.\n🏃 Glisse pour éviter les obstacles en hauteur.\n🪙 Ramasse les pièces et bats ton record !",
         nocoin: "🚫🪙 Ne touche aucune pièce !\n🚆 Évite les trains et les barrières.\n🏃 Concentre-toi sur les obstacles !",
-        lava: "🌋 La voie est devenue de la lave !\n⬆️ Saute de plateforme en plateforme.\n🏃 Évite de tomber dans la lave !",
+        lava: "🌋 La voie est devenue de la lave !\n🚃 Les wagons qui tremblent vont tomber : change de voie !\n🏃 Évite de tomber dans la lave !",
         metro: "🚇 Bienvenue dans le métro !\n🚆 Attention aux trains qui arrivent !\n⚠️ Évite les obstacles sur les rails.\n🏃 Survis le plus longtemps possible !"
     };
 
@@ -5440,8 +5447,8 @@ function restaurer() {
 function suivreCamera(dt) {
     const recul = camera.aspect < 0.8 ? 1 : 0; // écran vertical : on recule un peu
     const pas = dt / LOGIC_STEP;
-    const douxX = 1 - Math.pow(1 - 0.35, pas);
-    const douxY = 1 - Math.pow(1 - 0.25, pas);
+    const douxX = 1 - Math.pow(1 - 0.75, pas);
+    const douxY = 1 - Math.pow(1 - 0.5, pas);
 
     camera.position.x += (player.position.x * 0.7 - camera.position.x) * douxX;
     camera.position.y += (5.6 + recul + player.position.y * 0.65 - camera.position.y) * douxY;
@@ -5553,7 +5560,7 @@ if (getFarthestRearZ() > -SPAWN_HORIZON) {
 }
 
     // DÉPLACEMENT FLUIDE ENTRE LES VOIES
-player.position.x += (targetX - player.position.x) * 0.18;
+player.position.x += (targetX - player.position.x) * 0.32;
 NeonTrail.update(scene, player, targetX);
 NeonWorld.update(scene, speed, selectedMap, selectedMode !== "metro" && selectedMap !== "stpete");
 
