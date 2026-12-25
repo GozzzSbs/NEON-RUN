@@ -248,8 +248,20 @@
         petales.visible(oui && !isPotato());
     }
 
+    // TEMPORAIRE : on ne joue que sur la map Japon (solo et 1v1).
+    // Mettre false pour revoir les autres maps.
+    var SEULEMENT_JAPON = true;
+    if (SEULEMENT_JAPON) {
+        var cache = document.createElement("style");
+        cache.textContent = '#map-screen .map-card:not([data-map="sakura"]){display:none!important}' +
+            '#map-screen .map-list{grid-template-columns:minmax(0,560px)!important;justify-content:center}';
+        document.head.appendChild(cache);
+        selectedMap = "sakura";
+    }
+
     var choisir = window.selectMap;
     window.selectMap = function (nom) {
+        if (SEULEMENT_JAPON) nom = "sakura";
         if (nom !== "sakura") { afficher(false); return choisir.apply(this, arguments); }
         choisir.call(this, "subway");     // remet le ciel de jour et cache les autres décors
         selectedMap = "sakura";
