@@ -85,19 +85,26 @@
             rect(g, "#1e1a22", 0, 0, 512, 26);
             rect(g, "#e8b84a", 0, 26, 512, 8);
             for (var i = 0; i < 4; i++) {                     // fenêtres en papier (shoji)
+                if (i === 0 || i === 3) {                     // portes coulissantes
+                    var p = i ? 402 : 18;
+                    rect(g, "#1e1a22", p, 48, 92, 214);
+                    rect(g, t.corps, p + 5, 53, 39, 209); rect(g, t.corps, p + 48, 53, 39, 209);
+                    rect(g, "#fff1cf", p + 11, 68, 27, 82); rect(g, "#fff1cf", p + 54, 68, 27, 82);
+                    continue;
+                }
                 var x = 24 + i * 122;
                 rect(g, "#3a2a20", x, 58, 100, 104);
                 rect(g, "#fff1cf", x + 7, 65, 86, 90);
                 rect(g, "#3a2a20", x + 48, 65, 4, 90);
                 rect(g, "#3a2a20", x + 7, 108, 86, 4);
             }
-            rect(g, t.bande, 0, 180, 512, 62);
+            rect(g, t.bande, 110, 180, 292, 62);
             g.fillStyle = t.texte;
             g.font = "bold 46px serif";
             g.textAlign = "center";
             g.textBaseline = "middle";
             g.fillText(t.nom, 256, 212);
-            [50, 118, 394, 462].forEach(function (x) { fleur(g, x, 211, 13); });
+            [146, 366].forEach(function (x) { fleur(g, x, 211, 13); });
             rect(g, "#1e1a22", 0, 262, 512, 38);
         });
         var face = texture(256, 370, function (g) {
@@ -127,9 +134,81 @@
             rect(g, "#e8b84a", 60, 0, 8, 256);
         });
         var dessous = new THREE.MeshBasicMaterial({ color: 0x1e1a22 });
-        var geometry = new THREE.BoxGeometry(2.6, 3.78, 6.5);
-        geometry.translate(0, 1.89, 0);
-        return { geometry: geometry, material: [cote, cote, toit, dessous, face, face] };
+        var materiaux = [cote, toit, face, dessous];
+        materiaux.forEach(function (m) { m.vertexColors = true; m.side = THREE.DoubleSide; });   // ombrage qui donne le volume
+        return { geometry: forme(), material: materiaux };
+    }
+    // vraie forme de train : toit arrondi, pare-brise incliné, roues (2,6 x 3,78 x 6,5)
+    var cacheForme;
+    function forme() {
+        if (cacheForme) return cacheForme;
+        var BAS = 0.5, EPAULE = 3.05, HAUT = 3.78, L = 1.3;
+        var pos = [], uv = [], col = [], geo = new THREE.BufferGeometry(), debut = 0;
+        // profil vu de face, du bas droit au bas gauche : [x, y, lumière]
+        var profil = [[1.18, BAS, 0.55], [L, 0.8, 0.85], [L, EPAULE, 1]];
+        for (var k = 1; k < 10; k++) {
+            var a = Math.PI * k / 10;
+            profil.push([L * Math.cos(a), EPAULE + (HAUT - EPAULE) * Math.sin(a), 0.75 + 0.45 * Math.sin(a)]);
+        }
+        profil.push([-L, EPAULE, 1], [-L, 0.8, 0.85], [-1.18, BAS, 0.55]);
+        // les deux bouts reculent vers le haut : on voit le nez et le pare-brise
+        function bout(y) { return 3.25 - (y > 1.9 ? 0.45 * Math.pow((y - 1.9) / (HAUT - 1.9), 1.5) : 0); }
+        function point(x, y, z, u, v, c) { pos.push(x, y, z); uv.push(u, v); col.push(c, c, c); }
+        function groupe(i) { var n = pos.length / 3; geo.addGroup(debut, n - debut, i); debut = n; }
+        function panneau(p, q, uvs) {   // bande sur toute la longueur entre deux points du profil
+            var c = [[p, 1, uvs[0]], [p, -1, uvs[1]], [q, -1, uvs[2]], [p, 1, uvs[0]], [q, -1, uvs[2]], [q, 1, uvs[3]]];
+            c.forEach(function (s) { point(s[0][0], s[0][1], s[1] * bout(s[0][1]), s[2][0], s[2][1], s[0][2]); });
+        }
+        function v(y) { return (y - BAS) / (EPAULE - BAS); }
+        // côtés
+        [[0, 1], [1, 2]].forEach(function (s) {
+            var p = profil[s[0]], q = profil[s[1]];
+            panneau(p, q, [[0, v(p[1])], [1, v(p[1])], [1, v(q[1])], [0, v(q[1])]]);
+            var n = profil.length, g = profil[n - 1 - s[1]], h = profil[n - 1 - s[0]];
+            panneau(g, h, [[1, v(g[1])], [0, v(g[1])], [0, v(h[1])], [1, v(h[1])]]);   // texte à l'endroit
+        });
+        groupe(0);
+        // toit arrondi
+        for (var i = 2; i < profil.length - 3; i++) {
+            var u0 = (i - 2) / 10, u1 = (i - 1) / 10;
+            panneau(profil[i], profil[i + 1], [[u0, 0], [u0, 1], [u1, 1], [u1, 0]]);
+        }
+        groupe(1);
+        // les deux faces
+        [1, -1].forEach(function (s) {
+            for (var j = 1; j < profil.length - 1; j++) {
+                [profil[0], profil[j], profil[j + 1]].forEach(function (p) {
+                    point(p[0], p[1], s * bout(p[1]), 0.5 + s * p[0] / (2 * L), (p[1] - BAS) / (HAUT - BAS), 1);
+                });
+            }
+        });
+        groupe(2);
+        // dessous : châssis, tampons et roues
+        function ajoute(g, x, y, z, lumiere) {
+            g.translate(x, y, z);
+            var t = g.toNonIndexed().attributes.position;
+            for (var n = 0; n < t.count; n++) point(t.getX(n), t.getY(n), t.getZ(n), 0, 0, lumiere);
+        }
+        ajoute(new THREE.BoxGeometry(2.2, 0.25, 6.3), 0, 0.47, 0, 1);
+        [1, -1].forEach(function (s) {
+            ajoute(new THREE.BoxGeometry(2.3, 0.2, 0.25), 0, 0.62, s * 3.25, 2.5);
+            [1.4, 2.3].forEach(function (z) {
+                [1.05, -1.05].forEach(function (x) {
+                    var roue = new THREE.CylinderGeometry(0.36, 0.36, 0.22, 14);
+                    roue.rotateZ(Math.PI / 2);
+                    ajoute(roue, x, 0.36, s * z, 2);
+                    var moyeu = new THREE.CylinderGeometry(0.13, 0.13, 0.26, 10);
+                    moyeu.rotateZ(Math.PI / 2);
+                    ajoute(moyeu, x, 0.36, s * z, 6);
+                });
+            });
+        });
+        groupe(3);
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+        geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+        geo.computeVertexNormals();
+        return cacheForme = geo;
     }
     var trains = [
         wagon({ corps: "#c92a2a", bande: "#f5ecd7", texte: "#8f1d1d", nom: "さくら", kanji: "桜" }),
