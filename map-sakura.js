@@ -146,6 +146,24 @@
         subwayObstacles.trains = normaux;
     };
 
+    // le grand train devient une rame japonaise : 7 wagons collés de la même couleur
+    var habillerLong = window.useLongTrain;
+    window.useLongTrain = function (train) {
+        habillerLong.apply(this, arguments);   // réglages du grand train (longueur, collisions)
+        if (selectedMap !== "sakura") return;
+        train.children.slice().forEach(function (child) {
+            if (child !== train.userData.rampGroup) train.remove(child);
+        });
+        var modele = trains[Math.floor(Math.random() * trains.length)];
+        var longueur = LONG_TRAIN_LENGTH / 7;
+        for (var i = 0; i < 7; i++) {
+            var w = subwayMesh(modele);
+            w.scale.z = longueur / 6.5;
+            w.position.z = 6.5 - longueur * (i + 0.5);   // l'avant au même endroit qu'avant
+            train.add(w);
+        }
+    };
+
     function afficher(oui) {
         decor.visible = oui && !isPotato();
         petales.visible(oui && !isPotato());
