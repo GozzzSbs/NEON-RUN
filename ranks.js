@@ -481,6 +481,17 @@
             name.appendChild(badge);
         });
 
+        // badge certifié : lu sur le compte, comme dans le classement
+        if (supabaseClient && owned.indexOf("certified") < 0) {
+            supabaseClient.from("neon_players").select("verified").ilike("pseudo", pseudo).maybeSingle().then(function (res) {
+                if (!res.data || res.data.verified !== true) return;
+                var check = el("i", "✓");
+                check.style.background = "#1da1f2";
+                check.title = "Joueur certifié";
+                name.appendChild(check);
+            });
+        }
+
         var r = rankOf(playerTrophies), next = RANKS[r + 1];
         var from = r > 1 ? RANKS[r][1] : 0;
         var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
