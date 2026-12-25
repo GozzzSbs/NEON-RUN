@@ -1,7 +1,7 @@
 /* chargement.js — écran de chargement affiché au lancement du jeu (0 à 100 %) */
 (function () {
     "use strict";
-    var MIN = 2500, MAX = 25000; // durée mini et maxi de l'écran, en ms
+    var MIN = 2500, MAX = 45000; // durée mini et maxi de l'écran, en ms
 
     var css = document.createElement("style");
     css.textContent =
@@ -23,6 +23,11 @@
     var debut = Date.now(), affiche = 0, total = 0, charges = 0, pageChargee = false, dernier = Date.now(), suivi = false;
 
     window.addEventListener("load", function () { pageChargee = true; dernier = Date.now(); });
+
+    // tous les scripts sont lus : on charge aussi la map de l'open world derrière l'écran
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.prechargerOpenWorld) window.prechargerOpenWorld();
+    });
 
     // suit les vrais fichiers 3D et images chargés par le jeu
     window.neonSuivreChargement = function () {
