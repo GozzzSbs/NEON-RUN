@@ -163,7 +163,6 @@
             '<div data-stick style="position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0004;border:3px solid #fff8"></div>' +
             '<button data-jump style="position:absolute;right:24px;bottom:34px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:18px">SAUT</button>' +
             '<button data-board style="position:absolute;right:24px;bottom:134px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:17px">BOARD</button>' +
-            '<small style="position:absolute;bottom:4px;left:0;right:0;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none">Map « Japón Tradicional » par Kurnazart (Sketchfab), CC BY 4.0 · « Desert Racer Board » par zuk (Sketchfab), CC BY 4.0</small>';
         document.body.appendChild(ui);
         var canvas = ui.querySelector("canvas");
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
