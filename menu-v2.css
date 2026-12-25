@@ -160,3 +160,29 @@ body:has(#menu:not(.hidden)) #noCoinTimer{display:none!important}
   #menu.nr2 #nr2Pseudo{display:none}
   #menu.nr2 .nr2-player{padding:0 6px}
 }
+
+/* photo de profil : carte du skin + pseudo en dessous */
+#menu.nr2 .nr2-top,#menu.nr2 .nr2-right{align-items:flex-start}
+#menu.nr2 .nr2-player{flex-direction:column;gap:3px;width:112px;height:auto;padding:5px;border-radius:12px;cursor:pointer;
+  background:#1d2350;border:3px solid #14102e;box-shadow:0 4px 0 #14102e;font:14px 'Lilita One',sans-serif}
+#menu.nr2 .nr2-player:hover{background:#2b3470}
+#menu.nr2 .nr2-player:focus-visible{outline:3px solid #7df9ff;outline-offset:4px}
+#menu.nr2 .nr2-player i{width:72px;height:72px;border-radius:8px;background-size:cover;background-position:top center;font-size:0;border:2px solid #fff}
+#menu.nr2 #nr2Pseudo{display:block;max-width:100%;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body:has(#menu:not(.hidden)) #neonDeveloperBadge{top:142px!important;right:28px!important}
+#pdpChoix{position:fixed;inset:0;z-index:1000001;display:grid;place-items:center;background:rgba(5,10,30,.85);color:#fff;text-align:center;font-family:'Lilita One',sans-serif}
+#pdpChoix>div{width:min(460px,92vw);max-height:90vh;overflow:auto}
+#pdpChoix .pdp-grille{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+#pdpChoix button{position:relative;padding:0;border:4px solid #14102e;border-radius:16px;overflow:hidden;background:#17254f;cursor:pointer;color:#fff;font:18px 'Lilita One',sans-serif}
+#pdpChoix button.actif{border-color:#ffd36b}
+#pdpChoix button:disabled{cursor:default}
+#pdpChoix button:disabled img{filter:grayscale(1) brightness(.5)}
+#pdpChoix img{display:block;width:100%}
+#pdpChoix span{position:absolute;inset:0;display:grid;place-items:center;font-size:36px}
+#pdpChoix .pdp-fermer{padding:10px 24px}
+@media (max-width:820px){
+  #menu.nr2 .nr2-player{width:62px;padding:3px;font-size:10px}
+  #menu.nr2 .nr2-player i{width:48px;height:48px}
+  #menu.nr2 .nr2-bl{top:104px}
+  body:has(#menu:not(.hidden)) #neonDeveloperBadge{top:150px!important;right:12px!important}
+}
