@@ -3418,7 +3418,7 @@ function poserPieces(z, ancienne) {
     const hauteur = LAVA_PLATFORM_TOP + 1.1;
     lavaPlatforms.slice(-3).forEach(w => {
         if (w.fragile || w.lane === voieSure || w.lane === ancienne) return;
-        [4, 0, -4].forEach(d => createCoin(w.lane, z + d, hauteur));
+        [3, -3].forEach(d => createCoin(w.lane, z + d, hauteur));
     });
     // quand le chemin change de voie, deux pièces obligent à slalomer
     if (ancienne !== voieSure) {
@@ -4632,15 +4632,16 @@ function checkCollisions() {
     }
 
     // RAMASSAGE DES PIÈCES
+    const lave = selectedMode === "lava"; // en lave : hitbox des pièces plus petite
     for (let i = coinObjects.length - 1; i >= 0; i--) {
         const coin = coinObjects[i];
 
         coin.getWorldPosition(coinWorldPosition);
 
         if (
-            Math.abs(coinWorldPosition.z) < 0.8 &&
-            Math.abs(coinWorldPosition.x - player.position.x) < 0.75 &&
-            Math.abs(coinWorldPosition.y - (1.3 + player.position.y)) < 1.5
+            Math.abs(coinWorldPosition.z) < (lave ? 0.45 : 0.8) &&
+            Math.abs(coinWorldPosition.x - player.position.x) < (lave ? 0.45 : 0.75) &&
+            Math.abs(coinWorldPosition.y - (1.3 + player.position.y)) < (lave ? 1 : 1.5)
         ) {
             coin.parent.remove(coin);
             coinObjects.splice(i, 1);
