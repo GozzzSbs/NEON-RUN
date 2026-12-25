@@ -119,62 +119,17 @@
     // ----- overboard : on flotte au-dessus du sol et on va plus vite -----
     var BOARD_SPEED = 11, HOVER = 0.45, STANCE = 1.2, riding = false, lift = 0, boardModel = null, myBoard = null;
     function loadBoard() {
-        new THREE.GLTFLoader().load("overboard.glb", function (g) {
-            var m = g.scene, box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-            var k = 1.7 / size.z; // 1,7 de long
-            var fit = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.max.y, -c.z)); // le dessus sous les pieds
-            boardModel = skinBoard(m, fit, size.x * k / 2);
+        new THREE.GLTFLoader().load("desert-board.glb", function (g) {
+            var m = g.scene, k = 0.22;
+            m.scale.setScalar(k);
+            m.position.set(0.2 * k, -0.17 * k, 0); // le milieu du pont juste sous les pieds
+            var turn = new THREE.Group(); turn.rotation.y = -Math.PI / 2; turn.add(m); // le nez vers l'avant
+            boardModel = new THREE.Group(); boardModel.add(turn);
         }, undefined, function (e) { console.error(e); });
-    }
-    // habillage NEON RUN : dessus bleu nuit, bords cyan, dessous orange + le nom sur la planche
-    function skinBoard(model, fit, half) {
-        var group = new THREE.Group(), parts = [];
-        var mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-        mat.onBeforeCompile = function (sh) {
-            sh.vertexShader = "varying vec3 vP; varying vec3 vN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvP = position; vN = normal;");
-            sh.fragmentShader = "varying vec3 vP; varying vec3 vN;\n" + sh.fragmentShader.replace("#include <map_fragment>",
-                "float rim = max(step(" + (half * 0.74).toFixed(3) + ", abs(vP.x)), step(0.74, abs(vP.z)));\n" +
-                "vec3 deck = vN.y < -0.4 ? vec3(1.0, 0.33, 0.0) : vec3(0.006, 0.012, 0.045);\n" +
-                "diffuseColor.rgb = mix(deck, vec3(0.0, 0.82, 1.0), rim);")
-                .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance = diffuseColor.rgb * rim * 0.7;");
-        };
-        model.updateMatrixWorld(true);
-        model.traverse(function (o) {
-            if (!o.isMesh) return;
-            var geo = o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(fit);
-            var part = new THREE.Mesh(geo, mat); parts.push(part); group.add(part);
-        });
-
-        // "NEON" et "RUN" aux deux bouts, pour que les pieds ne les cachent pas
-        var c = document.createElement("canvas"); c.width = 1024; c.height = 272;
-        var x = c.getContext("2d"), t = new THREE.CanvasTexture(c);
-        t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
-        function draw() {
-            x.clearRect(0, 0, 1024, 272);
-            x.font = "italic 130px 'Lilita One', Arial Black, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
-            x.lineJoin = "round"; x.lineWidth = 16; x.strokeStyle = "#000";
-            [["NEON", 185, "#00eaff"], ["RUN", 839, "#ff9d00"]].forEach(function (w) {
-                x.shadowBlur = 0; x.strokeText(w[0], w[1], 136, 330);
-                x.shadowColor = x.fillStyle = w[2]; x.shadowBlur = 24; x.fillText(w[0], w[1], 136, 330);
-            });
-            t.needsUpdate = true;
-        }
-        draw();
-        if (document.fonts) document.fonts.load("130px 'Lilita One'").then(draw, function () {});
-        // la bande de texte épouse le relief du dessus de la planche
-        var plane = new THREE.PlaneGeometry(1.5, half * 1.4, 48, 8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2);
-        var p = plane.attributes.position, down = new THREE.Raycaster(), dir = new THREE.Vector3(0, -1, 0);
-        for (var i = 0; i < p.count; i++) {
-            down.set(new THREE.Vector3(p.getX(i), 1, p.getZ(i)), dir);
-            var h = down.intersectObjects(parts)[0];
-            p.setY(i, (h ? h.point.y : -0.05) + 0.012);
-        }
-        group.add(new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })));
-        return group;
     }
     function newBoard() {
         var group = boardModel.clone();
-        var glow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x35dcff, transparent: true, opacity: 0.45, depthWrite: false }));
+        var glow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.45, depthWrite: false }));
         glow.scale.set(0.8, 1, 1.7); glow.position.y = -0.3; group.add(glow);
         scene.add(group);
         return group;
@@ -204,7 +159,7 @@
             '<div data-stick style="position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0004;border:3px solid #fff8"></div>' +
             '<button data-jump style="position:absolute;right:24px;bottom:34px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:18px">SAUT</button>' +
             '<button data-board style="position:absolute;right:24px;bottom:134px;width:88px;height:88px;border-radius:50%;border:3px solid #fff8;background:#0004;color:#fff;font:inherit;font-size:17px">BOARD</button>' +
-            '<small style="position:absolute;bottom:4px;left:0;right:0;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none">Map « Japón Tradicional » par Kurnazart (Sketchfab), CC BY 4.0 · « OverBoard » par jackzerobear159 (Sketchfab), CC BY 4.0</small>';
+            '<small style="position:absolute;bottom:4px;left:0;right:0;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none">Map « Japón Tradicional » par Kurnazart (Sketchfab), CC BY 4.0 · « Desert Racer Board » par zuk (Sketchfab), CC BY 4.0</small>';
         document.body.appendChild(ui);
         var canvas = ui.querySelector("canvas");
         renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
