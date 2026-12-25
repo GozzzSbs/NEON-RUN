@@ -293,7 +293,7 @@
             img.src = "rank-" + rank + ".webp";
         }
         var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: map, depthTest: false }));
-        sp.scale.set(3.6, 0.45, 1);
+        sp.scale.set(2.7, 0.34, 1);
         return sp;
     }
     function addPeer(id, info) {
@@ -357,7 +357,7 @@
             hero.scale.setScalar(SIZE);
             if (p.mode === "run") p.phase += dt * 14;
             p.rig.tick(t, dt, p.mode, p.phase, p.jump);
-            p.name.position.copy(hero.position); p.name.position.y += 2 * SIZE + 0.5;
+            p.name.position.copy(hero.position); p.name.position.y += 2 * SIZE + 0.25;
             if (p.riding && boardModel && !p.board) p.board = newBoard();
             var floor = hero.position.y;
             p.off = p.riding ? HOVER + Math.sin(t * 2.4) * 0.13 : 0;
@@ -430,7 +430,7 @@
         hero.position.copy(pos); hero.position.y += lift + (riding ? Math.sin(t * 2.4) * 0.13 : 0);
         hero.rotation.y = face + (riding ? STANCE : 0); hero.scale.setScalar(SIZE); // de profil sur la planche
         if (riding) placeBoard(myBoard, hero, t, pos.y);
-        if (mine) { mine.position.copy(hero.position); mine.position.y += 2 * SIZE + 0.5; }
+        if (mine) { mine.position.copy(hero.position); mine.position.y += 2 * SIZE + 0.25; }
         var mode = !ground ? "jump" : riding ? "float" : moving ? "run" : "idle", jumpP = Math.max(0, Math.min(1, (8 - vy) / 16));
         NeonAvatar.tick(t, dt, mode, phase, jumpP);
         fade(dt);
