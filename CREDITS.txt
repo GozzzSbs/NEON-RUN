@@ -16,3 +16,6 @@ openworld.glb : "Subway Surfers Environment" par Subs (https://sketchfab.com/Sub
 
 
 Musique japonaise (japon-music.mp3) : "Shizuka" par AERØHEAD (https://soundcloud.com/aerohead), licence CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
+
+
+Map open world (nassau.glb) : "asphalt injection - nassau" par amogusstrikesback2 (https://sketchfab.com/3d-models/asphalt-injection-nassau-fb19baccd63144ae9cb231d9e064d46f), licence CC BY 4.0, textures compressées

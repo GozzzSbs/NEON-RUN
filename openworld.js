@@ -1,8 +1,10 @@
 /* openworld.js — balade libre en 3D avec le skin, la cape et la traînée équipés */
 (function () {
     "use strict";
-    var SIZE = 0.72, SPEED = 6, R = 0.35, STEP = 0.8, CELL = 2;
-    var MAP_SCALE = 0.35, SPAWN = { x: 0, z: 35 }, AREA = { x0: -65, x1: 65, z0: -68, z1: 92 };
+    var SIZE = 0.72, SPEED = 6, R = 0.35, STEP = 0.8, CELL = 3;
+    // map Nassau : BASE = point de départ (unités du modèle), placé au centre du monde
+    var MAP_SCALE = 0.003, BASE = { x: -86891, z: 25896 }, SEA = -1.5;
+    var SPAWN = { x: 0, z: 0 }, AREA = { x0: -260, x1: 350, z0: -600, z1: 125 };
     var menu = document.getElementById("menu");
     var ui, renderer, scene, camera, map, grid = {}, open = false, loading = false;
     var pos = new THREE.Vector3(), vy = 0, ground = true, yaw = 0, pitch = 0.3, dist = 6, face = 0, phase = 0;
@@ -21,6 +23,7 @@
         petals.frustumCulled = false; scene.add(petals);
     }
     function fall(dt, t) {
+        if (!petals) return;
         var p = petals.geometry.attributes.position, a = p.array;
         for (var i = 0; i < a.length; i += 3) {
             a[i] += (0.5 + Math.sin(t + i) * 0.7) * dt; a[i + 1] -= (0.6 + (i % 5) * 0.12) * dt;
@@ -59,7 +62,7 @@
                 " gl_FragColor = vec4(c, 1.0); }"
         }));
         sky.frustumCulled = false; scene.add(sky);
-        scene.fog = new THREE.Fog(HORIZON, 45, 260);
+        scene.fog = new THREE.Fog(HORIZON, 60, 340);
     }
     // l'eau partage son matériau avec les cerisiers : on la reconnaît à sa couleur turquoise
     function animateWater(m) {
@@ -80,12 +83,14 @@
     function beautify(root) {
         root.traverse(function (o) {
             if (!o.isMesh) return;
-            o.castShadow = o.receiveShadow = true;
-            var m = o.material;
-            m.metalness = 0; m.roughness = 1; // sans ça certaines surfaces sortent très sombres
+            var m = o.material, nom = m.name || "";
+            // repères et effets du jeu d'origine qu'on n'affiche pas
+            if (/additive|caust|LOD_Low|dir_light|Particle|modificate|^stop0|^Dummy002$/i.test(nom)) { o.visible = false; return; }
+            o.receiveShadow = true; o.castShadow = !/ocean/i.test(nom);
+            m.metalness = 0; m.roughness = 1;
             if (m.map) m.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); // textures nettes au loin
-            if (m.name === "lambert12SG") animateWater(m);
-            else if (m.name === "lambert7SG") { m.transparent = false; m.alphaTest = 0.5; m.depthWrite = true; } // feuillages propres
+            if (/ocean/i.test(nom)) m.color.set(0x2c4a80); // mer de nuit
+            else if (m.transparent && !/glass/i.test(nom)) { m.transparent = false; m.alphaTest = 0.5; m.depthWrite = true; } // feuillages propres
         });
     }
     function shadows(o) { o.traverse(function (n) { if (n.isMesh) n.castShadow = true; }); }
@@ -107,8 +112,9 @@
         function fail(e) { loading = false; info.textContent = "Impossible de charger la map."; console.error(e); if (fini) fini(); }
         function load() {
             var draco = new THREE.DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/");
-            new THREE.GLTFLoader().setDRACOLoader(draco).load("japon.glb", function (g) {
-                map = g.scene; map.scale.setScalar(MAP_SCALE); scene.add(map); index(map); beautify(map); decorate();
+            new THREE.GLTFLoader().setDRACOLoader(draco).load("nassau.glb", function (g) {
+                map = g.scene; map.scale.setScalar(MAP_SCALE); map.position.set(-BASE.x * MAP_SCALE, 0, -BASE.z * MAP_SCALE);
+                scene.add(map); map.updateMatrixWorld(true); index(map); beautify(map);
                 draco.dispose();
                 info.innerHTML = help; respawn();
                 if (fini) fini();
@@ -157,7 +163,7 @@
         ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#1b2350;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
         ui.innerHTML = '<canvas style="width:100%;height:100%;display:block"></canvas>' +
             '<button data-x style="position:absolute;top:14px;left:14px;padding:10px 18px;border:0;border-radius:99px;background:#c41f38;color:#fff;font:inherit;font-size:18px">← LOBBY</button>' +
-            '<div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:22px;text-shadow:0 2px 3px #000;pointer-events:none">🌸 JAPON 🏯</div>' +
+            '<div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:22px;text-shadow:0 2px 3px #000;pointer-events:none">🌴 NASSAU 🌙</div>' +
             '<div data-online style="position:absolute;top:62px;left:16px;text-shadow:0 2px 3px #000"></div>' +
             '<div data-info style="position:absolute;top:52px;right:16px;text-shadow:0 2px 3px #000;text-align:right"></div>' +
             '<div data-stick style="position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0004;border:3px solid #fff8"></div>' +
@@ -170,8 +176,8 @@
         scene = new THREE.Scene();
         scene.background = new THREE.Color(HORIZON);
         camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
-        scene.add(new THREE.HemisphereLight(0x6c7fd0, 0x2a2038, 0.42));
-        sun = new THREE.DirectionalLight(0x9fb4ff, 0.42); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
+        scene.add(new THREE.HemisphereLight(0x6c7fd0, 0x2a2038, 0.7));
+        sun = new THREE.DirectionalLight(0x9fb4ff, 0.55); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
         var sc = sun.shadow.camera; sc.left = sc.bottom = -28; sc.right = sc.top = 28; sc.near = 1; sc.far = 90;
@@ -210,15 +216,16 @@
     function index(root) {
         root.updateMatrixWorld(true);
         var meshes = [], total = 0, v = new THREE.Vector3();
-        root.traverse(function (o) { if (o.isMesh) { meshes.push(o); total += (o.geometry.index || o.geometry.attributes.position).count / 3; } });
+        root.traverse(function (o) { if (o.isMesh && !/ocean|alpha|additive|caust|LOD_Low|dir_light|Particle|modificate|^stop0|^Dummy002$/i.test(o.material.name)) { meshes.push(o); total += (o.geometry.index || o.geometry.attributes.position).count / 3; } });
         tris = new Float32Array(total * 9);
         var at = 0;
         meshes.forEach(function (o) {
             var p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count;
             for (var i = 0; i < n; i += 3, at += 9) {
                 for (var k = 0; k < 3; k++) v.fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(o.matrixWorld).toArray(tris, at + k * 3);
-                var x0 = Math.floor(Math.min(tris[at], tris[at + 3], tris[at + 6]) / CELL), x1 = Math.floor(Math.max(tris[at], tris[at + 3], tris[at + 6]) / CELL);
-                var z0 = Math.floor(Math.min(tris[at + 2], tris[at + 5], tris[at + 8]) / CELL), z1 = Math.floor(Math.max(tris[at + 2], tris[at + 5], tris[at + 8]) / CELL);
+                if (Math.max(tris[at + 1], tris[at + 4], tris[at + 7]) < SEA) continue; // sous l'eau
+                var x0 = Math.floor(Math.max(AREA.x0, Math.min(tris[at], tris[at + 3], tris[at + 6])) / CELL), x1 = Math.floor(Math.min(AREA.x1, Math.max(tris[at], tris[at + 3], tris[at + 6])) / CELL);
+                var z0 = Math.floor(Math.max(AREA.z0, Math.min(tris[at + 2], tris[at + 5], tris[at + 8])) / CELL), z1 = Math.floor(Math.min(AREA.z1, Math.max(tris[at + 2], tris[at + 5], tris[at + 8])) / CELL);
                 for (var x = x0; x <= x1; x++) for (var z = z0; z <= z1; z++) (grid[x + "," + z] || (grid[x + "," + z] = [])).push(at);
             }
         });
@@ -256,14 +263,14 @@
         if (!dx && !dz) return;
         var x = pos.x + dx, z = pos.z + dz;
         if (x < AREA.x0 || x > AREA.x1 || z < AREA.z0 || z > AREA.z1 || blocked(dx, dz)) return;
-        if (floorAt(x, z, pos.y + STEP) === -Infinity) return;
+        if (floorAt(x, z, pos.y + STEP) < SEA) return; // pas de marche dans la mer
         pos.x = x; pos.z = z;
     }
     function jump() { if (open && ground) { vy = 8; ground = false; } }
     function respawn() {
-        pos.set(SPAWN.x, floorAt(SPAWN.x, SPAWN.z, 4), SPAWN.z);
+        pos.set(SPAWN.x, floorAt(SPAWN.x, SPAWN.z, 8), SPAWN.z);
         if (!isFinite(pos.y)) pos.y = 0;
-        vy = 0; ground = true; yaw = 0; pitch = 0.3;
+        vy = 0; ground = true; yaw = -0.55; pitch = 0.3; face = Math.PI + yaw; // face à la route
     }
 
     // EN LIGNE : tous les joueurs qui ouvrent l'open world sont dans le même salon
@@ -316,7 +323,7 @@
     function connect() {
         if (typeof supabaseClient === "undefined" || !supabaseClient) return;
         myId = Math.random().toString(36).slice(2, 10);
-        var ch = channel = supabaseClient.channel("neon-openworld", { config: { presence: { key: myId } } });
+        var ch = channel = supabaseClient.channel("neon-openworld-nassau", { config: { presence: { key: myId } } });
         ch.on("presence", { event: "sync" }, function () {
             if (ch !== channel) return;
             var state = ch.presenceState();
