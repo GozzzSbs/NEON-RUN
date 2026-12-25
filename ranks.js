@@ -224,6 +224,8 @@
         if (window.neonDuel) return; // 1v1 : ni trophées gagnés ni perdus
         var before = playerTrophies, oldRank = rankOf(before);
         var gain = scaled(change(time, difficulty)); // calculé avant de modifier le rang du perso
+        // TEMPORAIRE (à retirer) : No Coin de plus de 10 s = +200, seulement pour mon compte
+        if (selectedMode === "nocoin" && noCoinElapsed > 10 && (localStorage.getItem("neonPlayerPseudo") || "").toLowerCase() === "c.e.o rxn") gain = 200;
         playerTrophies = Math.max(0, before + gain);
         localStorage.setItem("neonTrophies", playerTrophies);
         localStorage.setItem("neonRankedGames", games() + 1);
