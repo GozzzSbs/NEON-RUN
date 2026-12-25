@@ -3491,7 +3491,7 @@ function moveLavaPlatforms() {
                 w.position.x = x + (Math.random() - 0.5) * 0.45;
                 w.position.y = (Math.random() - 0.5) * 0.25;
                 w.rotation.z = (Math.random() - 0.5) * 0.12;
-            } else {
+            } else if (w.position.y > -9) {
                 item.chute += 0.012;
                 w.position.x = x;
                 w.position.y -= item.chute;
@@ -3499,7 +3499,9 @@ function moveLavaPlatforms() {
             }
         }
 
-        if (w.position.z - WAGON_LONG / 2 > 14 || w.position.y < -8) {
+        // un wagon tombé disparaît de l'écran, mais son trou reste jusqu'à ce qu'on l'ait dépassé
+        if (w.position.y <= -9) w.visible = false;
+        if (w.position.z - WAGON_LONG / 2 > 14) {
             scene.remove(w);
             return false;
         }
@@ -3513,12 +3515,13 @@ function moveLavaPlatforms() {
 const TOLERANCE_VIDE = 9;   // pas de jeu (0,15 s) pendant lesquels on peut encore sauter
 let tempsDansLeVide = 0;
 
+// on ne tombe QUE si tous les wagons autour du joueur sont réellement tombés
 function toitSousLeJoueur() {
     if (distanceDepart < RAMPE_HAUT + 0.5) return true;
-    return lavaPlatforms.some(item =>
-        item.object.position.y > -2.2 &&   // un wagon qui commence à tomber porte encore
+    const autour = lavaPlatforms.filter(item =>
         Math.abs(lanePositions[item.lane] - player.position.x) < 1.9 &&
         Math.abs(item.object.position.z) < WAGON_PAS / 2 + 0.6);
+    return autour.length === 0 || autour.some(item => item.object.position.y > -2.2);
 }
 
 function isPlayerAboveLavaPlatform() {
