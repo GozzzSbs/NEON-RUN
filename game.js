@@ -5447,8 +5447,8 @@ function restaurer() {
 function suivreCamera(dt) {
     const recul = camera.aspect < 0.8 ? 1 : 0; // écran vertical : on recule un peu
     const pas = dt / LOGIC_STEP;
-    const douxX = 1 - Math.pow(1 - 0.75, pas);
-    const douxY = 1 - Math.pow(1 - 0.5, pas);
+    const douxX = 1 - Math.pow(1 - 0.3, pas);
+    const douxY = 1 - Math.pow(1 - 0.22, pas);
 
     camera.position.x += (player.position.x * 0.7 - camera.position.x) * douxX;
     camera.position.y += (5.6 + recul + player.position.y * 0.65 - camera.position.y) * douxY;
@@ -5560,7 +5560,9 @@ if (getFarthestRearZ() > -SPAWN_HORIZON) {
 }
 
     // DÉPLACEMENT FLUIDE ENTRE LES VOIES
-player.position.x += (targetX - player.position.x) * 0.32;
+player.userData.vx = player.userData.vx || 0;
+player.userData.vx += ((targetX - player.position.x) * 0.26 - player.userData.vx) * 0.55; // démarre et freine en douceur
+player.position.x += player.userData.vx;
 NeonTrail.update(scene, player, targetX);
 NeonWorld.update(scene, speed, selectedMap, selectedMode !== "metro" && selectedMap !== "stpete");
 
