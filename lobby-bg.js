@@ -6,7 +6,7 @@
     var g = cv.getContext("2d"), petals = [], W = 0, H = 0, dpr = 1, last = 0, ready = false;
     var img = new Image();
     img.onload = function () { ready = true; W = 0; };
-    img.src = "lobby-japon.jpg";
+    img.src = "rs-tokyo.svg";
 
     function build() {
         petals = [];
