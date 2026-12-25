@@ -12,6 +12,11 @@
         for (var i = 2; i < RANKS.length; i++) if (t >= RANKS[i][1]) r = i;
         return r;
     }
+    // mon rang actuel, affiché dans l'écran de duel (duel.js)
+    window.neonRank = function () {
+        var r = rankOf(Number(localStorage.getItem("neonTrophies")) || 0);
+        return { n: r, nom: RANKS[r][0] };
+    };
     // le gain dépend du temps de survie ; la difficulté augmente les gains
     function change(seconds, diff) {
         if (seconds < 20) return -5;

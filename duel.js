@@ -34,7 +34,8 @@
             skin: localStorage.getItem("neonEquippedSkin") || "jake",
             cape: localStorage.getItem("neonEquippedCape") || "",
             acc: localStorage.getItem("neonEquippedAccessory") || "",
-            trophies: Number(localStorage.getItem("neonTrophies")) || 0
+            trophies: Number(localStorage.getItem("neonTrophies")) || 0,
+            rank: window.neonRank ? window.neonRank() : null
         };
     }
 
@@ -51,7 +52,8 @@
         "#dvScreen .dv-stage{position:relative;height:clamp(180px,38vh,360px)}" +
         "#dvScreen .dv-stage canvas{width:100%;height:100%;display:block;background:none;border:0;border-radius:0}" +
         "#dvScreen .dv-name{font-size:clamp(22px,4vw,44px);font-weight:900;overflow-wrap:anywhere;text-shadow:0 3px 0 #1f0b2e66}" +
-        "#dvScreen .dv-tro{font-size:14px}" +
+        "#dvScreen .dv-tro{display:flex;justify-content:center;align-items:center;gap:5px;font-size:16px;white-space:pre}" +
+        "#dvScreen .dv-tro img{width:34px;height:34px;object-fit:contain}" +
         "#dvScreen .dv-pret{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:99px;background:#1f0b2e;font-size:12px}" +
         "#dvScreen .dv-pret.ok{background:#fff;color:#1f0b2e}" +
         "#dvScreen .dv-score{display:flex;align-items:center;justify-content:center;width:clamp(100px,19vw,230px);aspect-ratio:1;border-radius:50%;white-space:nowrap;color:#2a0a22;font-size:clamp(30px,5.5vw,68px);font-weight:900;background:radial-gradient(circle at 40% 35%,#fff6e6,#f9c9a0);box-shadow:0 0 0 7px #ffffff40,0 0 70px #ffd9b0aa}" +
@@ -211,7 +213,14 @@
             var s = el("div", cls, undefined, duel);
             var stage = el("div", "dv-stage", undefined, s);
             el("div", "dv-name", name, s);
-            el("div", "dv-tro", "🏆 " + ((info && info.trophies) || 0), s);
+            var tro = el("div", "dv-tro", undefined, s), rank = info && info.rank;
+            if (rank) {
+                var img = el("img", "", undefined, tro);
+                img.src = "rank-" + Number(rank.n) + ".webp";
+                img.alt = "";
+                el("span", "", rank.nom + " · ", tro);
+            }
+            el("span", "", "🏆 " + ((info && info.trophies) || 0), tro);
             stage.pret = el("span", "dv-pret", "", s);
             return stage;
         }
