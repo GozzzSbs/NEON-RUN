@@ -5369,26 +5369,90 @@ function animate(now) {
 
     let steps = 0;
     while (stepAccumulator >= LOGIC_STEP && steps < 5 && running && !paused && !gameEnded) {
+        // avant le dernier pas de l'image : on note d'où partent les objets
+        const dernier = stepAccumulator < 2 * LOGIC_STEP || steps === 4;
+        if (dernier) noterAvant();
         gameStep();
+        if (dernier) noterApres();
         stepAccumulator -= LOGIC_STEP;
         steps++;
     }
     if (steps === 5) stepAccumulator = 0;
+    if (!running) return;
 
-    if (steps > 0 && running) {
-        renderer.render(scene, camera);
-        fpsTick(now, true);
-    } else {
-        fpsTick(now, false);
+    // rendu à CHAQUE image de l'écran (144, 180, 240 Hz...)
+    const dt = Math.min(now - derniereImage, 50);
+    derniereImage = now;
+
+    if (player && player.userData && player.userData.activeMixer) {
+        player.userData.activeMixer.update(dt / 1000);
+    }
+
+    interpoler(Math.min(stepAccumulator / LOGIC_STEP, 1));
+    suivreCamera(dt);
+    renderer.render(scene, camera);
+    restaurer();
+    fpsTick(now, true);
+}
+
+// ----- interpolation entre deux pas de logique -----
+let suivis = [];
+let derniereImage = 0;
+
+function parcourir(objet, niveau, action) {
+    const enfants = objet.children;
+    for (let i = 0; i < enfants.length; i++) {
+        const o = enfants[i];
+        if (!o.visible || o === camera) continue;
+        action(o);
+        if (niveau < 3) parcourir(o, niveau + 1, action);
     }
 }
 
-function gameStep() {
-const animationDelta = 1 / 60;
-
-if (player && player.userData && player.userData.activeMixer) {
-    player.userData.activeMixer.update(animationDelta);
+function noterAvant() {
+    suivis = [];
+    parcourir(scene, 1, o => suivis.push({ o: o, avant: o.position.clone(), apres: new THREE.Vector3() }));
 }
+
+function noterApres() {
+    // on ne garde que ce qui a bougé (sans les téléportations de recyclage)
+    suivis = suivis.filter(s => {
+        s.apres.copy(s.o.position);
+        const d = s.avant.distanceToSquared(s.apres);
+        return d > 1e-8 && d < 64;
+    });
+}
+
+function interpoler(alpha) {
+    for (const s of suivis) {
+        s.actif = s.o.position.equals(s.apres);
+        if (s.actif) s.o.position.lerpVectors(s.avant, s.apres, alpha);
+    }
+}
+
+function restaurer() {
+    for (const s of suivis) {
+        if (s.actif) s.o.position.copy(s.apres);
+    }
+}
+
+// ----- caméra fluide, calculée à chaque image -----
+function suivreCamera(dt) {
+    const recul = camera.aspect < 0.8 ? 1 : 0; // écran vertical : on recule un peu
+    const pas = dt / LOGIC_STEP;
+    const douxX = 1 - Math.pow(1 - 0.12, pas);
+    const douxY = 1 - Math.pow(1 - 0.10, pas);
+
+    camera.position.x += (player.position.x * 0.7 - camera.position.x) * douxX;
+    camera.position.y += (5.6 + recul + player.position.y * 0.65 - camera.position.y) * douxY;
+    camera.position.z = 9 + recul * 2.5;
+
+    const hauteur = (camera.position.y - 5.6 - recul) / 0.65;
+    camera.lookAt(camera.position.x, 2 + hauteur * 0.4, -9);
+}
+
+function gameStep() {
+
     // GESTION DES ANIMATIONS DU PERSONNAGE
 if (player && player.userData.activeActions) {
     const actions = player.userData.activeActions;
@@ -5655,20 +5719,6 @@ if (ridingTrain) {
     checkCollisions();
 
     if (!running) return;
-
-    // CAMÉRA FAÇON SUBWAY SURFERS : proche, derrière le joueur, suit les voies et les sauts
-const recul = camera.aspect < 0.8 ? 1 : 0; // écran vertical : on recule un peu
-camera.position.x +=
-    (player.position.x * 0.7 - camera.position.x) * 0.12;
-
-camera.position.y = 5.6 + recul + player.position.y * 0.65;   // caméra basse : les trains dominent
-camera.position.z = 9 + recul * 2.5;
-
-camera.lookAt(
-    camera.position.x,
-    2 + player.position.y * 0.4,
-    -9
-);
 
     updateHUD();
 }
