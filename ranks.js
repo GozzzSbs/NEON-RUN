@@ -43,7 +43,6 @@
         ".rk-res strong{display:block;font-size:30px}.rk-up{color:#5dffa0}.rk-down{color:#ff6b7a}" +
         ".rk-bar{height:10px;margin:8px auto;max-width:240px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}" +
         ".rk-bar i{display:block;height:100%;background:#ffd36b}" +
-        "#trophyCounter img{width:30px;height:30px}" +
         "#menu.nr2 .nr2-nav .rk-btn::after{content:'🎖️'}" +
         "#rkScreen{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(5,10,30,.85);color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
         "#rkScreen>div{width:min(640px,92vw);max-height:90vh;overflow:auto;text-align:center}" +
@@ -53,19 +52,26 @@
         "#rkScreen small{display:block;opacity:.75;font-family:system-ui}";
     document.head.appendChild(css);
 
+    // bandeau de trophées du lobby : rang, total, barre vers le prochain rang, "!" si récompense à prendre
     var pill = document.getElementById("trophyCounter");
-    var icon = document.createElement("img");
-    pill.textContent = "";
-    var count = document.createElement("span");
-    count.id = "trophyCount";
-    pill.append(icon, count);
+    pill.innerHTML = "<img alt=''><span class='tb-main'><span class='tb-total'>🏆 <b id='trophyCount'></b></span>" +
+        "<span class='tb-bar'><i></i></span></span><span class='tb-gift'>★</span><span class='tb-alert'>!</span>";
+    var icon = pill.querySelector("img"), count = pill.querySelector("#trophyCount"),
+        fill = pill.querySelector(".tb-bar i"), alerte = pill.querySelector(".tb-alert");
     function refresh() {
-        var r = rankOf(playerTrophies);
+        var r = rankOf(playerTrophies), next = RANKS[r + 1], from = r > 1 ? RANKS[r][1] : 0;
+        var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
         icon.src = "rank-" + r + ".webp";
         icon.alt = RANKS[r][0];
-        count.textContent = playerTrophies + " 🏆";
+        count.textContent = playerTrophies;
+        fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+        alerte.hidden = !trophyRewards.some(function (item, i) {
+            return playerTrophies >= item.trophies && !claimedTrophyRewards.includes(i);
+        });
     }
     refresh();
+    var oldClaim = window.claimTrophyReward;
+    window.claimTrophyReward = function () { var res = oldClaim.apply(this, arguments); refresh(); return res; };
 
     function openRanks() {
         var me = rankOf(playerTrophies), box = document.createElement("div");
