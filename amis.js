@@ -25,7 +25,9 @@
     document.head.appendChild(css);
 
     async function rpc(name, args) {
-        var res = await supabaseClient.rpc(name, args);
+        // p_moi : le pseudo affiché, utile quand la session est celle du développeur
+        var moi = { p_moi: localStorage.getItem("neonPlayerPseudo") };
+        var res = await supabaseClient.rpc(name, Object.assign(moi, args));
         if (res.error) throw res.error;
         return res.data;
     }
