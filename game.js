@@ -3372,6 +3372,27 @@ function hauteurLave() {
     return LAVA_PLATFORM_TOP * (distanceDepart - RAMPE_BAS) / (RAMPE_HAUT - RAMPE_BAS);
 }
 
+let alerteKit = null;
+// plaque rouge clignotante + contour jaune sur les wagons qui vont tomber
+function creerAlerte() {
+    if (!alerteKit) alerteKit = {
+        plaque: new THREE.BoxGeometry(2.5, 0.06, WAGON_LONG - 0.4),
+        bord: new THREE.BoxGeometry(0.22, 0.16, WAGON_LONG - 0.4),
+        rouge: new THREE.MeshBasicMaterial({ color: 0xff1808, transparent: true, opacity: 0.8, fog: false }),
+        jaune: new THREE.MeshBasicMaterial({ color: 0xffe600, fog: false })
+    };
+    const alerte = new THREE.Group();
+    alerte.add(new THREE.Mesh(alerteKit.plaque, alerteKit.rouge));
+    [-1.25, 1.25].forEach(x => {
+        const bord = new THREE.Mesh(alerteKit.bord, alerteKit.jaune);
+        bord.position.x = x;
+        alerte.add(bord);
+    });
+    alerte.position.y = LAVA_PLATFORM_TOP + 0.08;
+    alerte.visible = false;
+    return alerte;
+}
+
 // les mêmes trains qu'en No Coin, étirés pour que le toit soit à LAVA_PLATFORM_TOP
 function createLavaPlatform(voie, z, fragile) {
     const wagon = new THREE.Group();
@@ -3386,7 +3407,9 @@ function createLavaPlatform(voie, z, fragile) {
     wagon.add(train);
     wagon.position.set(lanePositions[voie], 0, z);
     scene.add(wagon);
-    lavaPlatforms.push({ object: wagon, lane: voie, fragile: fragile, temps: 0, chute: 0 });
+    const alerte = fragile ? creerAlerte() : null;
+    if (alerte) wagon.add(alerte);
+    lavaPlatforms.push({ object: wagon, lane: voie, fragile: fragile, temps: 0, chute: 0, alerte: alerte });
 }
 
 // une rangée = 3 wagons ; on garde toujours un chemin solide
@@ -3456,14 +3479,16 @@ function moveLavaPlatforms() {
         const w = item.object;
         w.position.z += speed;
 
-        // il commence à trembler environ 1,3 s avant d'arriver sur toi
-        if (item.fragile && (item.temps > 0 || w.position.z + WAGON_LONG / 2 > -speed * 80)) {
+        // il prévient environ 1,8 s avant d'arriver sur toi
+        if (item.fragile && (item.temps > 0 || w.position.z + WAGON_LONG / 2 > -speed * 110)) {
             item.temps++;
             const x = lanePositions[item.lane];
-            if (item.temps < 40) {
-                w.position.x = x + (Math.random() - 0.5) * 0.22;
-                w.position.y = (Math.random() - 0.5) * 0.12;
-                w.rotation.z = (Math.random() - 0.5) * 0.05;
+            // clignote pendant le tremblement, reste allumé pendant la chute
+            item.alerte.visible = item.temps >= 60 || item.temps % 14 < 9;
+            if (item.temps < 60) {
+                w.position.x = x + (Math.random() - 0.5) * 0.45;
+                w.position.y = (Math.random() - 0.5) * 0.25;
+                w.rotation.z = (Math.random() - 0.5) * 0.12;
             } else {
                 item.chute += 0.012;
                 w.position.x = x;
