@@ -42,24 +42,29 @@
     css.textContent =
         // pendant un duel, pas de score en haut à gauche
         "body.neon-duel .player-game-info{visibility:hidden!important}" +
-        "#dvScreen{position:fixed;inset:0;z-index:100005;overflow:auto;display:flex;background:#e1eef9;color:#0f1b33;font:700 16px system-ui,'Segoe UI',sans-serif;text-align:center}" +
-        "#dvScreen .dv-wrap{margin:auto;width:min(760px,96vw);padding:16px 0}" +
-        "#dvScreen .dv-sub{margin:0;font-size:14px;color:#51607a}" +
-        "#dvScreen h1{margin:2px 0 8px;padding:0;background:none;color:#0f1b33;-webkit-text-fill-color:#0f1b33;text-shadow:none;font:900 clamp(34px,7vw,52px)/1.1 system-ui,'Segoe UI',sans-serif;letter-spacing:-1px}" +
+        "#dvScreen{position:fixed;inset:0;z-index:100005;overflow:auto;display:flex;background:#a9e3e4 url('lobby-japon.jpg') center/cover no-repeat;color:#0f1b33;font:700 16px system-ui,'Segoe UI',sans-serif;text-align:center}" +
+        "#dvScreen .dv-wrap{position:relative;z-index:1;margin:auto;width:min(760px,96vw);padding:16px 0;text-shadow:0 0 4px #fff,0 0 10px #fff}" +
+        // pétales de sakura qui tombent derrière les personnages
+        "#dvScreen .dv-petales{position:fixed;inset:0;overflow:hidden;pointer-events:none}" +
+        "#dvScreen .dv-petales b{position:absolute;top:-24px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#ffd9e8,#f783ac);animation:dvPetale linear infinite}" +
+        "@keyframes dvPetale{to{transform:translate(14vw,calc(100vh + 60px)) rotate(720deg)}}" +
+        "@media (prefers-reduced-motion:reduce){#dvScreen .dv-petales{display:none}}" +
+        "#dvScreen .dv-sub{margin:0;font-size:14px;color:#33415c}" +
+        "#dvScreen h1{margin:2px 0 8px;padding:0;background:none;color:#0f1b33;-webkit-text-fill-color:#0f1b33;font:900 clamp(34px,7vw,52px)/1.1 system-ui,'Segoe UI',sans-serif;letter-spacing:-1px}" +
         "#dvScreen .dv-duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}" +
         "#dvScreen .dv-stage{position:relative;height:clamp(180px,34vh,300px)}" +
-        "#dvScreen .dv-stage canvas{position:relative;width:100%;height:100%;display:block}" +
+        "#dvScreen .dv-stage canvas{position:relative;width:100%;height:100%;display:block;background:none;border:0;border-radius:0}" +  // sans le cadre bleu de style.css
         "#dvScreen .dv-stage i{position:absolute;left:50%;bottom:4%;width:130px;height:30px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#0f1b3340,#0f1b3300 70%)}" +
         "#dvScreen .dv-foe .dv-stage i{border:5px solid #d9a32b;box-sizing:border-box}" +
         "#dvScreen .dv-name{font-size:22px;font-weight:900;color:#1488d8;overflow-wrap:anywhere}" +
         "#dvScreen .dv-foe .dv-name{color:#d92b3f}" +
-        "#dvScreen .dv-tro{font-size:14px;color:#51607a}" +
+        "#dvScreen .dv-tro{font-size:14px;color:#33415c}" +
         "#dvScreen .dv-score{font-size:clamp(40px,9vw,68px);font-weight:900;white-space:nowrap}" +
-        "#dvScreen .dv-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin-top:18px;min-height:52px}" +
+        "#dvScreen .dv-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin:18px auto 0;min-height:52px;width:fit-content;max-width:100%;box-sizing:border-box;padding:8px 22px;border-radius:32px;background:#ffffffd9;box-shadow:0 8px 24px #0f1b3326;text-shadow:none}" +
         "#dvScreen .dv-count{font-size:38px;font-weight:900;vertical-align:middle;margin-left:6px}" +
-        "#dvScreen button{width:auto;margin:0;padding:12px 30px;border:0;border-radius:99px;background:linear-gradient(#ffd84a,#f7bd13);color:#2b2100;box-shadow:0 6px 16px #f7bd1366;font:900 16px system-ui,'Segoe UI',sans-serif;cursor:pointer}" +
+        "#dvScreen button{width:auto;margin:0;padding:12px 30px;border:0;border-radius:99px;background:linear-gradient(#ffd84a,#f7bd13);color:#2b2100;box-shadow:0 6px 16px #f7bd1366;font:900 16px system-ui,'Segoe UI',sans-serif;cursor:pointer;text-shadow:none}" +
         "#dvScreen button:disabled{opacity:.6;cursor:default;box-shadow:none}" +
-        "#dvScreen button.dv-quit{background:none;color:#51607a;box-shadow:none;padding:8px 12px}";
+        "#dvScreen button.dv-quit{background:none;color:#33415c;box-shadow:none;padding:8px 12px}";
     document.head.appendChild(css);
 
     var ch = supabaseClient.channel("neon-duel");
@@ -129,6 +134,11 @@
         if (ui) return;
         var root = el("div");
         root.id = "dvScreen";
+        var petals = el("div", "dv-petales", undefined, root);
+        for (var i = 0; i < 36; i++) {
+            var b = el("b", "", undefined, petals), size = 9 + Math.random() * 11, time = 7 + Math.random() * 7;
+            b.style.cssText = "left:" + (Math.random() * 110 - 12) + "%;width:" + size + "px;height:" + size + "px;animation-duration:" + time + "s;animation-delay:-" + Math.random() * time + "s";
+        }
         var wrap = el("div", "dv-wrap", undefined, root);
         el("p", "dv-sub", "Duel entre amis, premier à " + WIN, wrap);
         var title = el("h1", "", "", wrap);
