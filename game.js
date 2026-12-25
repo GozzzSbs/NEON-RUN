@@ -3075,7 +3075,7 @@ player.position.y < TRAIN_ROOF_Y - 0.4 &&
     }
 
     // RAMASSAGE DES PIÈCES
-    if (selectedMode === "lava") return;
+    if (selectedMode === "lava" && !window.neonDuel) return;
     for (let i = coinObjects.length - 1; i >= 0; i--) {
         const coin = coinObjects[i];
 
@@ -3089,7 +3089,7 @@ player.position.y < TRAIN_ROOF_Y - 0.4 &&
             coin.parent.remove(coin);
             coinObjects.splice(i, 1);
 
-            if (selectedMode === "nocoin") {
+            if (selectedMode === "nocoin" || window.neonDuel) {
                 endGame("Tu as ramassé une pièce !");
                 return;
             }
@@ -4538,7 +4538,7 @@ function checkCollisions() {
             coin.parent.remove(coin);
             coinObjects.splice(i, 1);
 
-            if (selectedMode === "nocoin") {
+            if (selectedMode === "nocoin" || window.neonDuel) {
                 endGame("Tu as ramassé une pièce !");
                 return;
             }
@@ -5198,7 +5198,7 @@ function addExtraCoins(oStart, cStart) {
 // NO COIN : on garde toujours un chemin sans pièce, avec le temps de changer de voie
 let noCoinLane = 1;
 function keepNoCoinPath(cStart) {
-    if (selectedMode !== "nocoin") return;
+    if (selectedMode !== "nocoin" && !window.neonDuel) return; // 1v1 : toujours un chemin sans pièce
     const fresh = coinObjects.slice(cStart);
     if (!fresh.length) return;
     const near = Math.max(...fresh.map(c => c.position.z)), far = Math.min(...fresh.map(c => c.position.z));
