@@ -287,6 +287,7 @@
         monde.call(this, sc, vitesse, map, visible && map !== "sakura");
         var dt = Math.min(horloge.getDelta(), 0.05);
         if (map !== "sakura") return;
+        decor.position.y = selectedMode === "lava" ? -4 : 0;
         afficher(selectedMode !== "metro");
         decor.children.forEach(function (piece) {
             piece.position.z += vitesse;

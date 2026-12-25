@@ -380,7 +380,7 @@ let lavaPlatforms = [];
 let lavaPlatformTimer = 0;
 let lavaLastLane = 1;
 
-const LAVA_PLATFORM_TOP = 2.4;
+const LAVA_PLATFORM_TOP = 5.5;
 
 const normalTrackMeshes = [];
 
@@ -3297,6 +3297,8 @@ function setLavaVisuals(enabled) {
     });
 
     lavaGroup.visible = enabled;
+    // le décor descend pour qu'on se sente en hauteur
+    [subwayDecor, stpeteDecor, desertDecor, fallGuysDecor].forEach(d => { d.position.y = enabled ? -4 : 0; });
     if (!enabled) retirerDepart();
 
     scene.background = new THREE.Color(
@@ -3327,7 +3329,7 @@ function kitWagon() {
     if (wagonKit) return wagonKit;
     const boite = (w, h, d) => new THREE.BoxGeometry(w, h, d);
     wagonKit = {
-        caisse: boite(2.55, 2.9, WAGON_LONG),
+        caisse: boite(2.55, LAVA_PLATFORM_TOP + 0.5, WAGON_LONG),
         toit: boite(2.3, 0.16, WAGON_LONG - 0.3),
         bloc: boite(1.3, 0.14, 2.2),
         vitres: boite(2.6, 0.7, WAGON_LONG - 1.6),
@@ -3340,7 +3342,7 @@ function kitWagon() {
 }
 
 // ----- départ au sol + rampe vers les toits -----
-const RAMPE_BAS = 55, RAMPE_HAUT = 69;   // distance jusqu'au bas et au haut de la rampe
+const RAMPE_BAS = 46, RAMPE_HAUT = 69;   // distance jusqu'au bas et au haut de la rampe
 let departLave = null;
 let distanceDepart = 0;
 
@@ -3395,7 +3397,7 @@ function createLavaPlatform(voie, z, fragile) {
         mesh.position.set(0, y, dz);
         wagon.add(mesh);
     };
-    piece(k.caisse, k.caisses[(numeroRangee + voie) % 3], LAVA_PLATFORM_TOP - 1.6);
+    piece(k.caisse, k.caisses[(numeroRangee + voie) % 3], (LAVA_PLATFORM_TOP - 0.8) / 2);
     piece(k.toit, k.gris, LAVA_PLATFORM_TOP - 0.08);
     piece(k.bloc, k.fonce, LAVA_PLATFORM_TOP - 0.06, -3);
     piece(k.bloc, k.fonce, LAVA_PLATFORM_TOP - 0.06, 3);
@@ -5516,11 +5518,12 @@ function suivreCamera(dt) {
     const douxY = 1 - Math.pow(1 - 0.22, pas);
 
     camera.position.x += (player.position.x * 0.7 - camera.position.x) * douxX;
-    camera.position.y += (5.6 + recul + player.position.y * 0.65 - camera.position.y) * douxY;
+    const suivi = selectedMode === "lava" ? 0.92 : 0.65; // lave : la caméra monte avec toi
+    camera.position.y += (5.6 + recul + player.position.y * suivi - camera.position.y) * douxY;
     camera.position.z = 9 + recul * 2.5;
 
-    const hauteur = (camera.position.y - 5.6 - recul) / 0.65;
-    camera.lookAt(camera.position.x, 2 + hauteur * 0.4, -9);
+    const hauteur = (camera.position.y - 5.6 - recul) / suivi;
+    camera.lookAt(camera.position.x, 2 + hauteur * (selectedMode === "lava" ? 0.92 : 0.4), -9);
 }
 
 function gameStep() {
