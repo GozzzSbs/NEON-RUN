@@ -37,15 +37,22 @@
     var key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(3, 6, 5); scene.add(key);
     var rim = new THREE.DirectionalLight(0x4ddcff, 0.9); rim.position.set(-4, 3, -4); scene.add(rim);
 
-    // socle lumineux
-    var base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.08, 40), new THREE.MeshLambertMaterial({ color: 0x1b1250 }));
-    base.position.y = -0.04; scene.add(base);
-    var ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0x00e0ff }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
-
     var loader = new THREE.GLTFLoader();
     var clock = new THREE.Clock();
     var yaw = 0, dragging = false, lastX = 0;
+
+    // board « Desert Racer » sous les pieds du perso (à la place du socle)
+    var board = new THREE.Group(), BOARD_SIZE = 0.26;
+    scene.add(board);
+    loader.load("desert-board.glb", function (g) {
+        var m = g.scene;
+        m.scale.setScalar(BOARD_SIZE);
+        m.position.set(0.2 * BOARD_SIZE, -0.17 * BOARD_SIZE, 0); // le milieu du pont juste sous les pieds
+        m.traverse(function (o) {
+            if (o.isMesh && o.material.map) { o.material.map.encoding = THREE.LinearEncoding; o.material.needsUpdate = true; }
+        });
+        board.add(m);
+    });
 
     // un personnage complet (skin, cape, couronne) : celui du lobby, ou un ami dans l'open world
     function makeRig(read) {
@@ -400,7 +407,10 @@
         rig.anim(dt);
         if (!dragging) yaw += (0 - yaw) * Math.min(1, dt * 2.5);
         hero.rotation.y = yaw + Math.sin(t * 0.6) * 0.25;
-        ring.rotation.z = t * 0.5;
+        // le perso et le board flottent ensemble
+        hero.position.y = 0.14 + Math.sin(t * 2.2) * 0.06;
+        board.position.y = hero.position.y;
+        board.rotation.set(Math.sin(t * 1.7) * 0.03, hero.rotation.y - 0.35, Math.sin(t * 2.9) * 0.025);
         rig.moveCape(t);
         renderer.render(scene, camera);
     }
