@@ -5440,8 +5440,8 @@ function restaurer() {
 function suivreCamera(dt) {
     const recul = camera.aspect < 0.8 ? 1 : 0; // écran vertical : on recule un peu
     const pas = dt / LOGIC_STEP;
-    const douxX = 1 - Math.pow(1 - 0.12, pas);
-    const douxY = 1 - Math.pow(1 - 0.10, pas);
+    const douxX = 1 - Math.pow(1 - 0.35, pas);
+    const douxY = 1 - Math.pow(1 - 0.25, pas);
 
     camera.position.x += (player.position.x * 0.7 - camera.position.x) * douxX;
     camera.position.y += (5.6 + recul + player.position.y * 0.65 - camera.position.y) * douxY;
