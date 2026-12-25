@@ -267,22 +267,33 @@
     }
 
     // EN LIGNE : tous les joueurs qui ouvrent l'open world sont dans le même salon
+    var mine = null; // mon étiquette : pseudo + logo du rang
     var peers = {}, channel = null, myId = "", sendT = 0, online = false;
 
     function me() {
         var st = NeonAvatar.read();
         return {
             pseudo: localStorage.getItem("neonPlayerPseudo") || localStorage.getItem("neonPseudo") || localStorage.getItem("playerPseudo") || "Runner",
+            rank: window.neonRank ? window.neonRank().n : null,
             skin: st.skin, cape: st.cape, acc: st.acc, trail: localStorage.getItem("neonEquippedTrail") || ""
         };
     }
-    function label(text) {
-        var c = document.createElement("canvas"); c.width = 512; c.height = 96;
-        var x = c.getContext("2d");
-        x.font = "52px 'Lilita One', Arial"; x.textAlign = "center"; x.textBaseline = "middle";
-        x.lineWidth = 10; x.strokeStyle = "#000"; x.strokeText(text, 256, 48); x.fillStyle = "#fff"; x.fillText(text, 256, 48);
-        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
-        sp.scale.set(2.4, 0.45, 1);
+    // étiquette au-dessus de la tête : pseudo puis logo du rang (rank-0.webp à rank-8.webp)
+    function label(text, rank) {
+        var c = document.createElement("canvas"); c.width = 768; c.height = 96;
+        var x = c.getContext("2d"), logo = Number.isInteger(rank) && rank >= 0 && rank <= 8;
+        x.font = "52px 'Lilita One', Arial"; x.textAlign = "left"; x.textBaseline = "middle";
+        var large = Math.min(x.measureText(text).width, 640), side = logo ? 88 : 0;
+        var debut = (768 - large - (logo ? side + 12 : 0)) / 2;
+        x.lineWidth = 10; x.strokeStyle = "#000"; x.strokeText(text, debut, 48, large); x.fillStyle = "#fff"; x.fillText(text, debut, 48, large);
+        var map = new THREE.CanvasTexture(c);
+        if (logo) {
+            var img = new Image();
+            img.onload = function () { x.drawImage(img, debut + large + 12, 4, side, side); map.needsUpdate = true; };
+            img.src = "rank-" + rank + ".webp";
+        }
+        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: map, depthTest: false }));
+        sp.scale.set(3.6, 0.45, 1);
         return sp;
     }
     function addPeer(id, info) {
@@ -291,7 +302,7 @@
         var st = { skin: str(info.skin), cape: str(info.cape), acc: str(info.acc) };
         var rig = NeonAvatar.create(function () { return st; });
         rig.build();
-        var p = peers[id] = { rig: rig, name: label(str(info.pseudo).slice(0, 16) || "Runner"), trail: str(info.trail), to: null, mode: "idle", phase: 0, jump: 0 };
+        var p = peers[id] = { rig: rig, name: label(str(info.pseudo).slice(0, 16) || "Runner", info.rank), trail: str(info.trail), to: null, mode: "idle", phase: 0, jump: 0 };
         rig.hero.visible = p.name.visible = false; // jusqu'à sa première position
         scene.add(rig.hero); scene.add(p.name);
     }
@@ -419,6 +430,7 @@
         hero.position.copy(pos); hero.position.y += lift + (riding ? Math.sin(t * 2.4) * 0.13 : 0);
         hero.rotation.y = face + (riding ? STANCE : 0); hero.scale.setScalar(SIZE); // de profil sur la planche
         if (riding) placeBoard(myBoard, hero, t, pos.y);
+        if (mine) { mine.position.copy(hero.position); mine.position.y += 2 * SIZE + 0.5; }
         var mode = !ground ? "jump" : riding ? "float" : moving ? "run" : "idle", jumpP = Math.max(0, Math.min(1, (8 - vy) / 16));
         NeonAvatar.tick(t, dt, mode, phase, jumpP);
         fade(dt);
@@ -471,6 +483,9 @@
         open = true; setQuality(); size0(); keys = {}; stick.x = stick.y = 0;
         menu.classList.add("hidden"); ui.style.display = "block";
         scene.add(NeonAvatar.hero);
+        var moi = me();
+        mine = label(moi.pseudo.slice(0, 16), moi.rank);
+        scene.add(mine);
         var info = ui.querySelector("[data-info]");
         info.innerHTML = map ? HELP : "Chargement de la map...";
         if (map) respawn();
@@ -483,6 +498,7 @@
     function close() {
         open = false;
         disconnect();
+        if (mine) { scene.remove(mine); mine.material.map.dispose(); mine.material.dispose(); mine = null; }
         ghosts.forEach(clearGhost); ghosts = [];
         NeonAvatar.release();
         ui.style.display = "none"; menu.classList.remove("hidden");
