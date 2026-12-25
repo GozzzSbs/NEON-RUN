@@ -216,6 +216,7 @@
     window.endGame = function (reason) {
         if (gameEnded) return;
         oldEnd.apply(this, arguments);
+        if (window.neonDuel) return; // 1v1 : ni trophées gagnés ni perdus
         var before = playerTrophies, oldRank = rankOf(before);
         var gain = scaled(change(time, difficulty)); // calculé avant de modifier le rang du perso
         playerTrophies = Math.max(0, before + gain);

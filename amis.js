@@ -98,7 +98,7 @@
                     return [["Accepter", respond(p, true)], ["Refuser", respond(p, false), "am-no"]];
                 });
                 section("Mes amis", all.filter(function (f) { return f.accepted; }), function (p) {
-                    return [["Retirer", respond(p, false), "am-no"]];
+                    return [["1v1", async function () { if (window.NeonDuel) window.NeonDuel.invite(p); }], ["Retirer", respond(p, false), "am-no"]];
                 });
                 section("En attente", all.filter(function (f) { return !f.accepted && !f.incoming; }), function (p) {
                     return [["Annuler", respond(p, false), "am-no"]];
@@ -136,6 +136,13 @@
         refresh();
         input.focus();
     }
+
+    // charge le 1v1 une fois tout le jeu chargé
+    window.addEventListener("load", function () {
+        var script = el("script");
+        script.src = "duel.js";
+        document.body.appendChild(script);
+    });
 
     var button = el("button", "Amis", "am-btn");
     button.onclick = open;
