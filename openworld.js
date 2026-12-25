@@ -31,13 +31,81 @@
         petals.position.set(pos.x, pos.y - 1, pos.z);
     }
 
+    // ----- graphismes : ciel, brume, ombres, eau animée -----
+    var HORIZON = 0xd6ecf7, sky, sun, waterTime = { value: 0 }, SUN = new THREE.Vector3(18, 26, 14), slow = 0, seen = 0;
+    function potato() { return document.body.classList.contains("potato"); }
+    function setQuality() {
+        renderer.setPixelRatio(potato() ? 0.8 : Math.min(window.devicePixelRatio || 1, 1.75));
+        sun.castShadow = !potato();
+        slow = seen = 0;
+    }
+    function makeSky() {
+        sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 16), new THREE.ShaderMaterial({
+            side: THREE.BackSide, depthWrite: false, fog: false,
+            uniforms: { horizon: { value: new THREE.Color(HORIZON) }, top: { value: new THREE.Color(0x3f8fe0) }, sunDir: { value: SUN.clone().normalize() }, time: waterTime },
+            vertexShader: "varying vec3 d; void main() { d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+            fragmentShader: "uniform vec3 horizon, top, sunDir; uniform float time; varying vec3 d;" +
+                "float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
+                "float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);" +
+                " return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }" +
+                "void main() { vec3 v = normalize(d); float y = max(v.y, 0.0);" +
+                " vec3 c = mix(horizon, top, pow(y, 0.55));" +
+                " vec2 p = v.xz / (y + 0.18) * 1.6 + time * 0.012;" +
+                " float cloud = n(p) * 0.55 + n(p * 2.3) * 0.3 + n(p * 5.1) * 0.15;" +
+                " c = mix(c, vec3(1.0), smoothstep(0.52, 0.8, cloud) * smoothstep(0.03, 0.25, y));" +
+                " float s = max(dot(v, sunDir), 0.0); c += vec3(1.0, 0.85, 0.55) * (pow(s, 900.0) + pow(s, 12.0) * 0.18);" +
+                " gl_FragColor = vec4(c, 1.0); }"
+        }));
+        sky.frustumCulled = false; scene.add(sky);
+        scene.fog = new THREE.Fog(HORIZON, 45, 260);
+    }
+    // l'eau partage son matériau avec les cerisiers : on la reconnaît à sa couleur turquoise
+    function animateWater(m) {
+        m.onBeforeCompile = function (sh) {
+            sh.uniforms.uTime = waterTime;
+            sh.vertexShader = "varying vec3 vW;\n" + sh.vertexShader.replace("#include <begin_vertex>",
+                "#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;");
+            sh.fragmentShader = "uniform float uTime; varying vec3 vW;\n" + sh.fragmentShader.replace("#include <map_fragment>",
+                "#include <map_fragment>\n" +
+                "if (diffuseColor.g > diffuseColor.r * 1.6) {\n" +
+                "  float a = sin(vW.x * 1.3 + uTime * 1.4 + sin(vW.z * 0.7 + uTime)), b = sin(vW.z * 1.7 - uTime * 1.1 + sin(vW.x * 0.9));\n" +
+                "  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.22, 0.42), 0.45 + 0.18 * a * b);\n" +
+                "  diffuseColor.rgb += vec3(0.55, 0.75, 0.85) * smoothstep(0.75, 0.98, a * b);\n" +
+                "}");
+        };
+        m.needsUpdate = true;
+    }
+    function beautify(root) {
+        root.traverse(function (o) {
+            if (!o.isMesh) return;
+            o.castShadow = o.receiveShadow = true;
+            var m = o.material;
+            m.metalness = 0; m.roughness = 1; // sans ça certaines surfaces sortent très sombres
+            if (m.map) m.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); // textures nettes au loin
+            if (m.name === "lambert12SG") animateWater(m);
+            else if (m.name === "lambert7SG") { m.transparent = false; m.alphaTest = 0.5; m.depthWrite = true; } // feuillages propres
+        });
+    }
+    function shadows(o) { o.traverse(function (n) { if (n.isMesh) n.castShadow = true; }); }
+    function graphics(dt) {
+        waterTime.value += dt;
+        sky.position.copy(camera.position);
+        // le soleil suit le joueur : les ombres restent précises autour de lui
+        sun.position.copy(pos).add(SUN); sun.target.position.copy(pos); sun.target.updateMatrixWorld();
+        shadows(NeonAvatar.hero);
+        Object.keys(peers).forEach(function (id) { shadows(peers[id].rig.hero); });
+        if (myBoard) shadows(myBoard.children[0]);
+        // PC trop juste : on coupe les ombres après quelques secondes sous ~28 images/s
+        if (sun.castShadow && seen < 8) { seen += dt; slow += dt > 0.036 ? dt : -dt; if (seen > 4 && slow > 2) sun.castShadow = false; }
+    }
+
     // charge la map (compressée en Draco pour rester légère)
     function loadMap(info, help) {
         function fail(e) { loading = false; info.textContent = "Impossible de charger la map."; console.error(e); }
         function load() {
             var draco = new THREE.DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/");
             new THREE.GLTFLoader().setDRACOLoader(draco).load("japon.glb", function (g) {
-                map = g.scene; map.scale.setScalar(MAP_SCALE); scene.add(map); index(map); decorate();
+                map = g.scene; map.scale.setScalar(MAP_SCALE); scene.add(map); index(map); beautify(map); decorate();
                 draco.dispose();
                 info.innerHTML = help; respawn();
             }, undefined, fail);
@@ -124,6 +192,7 @@
         ui.querySelector("[data-board]").style.background = riding ? "#1a9fd0" : "#0004";
     }
 
+    function size0() { renderer.setSize(1, 1, false); } // force le redimensionnement à l'image suivante
     function build() {
         ui = document.createElement("div");
         ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#9fd4f5;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
@@ -143,8 +212,13 @@
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x9fd4f5);
         camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x6a7a55, 0.85));
-        var sun = new THREE.DirectionalLight(0xfff0d8, 0.6); sun.position.set(10, 25, 12); scene.add(sun);
+        scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x7a7050, 0.75));
+        sun = new THREE.DirectionalLight(0xffe6bf, 0.95); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+        var sc = sun.shadow.camera; sc.left = sc.bottom = -28; sc.right = sc.top = 28; sc.near = 1; sc.far = 90;
+        makeSky();
+        window.addEventListener("neon-settings", function () { setQuality(); size0(); });
 
         ui.querySelector("[data-x]").onclick = close;
         ui.querySelector("[data-jump]").addEventListener("pointerdown", jump);
@@ -392,6 +466,7 @@
         trail(pos, hero, localStorage.getItem("neonEquippedTrail") || "", dt, moving);
         sync(t, dt, mode, jumpP);
         fall(dt, t);
+        graphics(dt);
 
         // caméra derrière le joueur, rapprochée si un mur la gêne
         var target = new THREE.Vector3(pos.x, pos.y + 1.2, pos.z);
@@ -409,7 +484,7 @@
     function start() {
         if (open || !window.NeonAvatar) return;
         if (!ui) build();
-        open = true; keys = {}; stick.x = stick.y = 0;
+        open = true; setQuality(); size0(); keys = {}; stick.x = stick.y = 0;
         menu.classList.add("hidden"); ui.style.display = "block";
         scene.add(NeonAvatar.hero);
         var info = ui.querySelector("[data-info]");
