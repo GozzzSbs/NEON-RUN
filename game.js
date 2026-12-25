@@ -344,8 +344,8 @@ function afficherFormulaireNouveauMotDePasse() {
 // ======================================================
 // RÉGLAGES DU FEELING (saut, trains, caméra, boucle de jeu)
 // ======================================================
-const TRAIN_STRETCH = 2;                         // trains géants : 2x plus hauts
-const TRAIN_LARGEUR = 1.1;                       // et un peu plus larges
+const TRAIN_STRETCH = 1.7;                       // les trains sont 1,7x plus hauts
+const TRAIN_LARGEUR = 1.05;                      // et un peu plus larges
 const DECOR_HAUTEUR = 1.4;                       // décor plus haut : on se sent tout petit
 const TRAIN_ROOF_Y = 3.78 * TRAIN_STRETCH;       // hauteur du toit (personnage : 3)
 const JUMP_VELOCITY = 0.1875;                    // saut plus long : ~1,07 s, hauteur ~3
