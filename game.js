@@ -3756,6 +3756,80 @@ function spawnHardPattern(name) {
     noCoinLane = exit;
 }
 
+// ======================================================
+// NOUVEAUX PARCOURS NO COIN (escalier, faux chemin, yo-yo, couloir de trains, boss)
+// Chaque morceau part de la distance z et de la voie libre "lane", et rend la suite.
+// ======================================================
+const NOCOIN_PATTERNS = ["stairs", "fakeWay", "yoyo", "trainCorridor", "boss"];
+
+const ncGap = frames => frames * Math.max(speed, 0.5);
+const ncCoinRow = (lane, z) => { for (const offset of [2, 0, -2]) createCoin(lane, z + offset); };
+const ncNext = lane => lane === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1; // toujours la voie d'à côté
+
+const NC_PARTS = {
+    // la voie libre monte et descend, rangées serrées
+    stairs(z, lane, rows) {
+        let dir = lane === 2 ? -1 : 1;
+        for (let i = 0; i < rows; i++) {
+            if (lane + dir > 2 || lane + dir < 0) dir = -dir;
+            lane += dir;
+            [0, 1, 2].filter(l => l !== lane).forEach(l => ncCoinRow(l, z));
+            z -= ncGap(28);
+        }
+        return { z, lane };
+    },
+    // ta voie a l'air libre mais se remplit : la barrière montre le bon chemin
+    fakeWay(z, lane, rows) {
+        for (let i = 0; i < rows; i++) {
+            const good = ncNext(lane), third = 3 - good - lane;
+            for (let d = 0; d <= ncGap(30); d += 3) createCoin(third, z - d);
+            createBarrier(good, z - ncGap(22), Math.random() < 0.5 ? 0 : 1);
+            for (let d = ncGap(18); d <= ncGap(32); d += 2) createCoin(lane, z - d);
+            lane = good;
+            z -= ncGap(62);
+        }
+        return { z, lane };
+    },
+    // sauter, glisser, sauter, glisser, en changeant de voie à chaque fois
+    yoyo(z, lane, rows) {
+        for (let i = 0; i < rows; i++) {
+            lane = ncNext(lane);
+            createBarrier(lane, z, i % 2 === 0 ? 1 : 0);
+            [0, 1, 2].filter(l => l !== lane).forEach(l => ncCoinRow(l, z));
+            z -= ncGap(46);
+        }
+        return { z, lane };
+    },
+    // un train d'un côté puis de l'autre, avec une pièce à sauter dans la voie libre
+    trainCorridor(z, lane, rows) {
+        for (let i = 0; i < rows; i++) {
+            const free = ncNext(lane);
+            const others = [0, 1, 2].filter(l => l !== free);
+            const trainLane = others.includes(lane) ? lane : others[Math.floor(Math.random() * 2)];
+            const coinLane = 3 - free - trainLane;
+            const train = createTrain(trainLane, z - 8, false, false);
+            train.userData.speedFactor = 1;
+            for (let d = 0; d <= 15; d += 3) createCoin(coinLane, z - d);
+            createCoin(free, z - 8);
+            lane = free;
+            z -= 16 + ncGap(34);
+        }
+        return { z, lane };
+    }
+};
+
+function spawnNoCoinPattern(name) {
+    let z = -110, lane = noCoinLane;
+    const parts = name === "boss" ? ["stairs", "yoyo", "fakeWay", "trainCorridor"] : [name];
+    parts.forEach(part => {
+        const rows = name === "boss" ? 3 : { stairs: 7, fakeWay: 4, yoyo: 6, trainCorridor: 4 }[part];
+        const end = NC_PARTS[part](z, lane, rows);
+        lane = end.lane;
+        z = end.z - ncGap(30); // respiration entre deux morceaux
+    });
+    noCoinLane = lane;
+}
+
 function spawnObjects() {
     if (selectedMode === "lava") return; // le mode lave gère ses wagons et ses pièces
     handmadePattern = false;
@@ -3866,6 +3940,10 @@ const patterns = [
     // parcours difficiles (pas en mode lave : ils ont besoin des pièces)
     ...(selectedMode === "lava" ? [] : [...HARD_PATTERNS, ...HARD_PATTERNS]),
 
+    // nouveaux parcours, seulement en No Coin ; le boss après 60 s (jamais en 1v1)
+    ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor"] : []),
+    ...(selectedMode === "nocoin" && !window.neonDuel && noCoinElapsed > 60 ? ["boss"] : []),
+
     "double",
     "slalom",
     "sequence",
@@ -3879,6 +3957,11 @@ const patterns = [
     ...Array(Math.round(difficultyLevel * 1)).fill("rare")
 ];
 const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * patterns.length)];
+if (NOCOIN_PATTERNS.includes(pattern)) {
+    handmadePattern = true;
+    spawnNoCoinPattern(pattern);
+    return;
+}
 if (HARD_PATTERNS.includes(pattern)) {
     handmadePattern = true;
     spawnHardPattern(pattern);
