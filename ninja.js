@@ -457,6 +457,22 @@
             placeCape(0.15);
         }
 
+        // LÉVITATION sur l'overboard : genoux souples, bras écartés pour l'équilibre
+        function float(t) {
+            var a = Math.sin(t * 2.2), b = Math.sin(t * 3.1 + 1);
+            at(STAND);
+            rot(bones.LowerSpine, X, 0.2 + 0.07 * a);
+            rot(bones.LowerSpine, Z, 0.09 * b);
+            rot(bones.Head, X, -0.12);
+            leg("L", 1, 0.5 + 0.14 * a, -0.3 - 0.14 * a, 0.24);
+            leg("R", -1, 0.3 + 0.14 * a, -0.5 - 0.14 * a, 0.24);
+            arm("L", 1, 0.25 + 0.2 * b, 0.7 + 0.25 * b, 1.3 + 0.35 * a);
+            arm("R", -1, -0.15 - 0.2 * b, 0.35 - 0.25 * b, 1.3 - 0.35 * a);
+            place(null);
+            placeCape(0.6 + 0.15 * Math.sin(t * 7));
+            landing = 0;
+        }
+
         // PIEDS NUS NOIRS ET POINGS SERRÉS
         // On retire du modèle les chaussures (bottes et sandales) et les mains ouvertes,
         // puis on accroche aux os de nouveaux pieds et des poings.
@@ -669,7 +685,7 @@
         }
 
         show(0);
-        return { model: root, head: head, capeAnchor: capeAnchor, run: run, jump: jump, slide: slide, show: show,
+        return { model: root, head: head, capeAnchor: capeAnchor, run: run, jump: jump, float: float, slide: slide, show: show,
                  still: function () { if (kareem) { lobby(0); return; } if (tricky) { lobbyTricky(0); return; } if (jake) { lobbyJake(0); return; } at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
     }
 

@@ -308,8 +308,9 @@
         scene.add(group);
         return group;
     }
-    function placeBoard(board, hero, t) {
+    function placeBoard(board, hero, t, ground) {
         board.position.copy(hero.position);
+        board.children[board.children.length - 1].position.y = ground + 0.03 - hero.position.y; // la lueur reste au sol
         board.rotation.set(Math.sin(t * 2.3) * 0.04, hero.rotation.y - STANCE, Math.sin(t * 3.1) * 0.05, "YXZ");
     }
     function toggleBoard() {
@@ -479,7 +480,7 @@
             if (ch !== channel || !p || ![d.x, d.y, d.z, d.f, d.ph, d.j].every(Number.isFinite)) return;
             if (!p.to) { p.rig.hero.position.set(d.x, d.y, d.z); p.rig.hero.visible = p.name.visible = true; }
             p.to = new THREE.Vector3(d.x, d.y, d.z);
-            p.riding = d.b === true; p.face = d.f + (p.riding ? STANCE : 0); p.mode = d.m === "run" || d.m === "jump" ? d.m : "idle"; p.phase = d.ph; p.jump = d.j;
+            p.riding = d.b === true; p.face = d.f + (p.riding ? STANCE : 0); p.mode = d.m === "run" || d.m === "jump" || d.m === "float" ? d.m : "idle"; p.phase = d.ph; p.jump = d.j;
         });
         ch.on("broadcast", { event: "ball" }, function (msg) {
             var d = msg.payload;
@@ -508,6 +509,7 @@
         Object.keys(peers).forEach(function (id) {
             var p = peers[id], hero = p.rig.hero;
             if (!p.to) return;
+            hero.position.y -= p.off || 0; // on interpole la position au sol
             hero.position.lerp(p.to, Math.min(1, dt * 12));
             hero.rotation.y += Math.atan2(Math.sin(p.face - hero.rotation.y), Math.cos(p.face - hero.rotation.y)) * Math.min(1, dt * 14);
             hero.scale.setScalar(SIZE);
@@ -515,8 +517,11 @@
             p.rig.tick(t, dt, p.mode, p.phase, p.jump);
             p.name.position.copy(hero.position); p.name.position.y += 2 * SIZE + 0.5;
             if (p.riding && boardModel && !p.board) p.board = newBoard();
-            if (p.board) { p.board.visible = p.riding; placeBoard(p.board, hero, t); }
-            trail(p, hero, p.trail, dt, p.mode !== "idle" || (p.riding && hero.position.distanceTo(p.to) > 0.2));
+            var floor = hero.position.y;
+            p.off = p.riding ? HOVER + Math.sin(t * 2.4) * 0.13 : 0;
+            hero.position.y += p.off;
+            if (p.board) { p.board.visible = p.riding; placeBoard(p.board, hero, t, floor); }
+            trail(p, hero, p.trail, dt, (p.mode !== "idle" && p.mode !== "float") || (p.riding && hero.position.distanceTo(p.to) > 0.2));
         });
     }
 
@@ -580,10 +585,10 @@
         if (pos.y < -20) respawn();
 
         var hero = NeonAvatar.hero;
-        hero.position.copy(pos); hero.position.y += lift + (riding ? Math.sin(t * 3) * 0.06 : 0);
+        hero.position.copy(pos); hero.position.y += lift + (riding ? Math.sin(t * 2.4) * 0.13 : 0);
         hero.rotation.y = face + (riding ? STANCE : 0); hero.scale.setScalar(SIZE); // de profil sur la planche
-        if (riding) placeBoard(myBoard, hero, t);
-        var mode = !ground ? "jump" : moving && !riding ? "run" : "idle", jumpP = Math.max(0, Math.min(1, (8 - vy) / 16));
+        if (riding) placeBoard(myBoard, hero, t, pos.y);
+        var mode = !ground ? "jump" : riding ? "float" : moving ? "run" : "idle", jumpP = Math.max(0, Math.min(1, (8 - vy) / 16));
         NeonAvatar.tick(t, dt, mode, phase, jumpP);
         updateBall(dt, moving);
         fade(dt);

@@ -52,9 +52,10 @@
     var hero = new THREE.Group(), stateKey = "";
     var actions = {}, current = null;
     var ninja = null, mixer = null, capeMesh = null, capeBase = null, token = 0;
+    var posed = []; // os modifiés par la pose de lévitation, à remettre avant l'image suivante
 
     function clearHero() {
-        actions = {}; current = null; ninja = null; mixer = null; capeMesh = null; capeBase = null;
+        actions = {}; current = null; ninja = null; mixer = null; capeMesh = null; capeBase = null; posed = [];
         while (hero.children.length) {
             var o = hero.children.pop();
             o.traverse(function (n) {
@@ -255,10 +256,54 @@
         }
     }
 
+    // lévitation pour les skins animés (hors ninja & co) : on tord les os par-dessus l'animation "idle"
+    function unpose() {
+        posed.forEach(function (p) { p[0].quaternion.copy(p[1]); p[0].position.copy(p[2]); });
+        posed = [];
+    }
+    function floatPose(t) {
+        var model = null, bones = {};
+        hero.children.forEach(function (c) { if (!model && c.getObjectByName("upperLegL")) model = c; });
+        if (!model) return;
+        model.traverse(function (o) { bones[o.name] = o; });
+        function keep(o) { posed.push([o, o.quaternion.clone(), o.position.clone()]); }
+        function world(o) { return o.getWorldPosition(new THREE.Vector3()); }
+        // oriente un os vers une direction donnée dans le repère du personnage
+        function aim(name, child, x, y, z) {
+            var b = bones[name], c = bones[child];
+            if (!b || !c) return;
+            keep(b);
+            var from = world(c).sub(world(b)).normalize();
+            var to = new THREE.Vector3(x, y, z).normalize().applyQuaternion(hero.getWorldQuaternion(new THREE.Quaternion()));
+            var q = new THREE.Quaternion().setFromUnitVectors(from, to).multiply(b.getWorldQuaternion(new THREE.Quaternion()));
+            b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
+            b.updateMatrixWorld(true);
+        }
+        function footY() { return Math.min(hero.worldToLocal(world(bones.footL)).y, hero.worldToLocal(world(bones.footR)).y); }
+        hero.updateWorldMatrix(true, true);
+        if (!bones.footL || !bones.footR) return;
+        var a = Math.sin(t * 2.2), b = Math.sin(t * 3.1 + 1), before = footY();
+        aim("spine", "head", 0.09 * b, 1, 0.2 + 0.07 * a);
+        ["L", "R"].forEach(function (n, i) {
+            var side = hero.worldToLocal(world(bones["upperArm" + n])).x < 0 ? -1 : 1;
+            var thigh = (i ? 0.3 : 0.5) + 0.14 * a, shin = (i ? -0.5 : -0.3) - 0.14 * a;
+            aim("upperLeg" + n, "lowerLeg" + n, side * 0.24, -Math.cos(thigh), Math.sin(thigh));
+            aim("lowerLeg" + n, "foot" + n, side * 0.17, -Math.cos(shin), Math.sin(shin));
+            var upper = i ? -0.15 - 0.2 * b : 0.25 + 0.2 * b, out = 1.3 + side * 0.35 * a;
+            aim("upperArm" + n, "lowerArm" + n, side * out, -Math.cos(upper), Math.sin(upper));
+            aim("lowerArm" + n, "hand" + n, side * out * 0.7, -Math.cos(upper + 0.45), Math.sin(upper + 0.45));
+        });
+        // les jambes pliées remontent les pieds : on redescend le corps sur la planche
+        keep(model);
+        model.position.y += before - footY();
+        model.updateMatrixWorld(true);
+    }
+
     function tick(t, dt, mode, phase, jumpP) {
         if (ninja) {
             if (mode === "run") ninja.run(phase);
             else if (mode === "jump") ninja.jump(jumpP);
+            else if (mode === "float") ninja.float(t);
             else ninja.show(0); // debout, immobile
         }
         if (mixer) {
@@ -268,7 +313,9 @@
                 if (current) current.fadeOut(0.15);
                 current = next;
             }
+            unpose();
             mixer.update(dt);
+            if (mode === "float") floatPose(t);
         }
         moveCape(t);
     }
