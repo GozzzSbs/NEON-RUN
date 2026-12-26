@@ -3862,10 +3862,28 @@ function spawnNoCoinPattern(name, start = -110) {
         z = end.z - ncGap(boss ? 10 : 30); // respiration entre deux morceaux (presque aucune pour le boss)
     });
     noCoinLane = lane;
+    return z; // fin du parcours
 }
 
 // ---------- PATTERN BOSS : à chaque minute (1:00, 2:00, ...), annoncé à l'écran ----------
 let nextBossTime = 60, bossRun = 0;
+let bossTravel = 0, bossFrom = 0, bossTo = 0; // distance parcourue depuis l'annonce, début et fin du boss
+
+function bossActive() {
+    return selectedMode === "nocoin" && bossRun === noCoinStartTime && bossTravel >= bossFrom && bossTravel < bossTo;
+}
+
+// zoom et tremblement de l'image pendant le boss, puis retour à la normale
+function bossCamera() {
+    const view = renderer.domElement;
+    const over = !running || gameEnded || bossRun !== noCoinStartTime || bossTravel >= bossTo;
+    const on = !over && !paused && bossActive();
+    view.style.transition = on ? "" : "transform .4s";
+    view.style.transform = on
+        ? "translate(" + (Math.random() * 8 - 4).toFixed(1) + "px," + (Math.random() * 6 - 3).toFixed(1) + "px) scale(1.08)"
+        : "";
+    if (!over) requestAnimationFrame(bossCamera);
+}
 
 function showBossWarning() {
     if (!document.getElementById("bossCss")) {
@@ -3889,14 +3907,20 @@ function showBossWarning() {
 
 function checkNoCoinBoss() {
     if (selectedMode !== "nocoin" || window.neonDuel) return;
-    if (bossRun !== noCoinStartTime) { bossRun = noCoinStartTime; nextBossTime = 60; } // nouvelle partie
+    if (bossRun !== noCoinStartTime) { bossRun = noCoinStartTime; nextBossTime = 60; bossTravel = bossFrom = bossTo = 0; } // nouvelle partie
+    bossTravel += speed;
     if (noCoinElapsed < nextBossTime) return;
     nextBossTime = (Math.floor(noCoinElapsed / 60) + 1) * 60;
     showBossWarning();
     // on dégage la route au loin pour que le boss arrive environ 3 s après l'annonce
     for (const o of obstacles.slice()) if (o.object.position.z + extentOf(o).front < -35) removeObstacleNow(o);
     for (const c of coinObjects.slice()) if (!c.userData.onTrain && c.position.z < -35) removeCoinNow(c);
-    spawnNoCoinPattern("boss", -Math.max(110, speed * 180));
+    const start = -Math.max(110, speed * 180);
+    const end = spawnNoCoinPattern("boss", start);
+    bossTravel = 0;
+    bossFrom = -start - 30; // les effets démarrent juste avant la première rangée
+    bossTo = -end;
+    bossCamera();
 }
 
 function spawnObjects() {
@@ -5764,6 +5788,7 @@ speedMultiplier = Math.min(
 );
 
     speed = baseSpeed * speedMultiplier * (selectedMode === "lava" ? 0.75 : 1); // mode lave 25 % plus lent
+    if (bossActive()) speed *= 1.1; // petit boost pendant le pattern boss
 
 // EFFET DE VITESSE AVEC LA CAMÉRA
 const targetFov = 65 + THREE.MathUtils.clamp(
