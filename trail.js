@@ -11,39 +11,51 @@
     if (equipped() && !(equipped() in COLORS)) localStorage.setItem("neonEquippedTrail", "lane_echo");
     function equip(id) { localStorage.setItem("neonEquippedTrail", id); clear(); }
 
+    var keep = {}; // une matière gardée par type : évite de recompiler le shader à chaque fois
     function remove(g) {
         if (g.group.parent) g.group.parent.remove(g.group);
-        g.group.children.forEach(function (m) { m.geometry.dispose(); });
-        g.material.dispose();
+        // la géométrie est celle du perso : on ne la détruit pas
+        g.group.children.forEach(function (m) { if (m.isSkinnedMesh && m.skeleton.dispose) m.skeleton.dispose(); });
+        g.materials.forEach(function (m) { if (m !== keep[m.skinning]) m.dispose(); });
     }
     function clear() { ghosts.forEach(remove); ghosts = []; tick = 0; made = 0; lastTarget = null; }
 
-    // photographie la pose actuelle du personnage, en coordonnées du monde
+    // fige la pose actuelle : on recopie seulement les os, la carte graphique fait le reste
     function snapshot(scene, player) {
         var source = player.userData.characterModel || player;
-        var material = new THREE.MeshBasicMaterial({
-            color: COLORS[equipped()] || new THREE.Color().setHSL(performance.now() / 1500 % 1, 1, 0.6), transparent: true, opacity: OPACITY, depthWrite: false
-        });
-        var group = new THREE.Group();
+        var color = COLORS[equipped()] || new THREE.Color().setHSL(performance.now() / 1500 % 1, 1, 0.6);
+        var group = new THREE.Group(), materials = {};
+        function material(skinned) {
+            if (!materials[skinned]) {
+                materials[skinned] = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: OPACITY, depthWrite: false, skinning: skinned });
+                if (!keep[skinned]) keep[skinned] = materials[skinned];
+            }
+            return materials[skinned];
+        }
         player.updateMatrixWorld(true);
         source.traverseVisible(function (o) {
             if (!o.isMesh) return;
-            var src = o.geometry.attributes.position;
-            var out = new Float32Array(src.count * 3);
-            for (var i = 0; i < src.count; i++) {
-                if (o.isSkinnedMesh) o.boneTransform(i, v);
-                else v.fromBufferAttribute(src, i);
-                v.applyMatrix4(o.matrixWorld).toArray(out, i * 3);
+            var mesh;
+            if (o.isSkinnedMesh) {
+                var bones = o.skeleton.bones.map(function (b) {
+                    var copy = new THREE.Object3D();
+                    copy.matrixWorld.copy(b.matrixWorld);
+                    return copy;
+                });
+                mesh = new THREE.SkinnedMesh(o.geometry, material(true));
+                mesh.bind(new THREE.Skeleton(bones, o.skeleton.boneInverses), o.bindMatrix);
+                mesh.bindMode = "detached";
+                mesh.matrix.copy(o.bindMatrix);
+            } else {
+                mesh = new THREE.Mesh(o.geometry, material(false));
+                mesh.matrix.copy(o.matrixWorld);
             }
-            var geo = new THREE.BufferGeometry();
-            geo.setAttribute("position", new THREE.BufferAttribute(out, 3));
-            if (o.geometry.index) geo.setIndex(o.geometry.index.clone());
-            var mesh = new THREE.Mesh(geo, material);
+            mesh.matrixAutoUpdate = false;
             mesh.frustumCulled = false;
             group.add(mesh);
         });
         scene.add(group);
-        ghosts.push({ group: group, material: material, life: LIFE });
+        ghosts.push({ group: group, materials: Object.keys(materials).map(function (k) { return materials[k]; }), life: LIFE });
     }
 
     // appelée à chaque pas de jeu
@@ -52,7 +64,7 @@
             var g = ghosts[i];
             g.life--;
             g.group.position.z += DRIFT;
-            g.material.opacity = OPACITY * g.life / LIFE;
+            g.materials.forEach(function (m) { m.opacity = OPACITY * g.life / LIFE; });
             if (g.life <= 0) { remove(g); ghosts.splice(i, 1); }
         }
         if (!(equipped() in COLORS) || !player) return;
