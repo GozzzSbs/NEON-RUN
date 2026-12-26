@@ -521,7 +521,7 @@
 
         // photo de profil : un clic passe de Kareem à Ninja, sans toucher au skin joué
         var head = el("div", undefined, "rk-head-row"), card = el("button", undefined, "rk-card"), face = el("img");
-        var AVATARS = ["jake", "kareem", "ninja", "tricky", "squelette"];
+        var AVATARS = ["jake", "kareem", "ninja", "tricky", "squelette", "skull"];
         var avatar = AVATARS.indexOf(localStorage.getItem("neonAvatar")) >= 0 ? localStorage.getItem("neonAvatar") : "jake";
         face.src = "carte-" + avatar + ".webp";
         face.alt = "Photo de profil";
@@ -627,7 +627,8 @@
         kareem: { rarity: "legendaire", big: 1, mega: 2 },
         tricky: { rarity: "epique", big: 4, mega: 7 },
         ninja: { rarity: "mythique", big: 0.4, mega: 1 },
-        squelette: { rarity: "epique", big: 3, mega: 5 }
+        squelette: { rarity: "epique", big: 3, mega: 5 },
+        skull: { rarity: "epique", big: 3, mega: 5 }
     };
     // persos encore à gagner : jamais ceux qu'on a déjà (pas de doublon)
     function lockedSkins() {

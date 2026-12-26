@@ -1,6 +1,6 @@
 /* pdp.js — photo de profil du lobby : une carte de skin + le pseudo en dessous */
 (function () {
-    var SKINS = ["jake", "tricky", "kareem", "ninja", "squelette"];
+    var SKINS = ["jake", "tricky", "kareem", "ninja", "squelette", "skull"];
     var tuile = document.querySelector("#menu .nr2-player"), img = document.getElementById("nr2Avatar");
     if (!tuile || !img) return;
 
