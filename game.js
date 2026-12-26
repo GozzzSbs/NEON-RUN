@@ -4784,6 +4784,7 @@ function checkCollisions() {
 
     for (const obstacle of obstacles) {
         const distance = obstacle.object.position.z;
+        const pas = speed; // distance parcourue en une image
 
         const sameLane =
             Math.abs(obstacle.object.position.x - player.position.x) < 1.25;
@@ -4794,7 +4795,7 @@ function checkCollisions() {
         if (
             obstacle.type === "barrier" &&
             distance > -1.3 &&
-            distance < 1.3
+            distance < Math.max(1.3, pas - 1.3)
         ) {
             // VARIANTE 0 : BARRIÈRE SUSPENDUE
             // (un saut depuis le sol monte à 3 au maximum ; depuis un train on passe par-dessus)
@@ -4830,7 +4831,7 @@ function checkCollisions() {
         if (
             obstacle.type === "metroGate" &&
             distance > -1.3 &&
-            distance < 1.3 &&
+            distance < Math.max(1.3, pas - 1.3) &&
             !jumping
         ) {
             endGame("Tu as heurté un portique !");
@@ -4841,7 +4842,7 @@ function checkCollisions() {
         if (
             obstacle.type === "metroDoor" &&
             distance > -1.5 &&
-            distance < 1.5
+            distance < Math.max(1.5, pas - 1.5)
         ) {
             endGame("Tu es resté devant les portes du métro !");
             return;
@@ -4851,7 +4852,7 @@ function checkCollisions() {
         if (
             obstacle.type === "metroCable" &&
             distance > -1.3 &&
-            distance < 1.3 &&
+            distance < Math.max(1.3, pas - 1.3) &&
             !sliding
         ) {
             endGame("Tu as heurté un câble !");
@@ -4862,7 +4863,7 @@ function checkCollisions() {
         if (
             obstacle.type === "metroSign" &&
             distance > -1.3 &&
-            distance < 1.3 &&
+            distance < Math.max(1.3, pas - 1.3) &&
             !sliding
         ) {
             endGame("Tu as heurté un panneau !");
@@ -4878,7 +4879,8 @@ function checkCollisions() {
         coin.getWorldPosition(coinWorldPosition);
 
         if (
-            Math.abs(coinWorldPosition.z) < (lave ? 0.45 : 0.8) &&
+            coinWorldPosition.z > -(lave ? 0.45 : 0.8) &&
+            coinWorldPosition.z < Math.max(lave ? 0.45 : 0.8, speed - (lave ? 0.45 : 0.8)) &&
             Math.abs(coinWorldPosition.x - player.position.x) < (lave ? 0.45 : 0.6) &&
             Math.abs(coinWorldPosition.y - (1.3 + player.position.y)) < (lave ? 1 : 1.15)
         ) {
@@ -5844,7 +5846,10 @@ if (score % 100 === 0) {
     Math.max(0, (score - 5000) / 40000)
 );
 
-const currentMaxSpeed = maxSpeedMultiplier + scoreDifficultyBonus;
+// NO COIN, BLITZ et 1v1 : la vitesse monte sans limite
+const currentMaxSpeed = selectedMode === "nocoin" || window.neonDuel
+    ? Infinity
+    : maxSpeedMultiplier + scoreDifficultyBonus;
 
 speedMultiplier = Math.min(
     currentMaxSpeed,
