@@ -11,7 +11,8 @@
         ninja: "ninja.glb",
         jake: "jake.glb",
         kareem: "kareem.glb",
-        tricky: "tricky.glb"
+        tricky: "tricky.glb",
+        squelette: "squelette.glb"
     };
 
     var screen, body, tabsEl, opener = null, currentTab = "skins", thumbs = {}, queue = Promise.resolve(), rig = null;
@@ -83,7 +84,7 @@
             if (!rig) { resolve(null); return; }
             rig.loader.load(encodeURI(GLB[id] || GLB["default"]), function (g) {
                 var m;
-                if (id === "ninja" || id === "kareem" || id === "tricky" || id === "jake") {
+                if (id === "ninja" || id === "kareem" || id === "tricky" || id === "squelette" || id === "jake") {
                     var ninja = NinjaSkin.create(g, 2, id);
                     ninja.still();
                     m = ninja.model;

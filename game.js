@@ -2190,7 +2190,7 @@ function createNinja() {
     playerParts = { arms: [], legs: [], body: null, head: null };
 
     new THREE.GLTFLoader().load(
-        skinId === "kareem" ? "kareem.glb" : skinId === "tricky" ? "tricky.glb" : skinId === "jake" ? "jake.glb" : NinjaSkin.file,
+        skinId === "kareem" ? "kareem.glb" : skinId === "tricky" ? "tricky.glb" : skinId === "squelette" ? "squelette.glb" : skinId === "jake" ? "jake.glb" : NinjaSkin.file,
         function (gltf) {
             const ninja = NinjaSkin.create(gltf, 3, skinId);
             holder.add(ninja.model);
@@ -2217,7 +2217,7 @@ function createNinja() {
 function createPlayer() {
     player = new THREE.Group();
 
-    if (equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "jake") {
+    if (equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "squelette" || equippedSkin === "jake") {
         createNinja();
         return;
     }
@@ -4891,7 +4891,7 @@ function animateRunner() {
     const bounce = Math.abs(Math.sin(movement * 2));
 
     // ANIMATION DU NINJA
-    if (equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "jake") {
+    if (equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "squelette" || equippedSkin === "jake") {
         const ninja = player.userData.ninja;
         if (ninja) {
             const model = ninja.model;
@@ -6179,6 +6179,7 @@ if (!player || !playerParts ||
      equippedSkin !== "ninja" &&
      equippedSkin !== "kareem" &&
      equippedSkin !== "tricky" &&
+     equippedSkin !== "squelette" &&
      equippedSkin !== "jake" &&
      !playerParts.body)) {
     console.error("ERREUR : le personnage n'est pas correctement initialisé !");
@@ -6385,6 +6386,14 @@ const SHOP_CATALOG = {
             currency: "diamonds",
             color: 0xdc2626,
             description: "Tricky pose, tourne et danse dans le lobby."
+        },
+        {
+            id: "squelette",
+            name: "SQUELETTE",
+            price: 900,
+            currency: "diamonds",
+            color: 0xf59e0b,
+            description: "Le squelette d'Halloween avec ses lunettes pixel."
         }
     ],
 
@@ -6572,7 +6581,7 @@ if (!localStorage.getItem("neonKareemLocked")) {
     localStorage.setItem("neonOwnedSkins", JSON.stringify(ownedSkins));
     localStorage.setItem("neonKareemLocked", "1");
 }
-ownedSkins = ownedSkins.filter(id => id === "jake" || id === "kareem" || id === "ninja" || id === "tricky");
+ownedSkins = ownedSkins.filter(id => id === "jake" || id === "kareem" || id === "ninja" || id === "tricky" || id === "squelette");
 
 const validSkins = SHOP_CATALOG.skins.map(skin => skin.id);
 
@@ -7689,7 +7698,8 @@ function setupShopSkinPreviews() {
         ninja: "ninja.glb",
         jake: "jake.glb",
         kareem: "kareem.glb",
-        tricky: "tricky.glb"
+        tricky: "tricky.glb",
+        squelette: "squelette.glb"
     };
 
     const loader = new THREE.GLTFLoader();
@@ -7708,7 +7718,7 @@ function setupShopSkinPreviews() {
         shopSkinItems.push({ id, preview, group });
 
         loader.load(file, function(gltf) {
-            if (id === "ninja" || id === "kareem" || id === "tricky" || id === "jake") {
+            if (id === "ninja" || id === "kareem" || id === "tricky" || id === "squelette" || id === "jake") {
                 const ninja = NinjaSkin.create(gltf, 2.5, id);
                 group.add(ninja.model);
                 group.rotation.y = Math.PI;
@@ -8578,7 +8588,7 @@ if (
     cape.position.set(0, -0.226, -0.18);
     cape.scale.set(0.30, 0.187, 0.35);
 
-} else if ((equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "jake") && player.userData.ninja) {
+} else if ((equippedSkin === "ninja" || equippedSkin === "kareem" || equippedSkin === "tricky" || equippedSkin === "squelette" || equippedSkin === "jake") && player.userData.ninja) {
     // accrochée au haut du dos : elle suit la course, le saut et la roulade
     const sx = 0.8, sy = 0.68, sz = 0.6;
     cape.scale.set(sx, sy, sz);

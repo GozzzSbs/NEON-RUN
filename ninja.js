@@ -13,6 +13,8 @@
     var RIGS = {
         tricky: { hips: 0.43, head: 0.695, headCut: 0.677, armY: 0.652, armCut: 0.57, sh: 0.081, el: 0.245, ha: 0.385, tip: 0.475,
                   legCut: 0.44, lx: 0.067, ly: 0.41, kx: 0.095, ky: 0.226, fx: 0.112, fy: 0.072, ty: 0.025, boot: 0.06 },
+        squelette: { hips: 0.39, head: 0.69, headCut: 0.656, armY: 0.614, armCut: 0.575, sh: 0.115, el: 0.232, ha: 0.36, tip: 0.427,
+                  legCut: 0.36, lx: 0.055, ly: 0.38, kx: 0.061, ky: 0.222, fx: 0.063, fy: 0.042, ty: 0.02, boot: 0.06 },
         jake:   { hips: 0.43, head: 0.71, headCut: 0.695, armY: 0.66, armCut: 0.58, sh: 0.095, el: 0.225, ha: 0.352, tip: 0.47,
                   legCut: 0.43, lx: 0.07, ly: 0.41, kx: 0.078, ky: 0.26, fx: 0.087, fy: 0.11, ty: 0.035, boot: 0.155 }
     };
@@ -101,7 +103,7 @@
 
     function create(gltf, height, kind) {
         var kareem = kind === "kareem"; // même squelette logique, mêmes animations de jeu
-        var tricky = kind === "tricky", jake = kind === "jake";
+        var tricky = kind === "tricky" || kind === "squelette", jake = kind === "jake";
         var built = tricky || jake; // squelette fabriqué ici
         var scene = built ? rigStatic(gltf.scene, RIGS[kind]) : gltf.scene, root = new THREE.Group(), inner = new THREE.Group();
         var k = height / TALL;
