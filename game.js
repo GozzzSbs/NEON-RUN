@@ -3818,8 +3818,8 @@ const NC_PARTS = {
     }
 };
 
-function spawnNoCoinPattern(name) {
-    let z = -110, lane = noCoinLane;
+function spawnNoCoinPattern(name, start = -110) {
+    let z = start, lane = noCoinLane;
     const parts = name === "boss" ? ["stairs", "yoyo", "fakeWay", "trainCorridor"] : [name];
     parts.forEach(part => {
         const rows = name === "boss" ? 3 : { stairs: 7, fakeWay: 4, yoyo: 6, trainCorridor: 4 }[part];
@@ -3828,6 +3828,41 @@ function spawnNoCoinPattern(name) {
         z = end.z - ncGap(30); // respiration entre deux morceaux
     });
     noCoinLane = lane;
+}
+
+// ---------- PATTERN BOSS : à chaque minute (1:00, 2:00, ...), annoncé à l'écran ----------
+let nextBossTime = 60, bossRun = 0;
+
+function showBossWarning() {
+    if (!document.getElementById("bossCss")) {
+        const css = document.createElement("style");
+        css.id = "bossCss";
+        css.textContent =
+            "#bossWarning{position:fixed;inset:0;z-index:9500;pointer-events:none;display:grid;place-items:start center}" +
+            "#bossWarning i{position:absolute;inset:0;background:radial-gradient(circle,transparent 35%,#ff0000b0);animation:bossFlash .5s ease-in-out 6}" +
+            "#bossWarning b{position:relative;margin-top:18vh;font:400 clamp(40px,9vw,120px) 'Lilita One',sans-serif;color:#ff2b2b;white-space:nowrap;" +
+            "-webkit-text-stroke:3px #000;text-shadow:0 6px 0 #000,0 0 30px #f00;animation:bossShake .12s linear infinite}" +
+            "@keyframes bossFlash{0%,100%{opacity:0}50%{opacity:1}}" +
+            "@keyframes bossShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-5px,3px) rotate(-1deg)}75%{transform:translate(5px,-3px) rotate(1deg)}}";
+        document.head.appendChild(css);
+    }
+    const box = document.createElement("div");
+    box.id = "bossWarning";
+    box.innerHTML = "<i></i><b>PATTERN BOSS</b>";
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 3000);
+}
+
+function checkNoCoinBoss() {
+    if (selectedMode !== "nocoin" || window.neonDuel) return;
+    if (bossRun !== noCoinStartTime) { bossRun = noCoinStartTime; nextBossTime = 60; } // nouvelle partie
+    if (noCoinElapsed < nextBossTime) return;
+    nextBossTime = (Math.floor(noCoinElapsed / 60) + 1) * 60;
+    showBossWarning();
+    // on dégage la route au loin pour que le boss arrive environ 3 s après l'annonce
+    for (const o of obstacles.slice()) if (o.object.position.z + extentOf(o).front < -35) removeObstacleNow(o);
+    for (const c of coinObjects.slice()) if (!c.userData.onTrain && c.position.z < -35) removeCoinNow(c);
+    spawnNoCoinPattern("boss", -Math.max(110, speed * 180));
 }
 
 function spawnObjects() {
@@ -3940,9 +3975,8 @@ const patterns = [
     // parcours difficiles (pas en mode lave : ils ont besoin des pièces)
     ...(selectedMode === "lava" ? [] : [...HARD_PATTERNS, ...HARD_PATTERNS]),
 
-    // nouveaux parcours, seulement en No Coin ; le boss après 60 s (jamais en 1v1)
+    // nouveaux parcours, seulement en No Coin (le boss est lancé à chaque minute, voir checkNoCoinBoss)
     ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor"] : []),
-    ...(selectedMode === "nocoin" && !window.neonDuel && noCoinElapsed > 60 ? ["boss"] : []),
 
     "double",
     "slalom",
@@ -5708,6 +5742,8 @@ if (Math.abs(camera.fov - targetFov) > 0.01) {
     camera.fov = targetFov;
     camera.updateProjectionMatrix();
 }
+
+checkNoCoinBoss();
 
 // APPARITION PAR DISTANCE : le motif suivant arrive quand la fin du précédent a assez avancé
 if (getFarthestRearZ() > -SPAWN_HORIZON) {
