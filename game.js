@@ -3760,13 +3760,70 @@ function spawnHardPattern(name) {
 // NOUVEAUX PARCOURS NO COIN (escalier, faux chemin, yo-yo, couloir de trains, boss)
 // Chaque morceau part de la distance z et de la voie libre "lane", et rend la suite.
 // ======================================================
-const NOCOIN_PATTERNS = ["stairs", "fakeWay", "yoyo", "trainCorridor", "boss"];
+// ---------- décor du pattern VOÛTE ----------
+let vouteMat = null, voutePilier, vouteArc;
+
+// pièces sur le toit : seulement du décor (on ne peut ni les toucher ni les ramasser)
+function decorToit(train, lane) {
+    for (let dz = 4; dz >= -4; dz -= 4) {
+        createCoin(lane, train.position.z + dz);
+        const coin = coinObjects.pop();
+        coin.scale.set(1 / TRAIN_LARGEUR, 1 / TRAIN_STRETCH, 1);
+        coin.position.set(0, 3.78 + 1.1 / TRAIN_STRETCH - train.position.y, dz);
+        train.add(coin);
+    }
+}
+
+// l'arche à l'entrée : accrochée au train de gauche, elle avance et disparaît avec lui
+function decorVoute(train) {
+    const demi = Math.abs(train.position.x) * 1.5 + 0.9;
+    if (!vouteMat) {
+        vouteMat = new THREE.MeshStandardMaterial({ color: 0x3b3f4a, roughness: 0.9 });
+        vouteMat.userData.shared = true;
+        voutePilier = new THREE.BoxGeometry(1.4, 8, 1.6);
+        vouteArc = new THREE.TorusGeometry(demi, 0.75, 8, 32, Math.PI);
+        voutePilier.userData.shared = vouteArc.userData.shared = true;
+    }
+    const arche = new THREE.Group();
+    for (const cote of [-1, 1]) {
+        const pilier = new THREE.Mesh(voutePilier, vouteMat);
+        pilier.position.set(cote * demi, 4, 0);
+        arche.add(pilier);
+    }
+    const arc = new THREE.Mesh(vouteArc, vouteMat);
+    arc.position.y = 8;
+    arc.scale.y = 0.65;
+    arche.add(arc);
+    arche.scale.set(1 / train.scale.x, 1 / train.scale.y, 1 / train.scale.z);
+    arche.position.set(-train.position.x / train.scale.x, -train.position.y / train.scale.y, 8 / train.scale.z);
+    train.add(arche);
+}
+
+const NOCOIN_PATTERNS = ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "boss"];
 
 const ncGap = frames => frames * Math.max(speed, 0.5);
 const ncCoinRow = (lane, z) => { for (const offset of [2, 0, -2]) createCoin(lane, z + offset); };
 const ncNext = lane => lane === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1; // toujours la voie d'à côté
 
 const NC_PARTS = {
+    // sous la voûte : un train de chaque côté, on reste au milieu et on saute les pièces
+    voute(z, lane, rows) {
+        const debut = z - ncGap(25);
+        const paires = Math.ceil(ncGap(95) / 14);
+        for (let i = 0; i < paires; i++) {
+            [0, 2].forEach(side => {
+                const train = createTrain(side, debut - 7 - i * 14, false, false);
+                train.userData.speedFactor = 1;
+                decorToit(train, side);
+                if (i === 0 && side === 0) decorVoute(train);
+            });
+        }
+        for (const d of [ncGap(12), ncGap(88)]) {
+            createCoin(1, debut - d);
+            createCoin(1, debut - d - 2);
+        }
+        return { z: debut - paires * 14, lane: 1 };
+    },
     // la voie libre monte et descend, rangées serrées
     stairs(z, lane, rows) {
         let dir = lane === 2 ? -1 : 1;
@@ -3855,7 +3912,7 @@ function spawnNoCoinPattern(name, start = -110) {
     const boss = name === "boss";
     const parts = boss
         ? [["rush", 10], ["gauntlet", 8], ["tunnel", 5], ["fakeWay", 4], ["yoyo", 6], ["trainCorridor", 4], ["rush", 12]]
-        : [[name, { stairs: 7, fakeWay: 4, yoyo: 6, trainCorridor: 4 }[name]]];
+        : [[name, { stairs: 7, fakeWay: 4, yoyo: 6, trainCorridor: 4, voute: 1 }[name]]];
     parts.forEach(([part, rows]) => {
         const end = NC_PARTS[part](z, lane, rows);
         lane = end.lane;
@@ -4039,7 +4096,7 @@ const patterns = [
     ...(selectedMode === "lava" ? [] : [...HARD_PATTERNS, ...HARD_PATTERNS]),
 
     // nouveaux parcours, seulement en No Coin (le boss est lancé à chaque minute, voir checkNoCoinBoss)
-    ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor"] : []),
+    ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "voute"] : []),
 
     "double",
     "slalom",
