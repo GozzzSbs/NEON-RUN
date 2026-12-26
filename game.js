@@ -5864,10 +5864,11 @@ if (Math.abs(camera.fov - targetFov) > 0.01) {
     camera.updateProjectionMatrix();
 }
 
-checkNoCoinBoss();
+const parcoursVideo = window.ParcoursVideo && window.ParcoursVideo.actif();
+if (parcoursVideo) window.ParcoursVideo.step(); else checkNoCoinBoss();
 
 // APPARITION PAR DISTANCE : le motif suivant arrive quand la fin du précédent a assez avancé
-if (getFarthestRearZ() > -SPAWN_HORIZON) {
+if (!parcoursVideo && getFarthestRearZ() > -SPAWN_HORIZON) {
 
     const obstacleStartIndex = obstacles.length;
     const coinStartIndex = coinObjects.length;
