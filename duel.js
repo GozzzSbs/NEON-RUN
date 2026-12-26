@@ -16,7 +16,7 @@
             return ((t ^ t >>> 14) >>> 0) / 4294967296;
         };
     }
-    ["spawnObjects", "addExtraCoins", "spawnLavaSegment"].forEach(function (name, i) {
+    ["spawnObjects", "addExtraCoins", "spawnLavaSegment", "spawnBoss"].forEach(function (name, i) {
         var old = window[name];
         window[name] = function () {
             if (seed === null) return old.apply(this, arguments);

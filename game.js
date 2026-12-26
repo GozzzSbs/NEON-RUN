@@ -3905,8 +3905,13 @@ function showBossWarning() {
     setTimeout(() => box.remove(), 3000);
 }
 
+// à part pour que duel.js donne le même hasard (donc le même boss) aux deux joueurs
+function spawnBoss(start) {
+    return spawnNoCoinPattern("boss", start);
+}
+
 function checkNoCoinBoss() {
-    if (selectedMode !== "nocoin" || window.neonDuel) return;
+    if (selectedMode !== "nocoin") return; // solo et 1v1
     if (bossRun !== noCoinStartTime) { bossRun = noCoinStartTime; nextBossTime = 60; bossTravel = bossFrom = bossTo = 0; } // nouvelle partie
     bossTravel += speed;
     if (noCoinElapsed < nextBossTime) return;
@@ -3916,7 +3921,7 @@ function checkNoCoinBoss() {
     for (const o of obstacles.slice()) if (o.object.position.z + extentOf(o).front < -35) removeObstacleNow(o);
     for (const c of coinObjects.slice()) if (!c.userData.onTrain && c.position.z < -35) removeCoinNow(c);
     const start = -Math.max(110, speed * 180);
-    const end = spawnNoCoinPattern("boss", start);
+    const end = spawnBoss(start);
     bossTravel = 0;
     bossFrom = -start - 30; // les effets démarrent juste avant la première rangée
     bossTo = -end;
