@@ -3815,17 +3815,51 @@ const NC_PARTS = {
             z -= 16 + ncGap(34);
         }
         return { z, lane };
+    },
+
+    // ----- morceaux réservés au boss : serrés, et sans aucune pause -----
+    rush(z, lane, rows) {          // escalier très rapide
+        let dir = lane === 2 ? -1 : 1;
+        for (let i = 0; i < rows; i++) {
+            if (lane + dir > 2 || lane + dir < 0) dir = -dir;
+            lane += dir;
+            [0, 1, 2].filter(l => l !== lane).forEach(l => ncCoinRow(l, z));
+            z -= ncGap(21);
+        }
+        return { z, lane };
+    },
+    gauntlet(z, lane, rows) {      // la seule voie libre a une barrière : changer + sauter ou glisser
+        for (let i = 0; i < rows; i++) {
+            lane = ncNext(lane);
+            createBarrier(lane, z, Math.random() < 0.5 ? 0 : 1);
+            [0, 1, 2].filter(l => l !== lane).forEach(l => ncCoinRow(l, z));
+            z -= ncGap(36);
+        }
+        return { z, lane };
+    },
+    tunnel(z, lane, rows) {        // deux trains, une seule voie, avec une barrière dedans
+        for (let i = 0; i < rows; i++) {
+            lane = ncNext(lane);
+            [0, 1, 2].filter(l => l !== lane).forEach(l => {
+                createTrain(l, z - 8, false, false).userData.speedFactor = 1;
+            });
+            createBarrier(lane, z - 8, Math.random() < 0.5 ? 0 : 1);
+            z -= 16 + ncGap(28);
+        }
+        return { z, lane };
     }
 };
 
 function spawnNoCoinPattern(name, start = -110) {
     let z = start, lane = noCoinLane;
-    const parts = name === "boss" ? ["stairs", "yoyo", "fakeWay", "trainCorridor"] : [name];
-    parts.forEach(part => {
-        const rows = name === "boss" ? 3 : { stairs: 7, fakeWay: 4, yoyo: 6, trainCorridor: 4 }[part];
+    const boss = name === "boss";
+    const parts = boss
+        ? [["rush", 10], ["gauntlet", 8], ["tunnel", 5], ["fakeWay", 4], ["yoyo", 6], ["trainCorridor", 4], ["rush", 12]]
+        : [[name, { stairs: 7, fakeWay: 4, yoyo: 6, trainCorridor: 4 }[name]]];
+    parts.forEach(([part, rows]) => {
         const end = NC_PARTS[part](z, lane, rows);
         lane = end.lane;
-        z = end.z - ncGap(30); // respiration entre deux morceaux
+        z = end.z - ncGap(boss ? 10 : 30); // respiration entre deux morceaux (presque aucune pour le boss)
     });
     noCoinLane = lane;
 }
