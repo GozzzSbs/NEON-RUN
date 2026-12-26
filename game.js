@@ -4107,9 +4107,6 @@ const patterns = [
     "arc",
     "coinZigzag",
 
-    // patterns ajoutés d'après la vidéo (patterns-video.js)
-    ...(selectedMode === "lava" ? [] : PatternsVideo.noms),
-
     ...Array(Math.round(difficultyLevel * 1)).fill("complex"),
     ...Array(Math.round(difficultyLevel * 1)).fill("rare")
 ];
@@ -4117,11 +4114,6 @@ const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * pat
 if (NOCOIN_PATTERNS.includes(pattern)) {
     handmadePattern = true;
     spawnNoCoinPattern(pattern);
-    return;
-}
-if (PatternsVideo.noms.includes(pattern)) {
-    handmadePattern = true;
-    noCoinLane = PatternsVideo.spawn(pattern);
     return;
 }
 if (HARD_PATTERNS.includes(pattern)) {
