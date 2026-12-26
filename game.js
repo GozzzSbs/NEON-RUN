@@ -400,7 +400,7 @@ function applyDifficultySettings(reset = true) {
     baseSpeed = settings.base;
     maxSpeedMultiplier = settings.max;
 
-    if (reset) speedMultiplier = settings.start;
+    if (reset) speedMultiplier = window.neonBlitz && !window.neonDuel ? settings.max : settings.start;
 
     speed = baseSpeed * speedMultiplier;
 }
@@ -3086,8 +3086,8 @@ player.position.y < TRAIN_ROOF_Y - 0.4 &&
 
         if (
             Math.abs(coinWorldPosition.z) < 0.8 &&
-            Math.abs(coinWorldPosition.x - player.position.x) < 0.75 &&
-            Math.abs(coinWorldPosition.y - (1.3 + player.position.y)) < 1.5
+            Math.abs(coinWorldPosition.x - player.position.x) < 0.6 &&
+            Math.abs(coinWorldPosition.y - (1.3 + player.position.y)) < 1.15
         ) {
             coin.parent.remove(coin);
             coinObjects.splice(i, 1);
@@ -4642,7 +4642,8 @@ if (pattern === "mixed") {
 // ======================================================
 
 function selectMode(mode, button) {
-    selectedMode = mode;
+    window.neonBlitz = mode === "blitz";
+    selectedMode = mode === "blitz" ? "nocoin" : mode;
 
     document.querySelectorAll(".mode-buttons button").forEach(b => {
         b.classList.remove("active");
@@ -4651,6 +4652,7 @@ function selectMode(mode, button) {
     if (button) button.classList.add("active");
 
     const descriptions = {
+        blitz: "⚡ Vitesse maximale dès le départ !\n🚫🪙 Ne touche aucune pièce !\n🚆 Évite les trains et les barrières.",
         classic: "🚆 Évite les trains et les barrières.\n⬆️ Saute par-dessus les obstacles.\n🏃 Glisse pour éviter les obstacles en hauteur.\n🪙 Ramasse les pièces et bats ton record !",
         nocoin: "🚫🪙 Ne touche aucune pièce !\n🚆 Évite les trains et les barrières.\n🏃 Concentre-toi sur les obstacles !",
         lava: "🌋 La voie est devenue de la lave !\n🚃 Les wagons qui tremblent vont tomber : change de voie !\n🚫🪙 Ne touche aucune pièce !\n🏃 Évite de tomber dans la lave !",
@@ -4877,8 +4879,8 @@ function checkCollisions() {
 
         if (
             Math.abs(coinWorldPosition.z) < (lave ? 0.45 : 0.8) &&
-            Math.abs(coinWorldPosition.x - player.position.x) < (lave ? 0.45 : 0.75) &&
-            Math.abs(coinWorldPosition.y - (1.3 + player.position.y)) < (lave ? 1 : 1.5)
+            Math.abs(coinWorldPosition.x - player.position.x) < (lave ? 0.45 : 0.6) &&
+            Math.abs(coinWorldPosition.y - (1.3 + player.position.y)) < (lave ? 1 : 1.15)
         ) {
             coin.parent.remove(coin);
             coinObjects.splice(i, 1);
@@ -5387,11 +5389,11 @@ async function saveScoreToSupabase() {
         return;
     }
 
-    const mode = selectedMode || "classic";
+    const mode = window.neonBlitz ? "blitz" : (selectedMode || "classic");
     const currentDifficulty = window.difficulty || difficulty;
     const newScore = Math.floor(score);
 
-    const newTime = mode === "nocoin"
+    const newTime = mode === "nocoin" || mode === "blitz"
         ? Number(noCoinElapsed.toFixed(2))
         : null;
 
@@ -5410,7 +5412,7 @@ async function saveScoreToSupabase() {
 
     if (previousScores && previousScores.length > 0) {
 
-        if (mode === "nocoin") {
+        if (mode === "nocoin" || mode === "blitz") {
 
             const validTimes = previousScores
                 .map(s => Number(s.time_seconds))
@@ -6295,6 +6297,7 @@ if (devBadge) devBadge.style.display = "none";
 
     if (modeName) {
         modeName.textContent =
+    window.neonBlitz && !window.neonDuel ? "⚡ BLITZ" :
     selectedMode === "nocoin" ? "NO COIN" :
     selectedMode === "lava" ? "🌋 THE FLOOR IS LAVA" :
     selectedMode === "metro" ? "🚇 MÉTRO" :
