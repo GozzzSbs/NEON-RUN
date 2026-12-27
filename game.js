@@ -9530,7 +9530,7 @@ async function loginDeveloper() {
     const authorized = await verifyDeveloper(data.user);
 
     if (!authorized) {
-        await supabaseClient.auth.signOut();
+        await supabaseClient.auth.signOut({ scope: "local" });
         alert("⛔ Tu n'es pas autorisé à accéder à cet espace !");
         return;
     }
@@ -10277,7 +10277,7 @@ window.changePlayerPseudo = async function (newPseudo) {
 };
 async function logoutPlayer() {
     ["neonBadges", "neonTrails", "neonAuras"].forEach(k => localStorage.removeItem(k));
-    const { error } = await supabaseClient.auth.signOut();
+    const { error } = await supabaseClient.auth.signOut({ scope: "local" });
 
     if (error) {
         alert("Erreur lors de la déconnexion : " + error.message);
