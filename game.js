@@ -249,6 +249,7 @@ let shopAccessoryObject = null;
 let shopAccessoryLoadToken = 0;
 let shopCapeObject = null;
 let score = 0;
+let distanceRun = 0; // mètres parcourus pendant la partie
 let coins = Number(localStorage.getItem("neonCoins") || 0);
 // TIMER NO COIN
 let noCoinStartTime = 0;
@@ -5515,14 +5516,14 @@ const _hudLast = {};
 function updateHUD() {
     if (!_hudEls) {
         _hudEls = {
-            score: document.getElementById("score"),
+            distance: document.getElementById("distance"),
             coins: document.getElementById("coins"),
             best: document.getElementById("best"),
             gameCoins: document.getElementById("gameCoinCount")
         };
     }
 
-    const values = { score, coins, best, gameCoins: coins };
+    const values = { distance: Math.floor(distanceRun), coins, best, gameCoins: coins };
 
     for (const key in values) {
         const el = _hudEls[key];
@@ -6064,6 +6065,7 @@ speedMultiplier = Math.min(
 
     speed = baseSpeed * speedMultiplier * (selectedMode === "lava" ? 0.75 : 1); // mode lave 25 % plus lent
     if (bossActive()) speed *= 1.1; // petit boost pendant le pattern boss
+    distanceRun += speed;
 
 // EFFET DE VITESSE AVEC LA CAMÉRA
 const targetFov = 65 + THREE.MathUtils.clamp(
@@ -6440,6 +6442,7 @@ if (metroActive) {
     applyMapSky();
 }
     score = 0;
+    distanceRun = 0;
     coins = 0;
 
     diamondMilestones = 0;
@@ -9697,7 +9700,23 @@ async function updateGamePlayerInfo() {
     pseudoElement.textContent = pseudo;
     badgeElement.textContent = "";
 
-    if (!supabaseClient) return;
+    function addBadge(icon, color, title) {
+        const badge = document.createElement("i");
+        badge.textContent = icon;
+        badge.style.background = color;
+        badge.title = title;
+        badgeElement.appendChild(badge);
+    }
+
+    // badges offerts au joueur (rien si aucun)
+    let owned = [];
+    try { owned = JSON.parse(localStorage.getItem("neonBadges")) || []; } catch (e) {}
+    owned.forEach(id => {
+        const d = GIFT_EXTRA_ITEMS.badge.find(x => x.id === id);
+        if (d) addBadge(d.icon || "★", d.color || "#8a5cff", d.name);
+    });
+
+    if (!supabaseClient || owned.includes("certified")) return;
 
     const { data, error } = await supabaseClient
         .from("neon_players")
@@ -9710,10 +9729,7 @@ async function updateGamePlayerInfo() {
         return;
     }
 
-    if (data && data.verified === true) {
-        badgeElement.textContent = "✓";
-        badgeElement.title = "Joueur certifié";
-    }
+    if (data && data.verified === true) addBadge("✔", "#1da1f2", "Joueur certifié");
 }
 function openPass() {
     document.getElementById("neonPass").style.display = "block";

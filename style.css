@@ -2459,3 +2459,10 @@ width: 100%;
     background: linear-gradient(135deg, #071b4a, #42106b, #001c35) !important;
     min-height: 100vh;
 }
+
+/* HUD en jeu : texte seul (pseudo, badges, mètres), sans fond ni contour */
+#gameScreen .player-game-info { background: none; border: 0; box-shadow: none; padding: 0; text-shadow: none; }
+#gameScreen .game-score { color: #fff; margin-left: 8px; }
+#gamePlayerBadge { width: auto; height: auto; background: none; border-radius: 0; gap: 4px; }
+#gamePlayerBadge:empty { display: none; }
+#gamePlayerBadge i { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; color: #fff; font-size: 11px; font-style: normal; }
