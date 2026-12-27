@@ -10249,94 +10249,19 @@ saveShop();
 }
 window.changePlayerPseudo = async function (newPseudo) {
     newPseudo = newPseudo.trim();
-
-    if (!newPseudo || newPseudo.length > 30) {
-        return { error: "Le pseudo doit contenir entre 1 et 30 caractères." };
+    if (newPseudo.length < 3 || newPseudo.length > 16) {
+        return { error: "Le pseudo doit contenir entre 3 et 16 caractères." };
     }
-
     try {
-        const { data: authData, error: userError } =
-            await supabaseClient.auth.getUser();
-
-        const user = authData.user;
-console.log("ID utilisateur connecté :", user.id);
-        if (userError || !user) {
-            return { error: "Tu dois être connecté." };
-        }
-
-        const { data: player, error: playerError } = await supabaseClient
-            .from("neon_players")
-            .select("id, pseudo")
-            .eq("auth_user_id", user.id)
-            .single();
-
-        if (playerError || !player) {
-    console.error("Erreur récupération joueur :", playerError);
-    return {
-        error: "Profil introuvable : " +
-            (playerError?.message || "Aucune donnée trouvée.")
-    };
-}
-
-        const oldPseudo = player.pseudo;
-
-        const { data: existing, error: checkError } = await supabaseClient
-            .from("neon_players")
-            .select("id")
-            .ilike("pseudo", newPseudo)
-            .neq("auth_user_id", user.id)
-            .maybeSingle();
-
-        if (checkError) {
-            return { error: "Impossible de vérifier ce pseudo." };
-        }
-
-        if (existing) {
-            return { error: "Ce pseudo est déjà utilisé." };
-        }
-
-        const { error: dbError } = await supabaseClient
-            .from("neon_players")
-            .update({ pseudo: newPseudo })
-            .eq("auth_user_id", user.id);
-
-        if (dbError) {
-            return { error: "Erreur de modification du profil : " + dbError.message };
-        }
-
-        const { error: authError } = await supabaseClient.auth.updateUser({
-            email: pseudoToLoginEmail(newPseudo)
-        });
-
-        if (authError) {
-            await supabaseClient
-                .from("neon_players")
-                .update({ pseudo: oldPseudo })
-                .eq("auth_user_id", user.id);
-
-            return { error: "Erreur de modification du compte : " + authError.message };
-        }
-
-        const { error: scoreError } = await supabaseClient
-            .from("neon_scores")
-            .update({ player_pseudo: newPseudo })
-            .eq("player_id", player.id);
+        // tout se fait côté serveur (pseudo.sql) : Supabase refuse de changer l'adresse depuis le navigateur
+        const { data, error } = await supabaseClient.rpc("neon_rename", { p_new: newPseudo });
+        if (error) return { error: "Erreur de modification du compte : " + error.message };
+        if (data !== "ok") return { error: data };
 
         localStorage.setItem("neonPlayerPseudo", newPseudo);
-
-        if (typeof updatePlayerPseudo === "function") {
-            updatePlayerPseudo();
-        }
-
-        if (scoreError) {
-            return {
-                success: true,
-                warning: "Pseudo modifié, mais certains anciens scores n'ont pas pu être actualisés."
-            };
-        }
-
+        await supabaseClient.auth.refreshSession();
+        if (typeof updatePlayerPseudo === "function") updatePlayerPseudo();
         return { success: true };
-
     } catch (err) {
         console.error(err);
         return { error: "Une erreur inattendue est survenue." };
