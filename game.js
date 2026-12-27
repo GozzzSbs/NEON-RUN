@@ -3948,6 +3948,86 @@ const NC_PARTS = {
     }
 };
 
+// ---------- PARCOURS « SUBWAY » : lignes, diagonales et arcs de pièces ----------
+function spawnSubPattern(name) {
+    const pas = ncGap(5);                              // écart entre deux pièces
+    const libre = Math.floor(Math.random() * 3);       // No Coin / Blitz : voie gardée sans pièces
+    const X = l => lanePositions[l];
+    const piece = (x, cz, h = 1.3) => {
+        if (selectedMode === "nocoin" && Math.abs(x - X(libre)) < 1.6) return;
+        createCoin(1, cz, h);
+        coinObjects[coinObjects.length - 1].position.x = x;
+    };
+    // suite de pièces de (voie de départ) vers (voie d'arrivée), renvoie le z de fin
+    const ligne = (de, vers, debut, n = 7) => {
+        for (let i = 0; i < n; i++) {
+            const t = i / (n - 1);
+            piece(X(de) + (X(vers) - X(de)) * (1 - Math.cos(Math.PI * t)) / 2, debut - i * pas);
+        }
+        return debut - n * pas;
+    };
+    // barrière avec un arc de pièces qui suit le saut
+    const arc = (l, milieu) => {
+        createBarrier(l, milieu, 1);
+        const demi = ncGap(20);
+        for (let i = 0; i < 9; i++) {
+            const t = i / 8;
+            piece(X(l), milieu + demi - 2 * demi * t, 1.3 + 2.4 * Math.sin(Math.PI * t));
+        }
+    };
+    const loin = ncGap(20);
+
+    // TOUS les parcours commencent par 3 lignes de pièces
+    // (même en No Coin : elles sont assez courtes pour être sautées)
+    for (let i = 0; i < 6; i++) {
+        for (const l of [0, 1, 2]) createCoin(l, -55 - i * pas);
+    }
+    const z = -55 - 5 * pas - ncGap(45); // le temps de retomber du saut
+    let a = z, b;
+
+    if (name === "sub_eventail") {          // du milieu vers les deux côtés
+        a = ligne(1, 1, a, 5);
+        ligne(1, 0, a);
+        b = ligne(1, 2, a);
+        ligne(0, 0, b, 5); ligne(2, 2, b, 5);
+    } else if (name === "sub_entonnoir") {  // des côtés vers le milieu, puis un arc
+        a = ligne(0, 0, a, 5); ligne(2, 2, z, 5);
+        ligne(0, 1, a);
+        b = ligne(2, 1, a);
+        arc(1, b - ncGap(24));
+    } else if (name === "sub_diagonale") {  // traverse les 3 voies
+        const g = Math.random() < 0.5 ? 0 : 2;
+        a = ligne(g, g, a, 5);
+        a = ligne(g, 2 - g, a, 11);
+        ligne(2 - g, 2 - g, a, 5);
+    } else if (name === "sub_serpent") {
+        for (const [de, vers] of [[1, 0], [0, 2], [2, 0], [0, 1]]) a = ligne(de, vers, a);
+    } else if (name === "sub_double") {     // deux files côte à côte qui changent de place
+        const autre = l => (l + 1) % 3;
+        let l = Math.floor(Math.random() * 3);
+        for (let i = 0; i < 3; i++, l = autre(l)) {
+            ligne(l, l, a, 6);
+            a = ligne(autre(l), autre(l), a, 6) - loin;
+        }
+    } else if (name === "sub_arc") {        // ligne, barrière avec arc, ligne
+        const l = Math.floor(Math.random() * 3);
+        a = ligne(l, l, a, 5);
+        arc(l, a - ncGap(20));
+        ligne(l, l, a - ncGap(44), 5);
+    } else if (name === "sub_trois_arcs") { // 3 barrières de front, 3 arcs
+        for (const l of [0, 1, 2]) arc(l, a - ncGap(22));
+    } else if (name === "sub_arcs_cotes") { // arcs sur les côtés, ligne au milieu
+        arc(0, a - ncGap(22));
+        arc(2, a - ncGap(22));
+        ligne(1, 1, a, 9);
+    } else if (name === "sub_escalier") {   // un arc par voie, l'un après l'autre
+        const g = Math.random() < 0.5;
+        [0, 1, 2].forEach((l, i) => arc(g ? l : 2 - l, a - ncGap(22) - i * ncGap(48)));
+    }
+}
+const SUB_PATTERNS = ["sub_eventail", "sub_entonnoir", "sub_diagonale", "sub_serpent",
+    "sub_double", "sub_arc", "sub_trois_arcs", "sub_arcs_cotes", "sub_escalier"];
+
 function spawnNoCoinPattern(name, start = -110) {
     let z = start, lane = noCoinLane;
     const boss = name === "boss";
@@ -4139,6 +4219,8 @@ const patterns = [
     // nouveaux parcours, seulement en No Coin (le boss est lancé à chaque minute, voir checkNoCoinBoss)
     ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "voute", "toits", "toits"] : []),
 
+    ...(selectedMode === "lava" ? [] : SUB_PATTERNS),
+
     "double",
     "slalom",
     "sequence",
@@ -4152,6 +4234,11 @@ const patterns = [
     ...Array(Math.round(difficultyLevel * 1)).fill("rare")
 ];
 const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * patterns.length)];
+if (SUB_PATTERNS.includes(pattern) || pattern === "sub") {
+    handmadePattern = true;
+    spawnSubPattern(pattern === "sub" ? SUB_PATTERNS[Math.floor(Math.random() * SUB_PATTERNS.length)] : pattern);
+    return;
+}
 if (NOCOIN_PATTERNS.includes(pattern)) {
     handmadePattern = true;
     spawnNoCoinPattern(pattern);
