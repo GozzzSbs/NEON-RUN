@@ -9609,7 +9609,21 @@ window.addEventListener("keydown", event => {
 // INITIALISATION
 // ======================================================
 
+// écran de connexion / création de compte (le menu reste caché derrière)
+function showAuthScreen(visible) {
+    const screen = document.getElementById("profileSetup");
+    const menu = document.getElementById("menu");
+    if (screen) screen.style.display = visible ? "flex" : "none";
+    if (menu) {
+        menu.style.display = visible ? "none" : "";
+        if (!visible) menu.classList.remove("hidden");
+    }
+}
+
 async function initNeonRun() {
+    // premier lancement (personne n'est connecté sur ce navigateur)
+    if (supabaseClient && !localStorage.getItem("neonPlayerPseudo")) showAuthScreen(true);
+
     applyDifficultySettings(true);
     updateHUD();
 
@@ -10144,8 +10158,7 @@ async function registerPlayer() {
 
         localStorage.setItem("neonPlayerPseudo", pseudo);
 
-        document.getElementById("profileSetup").style.display = "none";
-        document.getElementById("menu").classList.remove("hidden");
+        showAuthScreen(false);
 
         updatePlayerPseudo();
 
@@ -10229,8 +10242,7 @@ await syncGrantedItems(player.id);
 saveShop();
         localStorage.setItem("neonPlayerPseudo", player.pseudo);
 
-        document.getElementById("profileSetup").style.display = "none";
-        document.getElementById("menu").classList.remove("hidden");
+        showAuthScreen(false);
 
         updatePlayerPseudo();
 
@@ -10345,8 +10357,7 @@ async function logoutPlayer() {
 
     localStorage.removeItem("neonPlayerPseudo");
 
-    document.getElementById("profileSetup").style.display = "block";
-    document.getElementById("menu").style.display = "none";
+    showAuthScreen(true);
 
     updatePlayerPseudo();
 
