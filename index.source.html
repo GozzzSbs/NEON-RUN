@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RETRAC SURFER 3D</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="menu-v2.css">
+<link rel="stylesheet" href="maps-v2.css">
+<link rel="stylesheet" href="inventory.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="route.css">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+<!-- ECRAN DE CHARGEMENT -->
+<script src="chargement.js?v=20261227"></script>
+
+<div class="background-grid"></div>
+
+<!-- CREATION DU PROFIL -->
+<div id="profileSetup" class="profile-setup">
+    <div class="profile-box">
+        <h1>🌌 RETRAC SURFER</h1>
+        <h2>BIENVENUE RUNNER !</h2>
+
+        <div class="auth-tabs">
+            <button onclick="showAuthForm('register')">CRÉER UN COMPTE</button>
+            <button onclick="showAuthForm('login')">SE CONNECTER</button>
+        </div>
+
+        <div id="registerForm">
+            <p>Crée ton compte pour sauvegarder ta progression.</p>
+            <input type="text" id="registerPseudo" placeholder="Choisis ton pseudo..." maxlength="16">
+            <input type="password" id="registerPassword" placeholder="Choisis ton mot de passe...">
+            <input type="password" id="confirmPassword" placeholder="Confirme ton mot de passe...">
+            <button onclick="registerPlayer()">🚀 CRÉER MON COMPTE</button>
+        </div>
+
+        <div id="loginForm" style="display:none;">
+            <p>Content de te revoir, Runner !</p>
+            <input type="text" id="loginPseudo" placeholder="Ton pseudo..." maxlength="16">
+            <input type="password" id="loginPassword" placeholder="Ton mot de passe...">
+            <button onclick="loginPlayer()">🔐 SE CONNECTER</button>
+        </div>
+
+        <p id="pseudoError"></p>
+    </div>
+</div>
+
+<!-- MENU PRINCIPAL v2 -->
+<section id="menu" class="galaxy-menu nr2">
+
+    <canvas id="nr2Bg"></canvas>
+    <canvas id="nr2Stage"></canvas>
+    <div class="nr2-shade"></div>
+
+    <header class="nr2-top">
+        <div class="nr2-brand"><i>⚡</i><b>RETRAC SURFER</b></div>
+        <div class="nr2-right">
+            <button class="nr2-pill neon-gear-btn" type="button" aria-label="Réglages" title="Réglages">⚙️</button>
+            <button class="nr2-pill nr-sound-btn" type="button">🔊</button>
+            <button id="trophyCounter" class="nr2-pill" onclick="openTrophyRoad()">🏆 <span id="trophyCount">0</span></button>
+            <div class="nr2-pill nr2-player"><i id="nr2Avatar">R</i><span id="nr2Pseudo">RUNNER</span></div>
+        </div>
+    </header>
+
+    <nav class="nr2-nav">
+        <button onclick="openShop()">Boutique</button>
+        <button data-inv="1" onclick="openInventory()">Inventaire</button>
+        <button onclick="openMapSelection()">Maps</button>
+        <button onclick="openLeaderboard()">Classement</button>
+        <button onclick="openDailyChallenges()">Défis quotidiens</button>
+        <button onclick="openPass()">Passe</button>
+        <button onclick="openAccount()">Profil</button>
+    </nav>
+
+    <div class="nr2-bl">
+        <div class="nr2-keys"><span><kbd>Q</kbd> <kbd>D</kbd> voies</span><span><kbd>Z</kbd> saut</span><span><kbd>S</kbd> glisse</span></div>
+        <button class="nr2-logout" onclick="logoutPlayer()">Déconnexion</button>
+    </div>
+
+    <aside class="nr2-play">
+        <p class="nr2-desc" id="modeDescription">
+            🚫🪙 Ne touche aucune pièce !<br>
+            🚆 Évite les trains et les barrières.<br>
+            🏃 Concentre-toi sur les obstacles !
+        </p>
+
+        <div class="mode-buttons nr2-tabs">
+            <button class="active" onclick="selectMode('nocoin',this)">🪙 SANS PIÈCES</button>
+            <button onclick="selectMode('blitz',this)">⚡ BLITZ</button>
+            <button onclick="selectMode('lava',this)">🔥 LAVE</button>
+        </div>
+
+        <button class="nr2-playbtn" onclick="startGame()">▶ JOUER</button>
+        <button type="button" onclick="openOpenWorld()" style="width:100%;margin-top:14px;padding:12px;border:3px solid #fff;border-radius:18px;background:linear-gradient(180deg,#35dcff,#1b6fd1);color:#fff;font:22px 'Lilita One',sans-serif;cursor:pointer">🌍 OPEN WORLD</button>
+    </aside>
+
+</section>
+
+<!-- DÉFIS QUOTIDIENS -->
+<section id="dailyChallengesScreen" class="hidden">
+    <div class="account-container">
+        <h1>📅 DÉFIS QUOTIDIENS</h1>
+        <p>Relève les défis et gagne des pièces !</p>
+        <div id="dailyChallengesList"></div>
+        <button onclick="closeDailyChallenges()" class="account-back">← RETOUR AU MENU</button>
+    </div>
+</section>
+
+<!-- PROFIL DU JOUEUR -->
+<section id="accountScreen" class="hidden">
+    <div class="account-container">
+        <div class="account-header">
+            <div class="account-avatar">🚀</div>
+            <div>
+                <h1 id="accountPseudo">RUNNER</h1>
+                <p>MEMBRE DE RETRAC SURFER GALAXY</p>
+            </div>
+        </div>
+
+        <h2>🌌 MON PROFIL</h2>
+
+        <div class="account-stats">
+            <div class="account-card">
+                <span>🎮</span>
+                <strong id="accountRuns">0</strong>
+                <small>PARTIES LANCÉES</small>
+            </div>
+            <div class="account-card">
+                <span>🏆</span>
+                <strong id="accountClassic">0</strong>
+                <small>RECORD CLASSIQUE</small>
+            </div>
+            <div class="account-card">
+                <span>⏱️</span>
+                <strong id="accountNoCoin">0 s</strong>
+                <small>RECORD NO COIN</small>
+            </div>
+        </div>
+
+        <div class="account-info">
+            <h3>✨ INFORMATIONS DU RUNNER</h3>
+            <p>Bienvenue dans ton espace personnel !</p>
+            <p>Continue à jouer pour améliorer tes records.</p>
+        </div>
+
+        <button onclick="closeAccount()" class="account-back">← RETOUR AU MENU</button>
+    </div>
+</section>
+
+<!-- CLASSEMENT MONDIAL -->
+<section id="leaderboardScreen" class="hidden">
+    <div class="leaderboard-container">
+        <h1>🏆 CLASSEMENT MONDIAL</h1>
+        <p>LES MEILLEURS RUNNERS DE RETRAC SURFER</p>
+
+        <div class="leaderboard-tabs">
+            <button id="classicLeaderboardBtn" class="active" onclick="changeLeaderboardMode('classic')">🏆 CLASSIQUE</button>
+            <button id="noCoinLeaderboardBtn" onclick="changeLeaderboardMode('nocoin')">🪙 NO COIN</button>
+        </div>
+
+        <div class="leaderboard-tabs difficulty-leaderboard-tabs">
+            <button class="active" onclick="changeLeaderboardDifficulty('facile', this)">🟢 FACILE</button>
+            <button onclick="changeLeaderboardDifficulty('normal', this)">🔵 NORMAL</button>
+            <button onclick="changeLeaderboardDifficulty('difficile', this)">🟠 DIFFICILE</button>
+            <button onclick="changeLeaderboardDifficulty('extreme', this)">🔴 EXTRÊME</button>
+        </div>
+
+        <div id="leaderboardPodium" class="leaderboard-podium"></div>
+
+        <div class="leaderboard-list">
+            <div class="leaderboard-heading">
+                <span>POSITION</span>
+                <span>JOUEUR</span>
+                <span>SCORE</span>
+            </div>
+            <div id="leaderboardPlayers">Chargement du classement...</div>
+        </div>
+
+        <button onclick="openLeaderboard()">🔄 ACTUALISER</button>
+        <button onclick="closeLeaderboard()">← RETOUR AU MENU</button>
+    </div>
+</section>
+
+<!-- JEU 3D -->
+<section id="gameScreen" class="hidden">
+    <div class="gameHeader">
+        <div class="player-game-info">
+            <span id="gamePlayerPseudo">RUNNER</span>
+            <span id="gamePlayerBadge"></span>
+            <span class="game-score"><b id="distance">0</b> m</span>
+        </div>
+
+        <button id="pauseButton" onclick="pauseGame()" aria-label="Pause">Ⅱ</button>
+
+        <div id="gameCoinCounter">
+            <span class="coin-icon">🪙</span>
+            <span>:</span>
+            <span id="gameCoinCount">0</span>
+        </div>
+    </div>
+
+    <canvas id="game" width="900" height="450"></canvas>
+
+    <div class="gameFooter">
+        <span id="keysHint">Q/D : VOIES · Z : SAUTER · S : GLISSER</span>
+        <button class="neon-gear-btn neon-gear-game" type="button" aria-label="Réglages" title="Réglages">⚙️</button>
+        <button onclick="backToMenu()">← QUITTER</button>
+    </div>
+</section>
+
+<!-- POPUP PAUSE -->
+<div id="pauseMenu" class="hidden">
+    <div class="pause-panel">
+        <h1>⏸️ PAUSE</h1>
+        <button onclick="resumeGame()">▶ REPRENDRE</button>
+        <button class="neon-gear-btn" type="button">⚙️ RÉGLAGES</button>
+        <button onclick="backToMenu()">🏠 MENU</button>
+    </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOver" class="overlay hidden">
+    <div class="result">
+        <h1 id="gameOverTitle">GAME OVER</h1>
+        <p id="gameOverReason">Tu peux faire mieux !</p>
+
+        <div class="resultStats">
+            <div>SCORE <b id="finalScore">0</b></div>
+            <div>COINS <b id="finalCoins">0</b></div>
+        </div>
+
+        <button class="play-button" onclick="startGame()">🔄 REJOUER</button>
+        <button onclick="backToMenu()">🏠 MENU</button>
+    </div>
+</div>
+
+<!-- PASS RETRAC SURFER -->
+<div id="neonPass" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.92);color:white;overflow-y:auto;font-family:Arial,sans-serif;padding:25px;">
+    <div style="max-width:850px;margin:auto;">
+        <button onclick="closePass()" style="float:right;">✖ FERMER</button>
+        <h1 style="text-align:center;color:#00eaff;">💎 RETRAC SURFER PASS</h1>
+        <h2 style="text-align:center;">NIVEAU <span id="passLevel">1</span> / 100</h2>
+
+        <div style="background:#333;border-radius:20px;height:18px;">
+            <div id="passXpBar" style="width:0%;height:100%;background:#00eaff;border-radius:20px;"></div>
+        </div>
+
+        <p style="text-align:center;">XP : <span id="passXp">0</span> / 100</p>
+        <div id="passRewards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:25px;"></div>
+    </div>
+</div>
+
+<!-- ROUTE DES TROPHÉES -->
+<section id="trophyRoad" style="display:none;">
+    <h1>🏆 ROUTE DES TROPHÉES</h1>
+
+    <div class="trophy-total">
+        🏆 <span id="roadTrophyCount">0</span> trophées
+    </div>
+<div class="trophy-progress">
+    <div class="trophy-progress-info">
+        <span>Progression</span>
+        <span id="trophyProgressText">0 / 500</span>
+    </div>
+
+    <div class="trophy-progress-bg">
+        <div id="trophyProgressBar"></div>
+    </div>
+</div>
+    <div id="trophyMilestones">
+        <div class="trophy-milestone">
+            <span>🏆 50 trophées</span>
+            <span>🪙 100 pièces</span>
+        </div>
+        <div class="trophy-milestone">
+            <span>🏆 100 trophées</span>
+            <span>💎 10 diamants</span>
+        </div>
+        <div class="trophy-milestone">
+            <span>🏆 250 trophées</span>
+            <span>🎁 Récompense spéciale</span>
+        </div>
+        <div class="trophy-milestone">
+            <span>🏆 500 trophées</span>
+            <span>👑 Skin exclusif</span>
+        </div>
+    </div>
+
+    <button onclick="document.getElementById('trophyRoad').style.display='none'">
+        ✖ FERMER
+    </button>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>if (window.neonSuivreChargement) neonSuivreChargement();</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="settings.js?v=20261227"></script>
+<script src="audio.js?v=20261227"></script>
+<script src="ninja.js?v=20261227"></script>
+<script src="world.js?v=20261227"></script>
+<script src="trail.js?v=20261227"></script>
+<script src="game.js?v=20261227b"></script>
+<script src="sauvegarde.js?v=20261227"></script>
+<script src="ranks.js?v=20261227"></script>
+<script src="amis.js?v=20261227"></script>
+<script src="lobby-bg.js?v=20261227"></script>
+<script src="noface.js?v=20261227"></script>
+<script src="menu-preview.js?v=20261227"></script>
+<script src="openworld.js?v=20261227"></script>
+<script src="map-ui.js?v=20261227"></script>
+<script src="inventory.js?v=20261227"></script>
+<script src="skin-reveal.js?v=20261227"></script>
+<script src="skin-rank.js?v=20261227"></script>
+<script src="pass.js?v=20261227"></script>
+<script src="pdp.js?v=20261227"></script>
+<script src="route.js?v=20261227"></script>
+<script src="petales.js?v=20261227"></script>
+<script src="map-sakura.js?v=20261227"></script>
+<section id="inventory-screen" class="hidden" role="dialog" aria-modal="false" aria-labelledby="invTitle">
+    <div class="inv-panel">
+        <div class="inv-head">
+            <h2 id="invTitle">Inventaire</h2>
+            <button class="inv-close" type="button" aria-label="Fermer l'inventaire">✕</button>
+        </div>
+        <div class="inv-tabs" id="invTabs" role="tablist" aria-label="Catégories de l'inventaire"></div>
+        <div class="inv-body" id="invBody"></div>
+    </div>
+</section>
+
+<div id="map-screen" class="hidden">
+    <div class="maps-wrap">
+        <h2>CHOIX DE LA MAP</h2>
+        <div class="map-list">
+        <article class="map-card map-subway" data-map="subway" role="button" tabindex="0" onclick="selectMap('subway')">
+            <div class="map-bar"><span class="map-emblem">★</span><span class="map-bar-text"></span></div>
+            <button class="map-info" type="button" aria-label="Infos sur la map SUBWAY" onclick="event.stopPropagation();this.closest('.map-card').classList.toggle('show-info')">i</button>
+            <div class="map-head">
+                <span class="map-icon">🚇</span>
+                <div><h3>SUBWAY</h3><p>Voie ferrée</p></div>
+            </div>
+            <div class="map-scene"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="170" fill="#8fd4ff"/><rect y="105" width="400" height="65" fill="#b08860"/><path d="M0 55h105l35 115H0z" fill="#d9421c"/><path d="M400 55H295l-35 115h140z" fill="#d9421c"/><g fill="#6fae12"><circle cx="35" cy="52" r="32"/><circle cx="85" cy="58" r="24"/><circle cx="365" cy="52" r="32"/><circle cx="315" cy="58" r="24"/></g><path d="M188 105L110 170M212 105L290 170M197 105L170 170M203 105L230 170" stroke="#3a2a20" stroke-width="4"/><circle cx="200" cy="84" r="16" fill="#ffd23f" stroke="#d99a00" stroke-width="5"/></svg><div class="map-desc">Murs rouges, arbres et rails en plein jour.</div></div>
+        </article>
+        <article class="map-card map-subway" data-map="stpete" role="button" tabindex="0" onclick="selectMap('stpete')">
+            <div class="map-bar"><span class="map-emblem">★</span><span class="map-bar-text"></span></div>
+            <button class="map-info" type="button" aria-label="Infos sur la map ST. PETERSBURG" onclick="event.stopPropagation();this.closest('.map-card').classList.toggle('show-info')">i</button>
+            <div class="map-head">
+                <span class="map-icon">❄️</span>
+                <div><h3>ST. PETERSBURG</h3><p>Ville d'hiver</p></div>
+            </div>
+            <div class="map-scene"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="170" fill="#bfe3ff"/><rect y="105" width="400" height="65" fill="#8a8f9c"/><path d="M0 70h105l35 100H0zM400 70H295l-35 100h140z" fill="#6b4a3a"/><g fill="#5bb8e8"><circle cx="40" cy="62" r="34"/><circle cx="92" cy="72" r="22"/><circle cx="360" cy="62" r="34"/><circle cx="308" cy="72" r="22"/></g><path d="M188 105L110 170M212 105L290 170M197 105L170 170M203 105L230 170" stroke="#333a4a" stroke-width="4"/></svg><div class="map-desc">Modèle « Subway surfers St. Petersburg » par monica.paola.rendon (Sketchfab), licence CC BY 4.0, adapté au jeu.</div></div>
+        </article>
+        <article class="map-card map-subway" data-map="sakura" role="button" tabindex="0" onclick="selectMap('sakura')">
+            <div class="map-bar"><span class="map-emblem">★</span><span class="map-bar-text"></span></div>
+            <button class="map-info" type="button" aria-label="Infos sur la map JAPON" onclick="event.stopPropagation();this.closest('.map-card').classList.toggle('show-info')">i</button>
+            <div class="map-head">
+                <span class="map-icon">🌸</span>
+                <div><h3>JAPON</h3><p>Sakura en fleurs</p></div>
+            </div>
+            <div class="map-scene"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="170" fill="#ffd9e8"/><rect y="105" width="400" height="65" fill="#8a7458"/><path d="M0 70h105l35 100H0zM400 70H295l-35 100h140z" fill="#f2e8d0"/><g fill="#f78fbb"><circle cx="40" cy="55" r="34"/><circle cx="90" cy="66" r="22"/><circle cx="360" cy="55" r="34"/><circle cx="310" cy="66" r="22"/></g><path d="M188 105L110 170M212 105L290 170M197 105L170 170M203 105L230 170" stroke="#3a2a20" stroke-width="4"/><path d="M148 45h104M158 62h84M170 45v70M230 45v70" stroke="#d62d26" stroke-width="9" fill="none"/></svg><div class="map-desc">Modèle « Subway Surfers » par Capy Studio's (Sketchfab), licence CC BY 4.0, modifié aux couleurs du Japon.</div></div>
+        </article>
+        </div>
+    </div>
+    <button class="map-back" type="button" onclick="closeMapSelection()">← RETOUR</button>
+</div>
+</body>
+</html>
