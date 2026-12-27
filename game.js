@@ -3819,15 +3819,25 @@ const NC_PARTS = {
         for (let i = 1; i <= rows; i++) [0, 1, 2].forEach(voie => wagon(voie, i));
         const fin = z - rows * L - 4;
         let dir = lane === 2 ? -1 : 1;
+        let rangee = 0;
         for (let cz = z - L - ncGap(24); cz > fin; cz -= ncGap(30)) {
             if (lane + dir > 2 || lane + dir < 0) dir = -dir;
             lane += dir; // la voie libre se décale d'une file à chaque rangée
             [0, 1, 2].filter(l => l !== lane).forEach(l => {
-                for (const d of [2, 0, -2]) {
-                    createCoin(l, cz + d, TRAIN_ROOF_Y + 1.3);
+                // une rangée sur deux : les pièces dessinent un arc de cercle
+                const arc = rangee % 2 === 1;
+                const points = arc
+                    ? Array.from({ length: 7 }, (_, i) => {
+                        const angle = Math.PI * i / 6;
+                        return [3.5 * Math.cos(angle), 1 + 3.2 * Math.sin(angle)];
+                    })
+                    : [[2, 1.3], [0, 1.3], [-2, 1.3]];
+                for (const [d, h] of points) {
+                    createCoin(l, cz + d, TRAIN_ROOF_Y + h);
                     coinObjects[coinObjects.length - 1].userData.toit = true;
                 }
             });
+            rangee++;
         }
         return { z: fin - 4, lane };
     },
