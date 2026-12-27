@@ -348,6 +348,7 @@ const TRAIN_STRETCH = 1.7;                       // les trains sont 1,7x plus ha
 const TRAIN_LARGEUR = 1.05;                      // et un peu plus larges
 const DECOR_HAUTEUR = 1.4;                       // décor plus haut : on se sent tout petit
 const TRAIN_ROOF_Y = 3.78 * TRAIN_STRETCH;       // hauteur du toit (personnage : 3)
+const CAMERA_BONUS_TRAIN = 2.2;                  // hauteur de caméra en plus sur les toits
 const JUMP_VELOCITY = 0.1875;                    // saut plus long : ~1,07 s, hauteur ~3
 const JUMP_GRAVITY = 0.00586;
 const LOGIC_STEP = 1000 / 60;                    // la logique tourne à 60 Hz, quel que soit l'écran
@@ -5815,7 +5816,11 @@ function suivreCamera(dt) {
 
     camera.position.x += (player.position.x * 0.7 - camera.position.x) * douxX;
     const suivi = selectedMode === "lava" ? 0.92 : 0.65; // lave : la caméra monte avec toi
-    camera.position.y += (5.6 + recul + player.position.y * suivi - camera.position.y) * douxY;
+    // sur les trains, la caméra monte encore plus haut (un saut depuis le sol ne compte pas)
+    const surTrain = selectedMode === "lava" ? 0
+        : THREE.MathUtils.clamp((player.position.y - 3) / (TRAIN_ROOF_Y - 3), 0, 1);
+    const bonus = surTrain * CAMERA_BONUS_TRAIN;
+    camera.position.y += (5.6 + recul + player.position.y * suivi + bonus - camera.position.y) * douxY;
     camera.position.z = 9 + recul * 2.5;
 
     const hauteur = (camera.position.y - 5.6 - recul) / suivi;
@@ -5971,7 +5976,7 @@ if (jumpVelocity < 0) {
         if (
             sameLane &&
             aboveTrain &&
-            previousY >= roofHeight &&
+            previousY >= roofHeight - 0.4 &&   // marge : le train tremble un peu
             player.position.y <= roofHeight
         ) {
             player.position.y = roofHeight;
@@ -6069,11 +6074,24 @@ if (rampClimbingTrain) {
 }
    // JACKO RESTE SUR LE TRAIN TEMPORAIREMENT
 if (ridingTrain) {
+    // changement de voie sur les toits : on suit le wagon qui est sous les pieds
+    if (Math.abs(ridingTrain.position.x - targetX) >= 1.2) {
+        const dessous = obstacles.find(o =>
+            o.type === "train" &&
+            Math.abs(o.object.position.x - targetX) < 1.2 &&
+            o.object.position.z > -6.2 &&
+            o.object.position.z < (o.object.userData.long ? o.object.userData.rear - 0.6 : 6.2)
+        );
+        // pas de wagon dessous : on garde l'ancien et on cherche la suite dans la nouvelle voie
+        if (dessous) ridingTrain = dessous.object;
+    }
+    const surSaVoie = Math.abs(ridingTrain.position.x - targetX) < 1.2;
+
     const trainExists = obstacles.some(
         obstacle => obstacle.object === ridingTrain
     );
 
-    if (trainExists && ridingTrain.position.z <
+    if (surSaVoie && trainExists && ridingTrain.position.z <
         (ridingTrain.userData.long ? ridingTrain.userData.rear - 0.6 : 6.2)) {
         player.position.y = TRAIN_ROOF_Y + ridingTrain.position.y;
         jumping = false;
@@ -6083,7 +6101,7 @@ if (ridingTrain) {
         const next = obstacles.find(o =>
             o.type === "train" &&
             o.object !== leaving &&
-            Math.abs(o.object.position.x - leaving.position.x) < 1.2 &&
+            Math.abs(o.object.position.x - targetX) < 1.2 &&
             o.object.position.z < -6.2 &&
             o.object.position.z > -15.2
         );
