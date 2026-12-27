@@ -44,6 +44,7 @@
     var key = window.NEON_CHARACTERS[id].rarity;
     var col = { epique: ["#c06cff", "#6a1fb0", "#e9b3ff"], legendaire: ["#ffff45", "#ffbe0b", "#f08a18"], mythique: ["#ff4a55", "#a80f1e", "#ffb02e"] }[key] || ["#5cb8ff", "#1b6fd0", "#bfe4ff"];
     box.style.background = "radial-gradient(circle," + col[0] + "," + col[1] + " 75%)";
+    if (key === "chromatique") box.style.background = "conic-gradient(#ff4a6e,#ffb02e,#ffe94a,#3dff8a,#35dcff,#8a5cff,#ff4fc3,#ff4a6e)";
 
     // les petites formes qui tournent derrière le perso (avant le canvas = en arrière-plan)
     for (var m = 0; m < 26; m++) {

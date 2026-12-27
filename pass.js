@@ -4,7 +4,7 @@
   var MAX = 30;
   var SPECIAL = {
     5: { box: "big" }, 15: { box: "big" }, 25: { box: "mega" },
-    10: { cape: "encre" }, 20: { soon: "TRAÎNÉE", icon: "✨" }, 30: { soon: "SKIN", icon: "👑" }
+    10: { cape: "encre" }, 20: { soon: "TRAÎNÉE", icon: "✨" }, 30: { skin: "skull" }
   };
   function reward(n) { return SPECIAL[n] || { gems: n < 10 ? 5 : n < 20 ? 8 : 12 }; }
   function num(key, def) { return Number(localStorage.getItem(key) || def); }
@@ -121,6 +121,11 @@
     "#np30 button{width:auto;margin:0;padding:8px 14px;border:3px solid #2a0719;border-radius:8px;box-shadow:0 4px 0 #2a0719;background:#ffd36b;color:#3a0d22;font:17px 'Lilita One',system-ui,sans-serif;cursor:pointer}" +
     "#np30 button:active{transform:translateY(3px);box-shadow:0 1px 0 #2a0719}#np30 button:focus-visible{outline:3px solid #fff}" +
     "#np30 button.red{background:#d6293e;color:#fff;align-self:center;padding:10px 34px}" +
+    // rareté CHROMATIQUE : contour et nom arc-en-ciel qui défilent
+    "#np30 .lv.chroma{flex-basis:180px;height:280px;border:4px solid transparent;background:linear-gradient(#24104a,#0f0624) padding-box,linear-gradient(110deg,#ff4a6e,#ffe94a,#3dff8a,#35dcff,#8a5cff,#ff4fc3,#ff4a6e) border-box;background-size:100% 100%,300% 100%;animation:npChroma 3s linear infinite}" +
+    "#np30 .lv.chroma em{font-style:normal;font-size:19px;background:linear-gradient(90deg,#ff4a6e,#ffe94a,#3dff8a,#35dcff,#ff4fc3,#ff4a6e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:npShine 2s linear infinite}" +
+    "@keyframes npChroma{to{background-position:0 0,300% 0}}@keyframes npShine{to{background-position:200% 0}}" +
+    "@media (prefers-reduced-motion:reduce){#np30 .lv.chroma,#np30 .lv.chroma em{animation:none}}" +
     "@media (prefers-reduced-motion:reduce){#np30 .petals{display:none}}" +
     "#npXp{position:fixed;z-index:100002;right:20px;top:46%;transform:translateY(-50%);pointer-events:none;display:flex;flex-direction:column;gap:3px;padding:14px 18px;width:250px;box-sizing:border-box;border:3px solid #ffd36b;border-radius:16px;background:#14244d;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center}" +
     "@media (max-width:700px){#npXp{top:auto;bottom:90px;right:8px;transform:none;width:190px}}" +
@@ -147,9 +152,10 @@
     var track = el("div", "", "track");
     for (var n = 1; n <= MAX; n++) (function (n) {
       var r = reward(n), open = n <= lv;
-      var card = el("div", "", "lv" + (r.soon || r.cape ? " big" : r.box ? " box" : "") + (open ? "" : " lock") + (n === lv ? " now" : ""));
-      card.append(el("b", "NIVEAU " + n), r.cape ? Object.assign(el("img"), { src: "anim-encre-00.jpg", height: 90 }) : el("span", r.soon ? r.icon : r.box ? "📦" : "💎"),
-        el("b", r.cape ? "CAPE" : r.soon || (r.box === "mega" ? "MÉGA BOÎTE" : r.box ? "BOÎTE" : "x " + r.gems)));
+      var card = el("div", "", "lv" + (r.skin ? " big chroma" : r.soon || r.cape ? " big" : r.box ? " box" : "") + (open ? "" : " lock") + (n === lv ? " now" : ""));
+      card.append(el("b", "NIVEAU " + n), r.skin ? Object.assign(el("img"), { src: "carte-" + r.skin + ".webp", height: 100, alt: "" }) : r.cape ? Object.assign(el("img"), { src: "anim-encre-00.jpg", height: 90 }) : el("span", r.soon ? r.icon : r.box ? "📦" : "💎"),
+        el("b", r.skin ? r.skin.toUpperCase() : r.cape ? "CAPE" : r.soon || (r.box === "mega" ? "MÉGA BOÎTE" : r.box ? "BOÎTE" : "x " + r.gems)));
+      if (r.skin) card.appendChild(el("em", "CHROMATIQUE"));
       if (done.indexOf(n) >= 0) card.appendChild(el("small", "✔ RÉCUPÉRÉ"));
       else if (r.soon) card.appendChild(el("small", "BIENTÔT"));   // non récupérable tant que l'objet n'existe pas
       else if (open) { var b = el("button", "RÉCUPÉRER"); b.onclick = function () { claim(n); }; card.appendChild(b); }
@@ -175,6 +181,7 @@
     done.push(n);
     localStorage.setItem("neonPass30Claimed", JSON.stringify(done));
     if (r.box) window.neonFreeBox(r.box, render);
+    else if (r.skin) { if (ownedSkins.indexOf(r.skin) < 0) { ownedSkins.push(r.skin); saveShop(); if (window.revealSkin) window.revealSkin(r.skin); } }
     else if (r.cape) { if (ownedCapes.indexOf(r.cape) < 0) ownedCapes.push(r.cape); saveShop(); }
     else { updateShopWallet(); shopDiamonds += r.gems; saveShop(); updateShopWallet(); }
     badge();

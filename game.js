@@ -6697,6 +6697,7 @@ const SHOP_CATALOG = {
         {
             id: "skull",
             name: "SKULL",
+            pass: true,   // exclusif au Retrac Pass (palier 30)
             price: 900,
             currency: "diamonds",
             color: 0xe8e0de,
@@ -8307,7 +8308,7 @@ const equipped = equippedId === item.id;
         const locked = !owned && !unavailable && !item.buyable;
         if (owned) priceText = "DÉBLOQUÉ";
         else if (item.buyable) priceText = item.price + " 💎";
-        else if (locked) priceText = "🎁 DÉBLOQUER DANS LES NEON BOX";
+        else if (locked) priceText = item.pass ? "🌈 CHROMATIQUE · PALIER 30 DU RETRAC PASS" : "🎁 DÉBLOQUER DANS LES NEON BOX";
 
         card.innerHTML = `
             <div class="neon-shop-preview"

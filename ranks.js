@@ -808,7 +808,8 @@
         commun: { name: "COMMUN", color: "#b9c6ff" },
         epique: { name: "ÉPIQUE", color: "#d66bff" },
         legendaire: { name: "LÉGENDAIRE", color: "#ffc400" },
-        mythique: { name: "MYTHIQUE", color: "#ff3b4a" }
+        mythique: { name: "MYTHIQUE", color: "#ff3b4a" },
+        chromatique: { name: "CHROMATIQUE", color: "#5dffd2" }   // réservée au Retrac Pass
     };
     // big / mega = % de chance PAR TIRAGE dans chaque boîte (modifie ces chiffres si tu veux)
     var CHARACTERS = window.NEON_CHARACTERS = {
@@ -817,7 +818,7 @@
         tricky: { rarity: "epique", big: 4, mega: 7 },
         ninja: { rarity: "mythique", big: 0.4, mega: 1 },
         squelette: { rarity: "epique", big: 3, mega: 5 },
-        skull: { rarity: "epique", big: 3, mega: 5 }
+        skull: { rarity: "chromatique" }   // jamais dans les boîtes : palier 30 du pass
     };
     // persos encore à gagner : jamais ceux qu'on a déjà (pas de doublon)
     function lockedSkins() {
@@ -846,7 +847,8 @@
             var tag = el("em", rarity.name);
             tag.style.color = rarity.color;
             card.append(img, el("b", skin.name), tag);
-            if (!info.mega) card.append(el("small", "Offert au départ"));
+            if (ownedSkins.indexOf(skin.id) < 0 && skin.pass) card.append(el("small", "Palier 30 du Retrac Pass uniquement"));
+            else if (!info.mega) card.append(el("small", skin.pass ? "✔ Déjà obtenu" : "Offert au départ"));
             else if (ownedSkins.indexOf(skin.id) >= 0) card.append(el("small", "✔ Déjà obtenu"));
             else BOXES.forEach(function (box) {
                 // chance sur la boîte entière, avec la règle « 1 objet rare max »
