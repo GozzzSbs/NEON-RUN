@@ -2,9 +2,9 @@
 (function () {
     "use strict";
     var SIZE = 0.72, SPEED = 6, R = 0.35, STEP = 0.8, CELL = 3;
-    // map Nassau : BASE = point de départ (unités du modèle), placé au centre du monde
-    var MAP_SCALE = 0.003, BASE = { x: -86891, z: 25896 }, SEA = -1.5;
-    var SPAWN = { x: 0, z: 0 }, AREA = { x0: -260, x1: 350, z0: -600, z1: 125 };
+    // map Japon : BASE = point de départ (unités du modèle), placé au centre du monde
+    var MAP_SCALE = 1.4, BASE = { x: 10.5, z: 6 }, SEA = -1.5;
+    var SPAWN = { x: 0, z: 0 }, AREA = { x0: -32, x1: 35, z0: -47, z1: 41 };
     var menu = document.getElementById("menu");
     var ui, renderer, scene, camera, map, grid = {}, open = false, loading = false;
     var pos = new THREE.Vector3(), vy = 0, ground = true, yaw = 0, pitch = 0.3, dist = 6, face = 0, phase = 0;
@@ -112,8 +112,8 @@
         function fail(e) { loading = false; info.textContent = "Impossible de charger la map."; console.error(e); if (fini) fini(); }
         function load() {
             var draco = new THREE.DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/");
-            new THREE.GLTFLoader().setDRACOLoader(draco).load("nassau.glb", function (g) {
-                map = g.scene; map.scale.setScalar(MAP_SCALE); map.position.set(-BASE.x * MAP_SCALE, 0, -BASE.z * MAP_SCALE);
+            new THREE.GLTFLoader().setDRACOLoader(draco).load("openworld.glb", function (g) {
+                map = g.scene; map.scale.setScalar(MAP_SCALE); map.position.set(-BASE.x * MAP_SCALE, 8.25 * MAP_SCALE, -BASE.z * MAP_SCALE);
                 scene.add(map); map.updateMatrixWorld(true); index(map); beautify(map);
                 draco.dispose();
                 info.innerHTML = help; respawn();
@@ -163,7 +163,7 @@
         ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#1b2350;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
         ui.innerHTML = '<canvas style="width:100%;height:100%;display:block"></canvas>' +
             '<button data-x style="position:absolute;top:14px;left:14px;padding:10px 18px;border:0;border-radius:99px;background:#c41f38;color:#fff;font:inherit;font-size:18px">← LOBBY</button>' +
-            '<div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:22px;text-shadow:0 2px 3px #000;pointer-events:none">🌴 NASSAU 🌙</div>' +
+            '<div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:22px;text-shadow:0 2px 3px #000;pointer-events:none">⛩️ JAPON 🌙</div>' +
             '<div data-online style="position:absolute;top:62px;left:16px;text-shadow:0 2px 3px #000"></div>' +
             '<div data-info style="position:absolute;top:52px;right:16px;text-shadow:0 2px 3px #000;text-align:right"></div>' +
             '<div data-stick style="position:absolute;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:#0004;border:3px solid #fff8"></div>' +
