@@ -125,6 +125,13 @@
     "#np30 .lv.chroma{flex-basis:180px;height:280px;border:4px solid transparent;background:linear-gradient(#24104a,#0f0624) padding-box,linear-gradient(110deg,#ff4a6e,#ffe94a,#3dff8a,#35dcff,#8a5cff,#ff4fc3,#ff4a6e) border-box;background-size:100% 100%,300% 100%;animation:npChroma 3s linear infinite}" +
     "#np30 .lv.chroma em{font-style:normal;font-size:19px;background:linear-gradient(90deg,#ff4a6e,#ffe94a,#3dff8a,#35dcff,#ff4fc3,#ff4a6e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:npShine 2s linear infinite}" +
     "@keyframes npChroma{to{background-position:0 0,300% 0}}@keyframes npShine{to{background-position:200% 0}}" +
+    "#np30 .lv.chroma>*{position:relative}#np30 .lv.chroma>.fx{position:absolute;inset:0;overflow:hidden;border-radius:1px 1px 14px 14px}" +
+    "#np30 .lv.chroma .fx i{position:absolute;left:50%;top:40%;width:420px;height:420px;margin:-210px;background:repeating-conic-gradient(rgba(255,255,255,.3) 0 8deg,transparent 8deg 24deg),conic-gradient(#ff4a6e,#ffb02e,#ffe94a,#3dff8a,#35dcff,#8a5cff,#ff4fc3,#ff4a6e);animation:npSpin 5s linear infinite}" +
+    "#np30 .lv.chroma .fx:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(15,6,36,.92) 74%)}" +
+    "#np30 .lv.chroma img{margin:-4px 0;filter:drop-shadow(0 4px 4px rgba(0,0,0,.55));animation:npFloat 2.4s ease-in-out infinite}" +
+    "#np30 .lv.chroma.lock{filter:none}" +
+    "@keyframes npSpin{to{transform:rotate(360deg)}}@keyframes npFloat{50%{transform:translateY(-5px)}}" +
+    "@media (prefers-reduced-motion:reduce){#np30 .lv.chroma .fx i,#np30 .lv.chroma img{animation:none}}" +
     "@media (prefers-reduced-motion:reduce){#np30 .lv.chroma,#np30 .lv.chroma em{animation:none}}" +
     "@media (prefers-reduced-motion:reduce){#np30 .petals{display:none}}" +
     "#npXp{position:fixed;z-index:100002;right:20px;top:46%;transform:translateY(-50%);pointer-events:none;display:flex;flex-direction:column;gap:3px;padding:14px 18px;width:250px;box-sizing:border-box;border:3px solid #ffd36b;border-radius:16px;background:#14244d;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center}" +
@@ -153,9 +160,14 @@
     for (var n = 1; n <= MAX; n++) (function (n) {
       var r = reward(n), open = n <= lv;
       var card = el("div", "", "lv" + (r.skin ? " big chroma" : r.soon || r.cape ? " big" : r.box ? " box" : "") + (open ? "" : " lock") + (n === lv ? " now" : ""));
-      card.append(el("b", "NIVEAU " + n), r.skin ? Object.assign(el("img"), { src: "carte-" + r.skin + ".webp", height: 100, alt: "" }) : r.cape ? Object.assign(el("img"), { src: "anim-encre-00.jpg", height: 90 }) : el("span", r.soon ? r.icon : r.box ? "📦" : "💎"),
+      card.append(el("b", "NIVEAU " + n), r.skin ? Object.assign(el("img"), { src: r.skin + "-perso.webp", height: 132, alt: "" }) : r.cape ? Object.assign(el("img"), { src: "anim-encre-00.jpg", height: 90 }) : el("span", r.soon ? r.icon : r.box ? "📦" : "💎"),
         el("b", r.skin ? r.skin.toUpperCase() : r.cape ? "CAPE" : r.soon || (r.box === "mega" ? "MÉGA BOÎTE" : r.box ? "BOÎTE" : "x " + r.gems)));
-      if (r.skin) card.appendChild(el("em", "CHROMATIQUE"));
+      if (r.skin) {   // fond multicolore qui tourne derrière le perso
+        var fx = el("div", "", "fx");
+        fx.appendChild(el("i"));
+        card.prepend(fx);
+        card.appendChild(el("em", "CHROMATIQUE"));
+      }
       // skin déjà récupéré : un clic sur la carte rejoue l'animation
       if (r.skin && done.indexOf(n) >= 0) { card.style.cursor = "pointer"; card.onclick = function () { if (window.revealSkin) window.revealSkin(r.skin); }; }
       if (done.indexOf(n) >= 0) card.appendChild(el("small", "✔ RÉCUPÉRÉ"));
