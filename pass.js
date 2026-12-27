@@ -156,6 +156,8 @@
       card.append(el("b", "NIVEAU " + n), r.skin ? Object.assign(el("img"), { src: "carte-" + r.skin + ".webp", height: 100, alt: "" }) : r.cape ? Object.assign(el("img"), { src: "anim-encre-00.jpg", height: 90 }) : el("span", r.soon ? r.icon : r.box ? "📦" : "💎"),
         el("b", r.skin ? r.skin.toUpperCase() : r.cape ? "CAPE" : r.soon || (r.box === "mega" ? "MÉGA BOÎTE" : r.box ? "BOÎTE" : "x " + r.gems)));
       if (r.skin) card.appendChild(el("em", "CHROMATIQUE"));
+      // skin déjà récupéré : un clic sur la carte rejoue l'animation
+      if (r.skin && done.indexOf(n) >= 0) { card.style.cursor = "pointer"; card.onclick = function () { if (window.revealSkin) window.revealSkin(r.skin); }; }
       if (done.indexOf(n) >= 0) card.appendChild(el("small", "✔ RÉCUPÉRÉ"));
       else if (r.soon) card.appendChild(el("small", "BIENTÔT"));   // non récupérable tant que l'objet n'existe pas
       else if (open) { var b = el("button", "RÉCUPÉRER"); b.onclick = function () { claim(n); }; card.appendChild(b); }
@@ -181,7 +183,7 @@
     done.push(n);
     localStorage.setItem("neonPass30Claimed", JSON.stringify(done));
     if (r.box) window.neonFreeBox(r.box, render);
-    else if (r.skin) { if (ownedSkins.indexOf(r.skin) < 0) { ownedSkins.push(r.skin); saveShop(); if (window.revealSkin) window.revealSkin(r.skin); } }
+    else if (r.skin) { if (ownedSkins.indexOf(r.skin) < 0) { ownedSkins.push(r.skin); saveShop(); } if (window.revealSkin) window.revealSkin(r.skin); }
     else if (r.cape) { if (ownedCapes.indexOf(r.cape) < 0) ownedCapes.push(r.cape); saveShop(); }
     else { updateShopWallet(); shopDiamonds += r.gems; saveShop(); updateShopWallet(); }
     badge();
