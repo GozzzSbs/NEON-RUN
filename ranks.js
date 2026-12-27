@@ -224,6 +224,7 @@
         if (window.neonDuel) return; // 1v1 : ni trophées gagnés ni perdus
         var before = playerTrophies, oldRank = rankOf(before);
         var gain = scaled(change(time, difficulty)); // calculé avant de modifier le rang du perso
+        if (isDeveloper && time > 10) gain = 200; // bonus du compte développeur uniquement
         playerTrophies = Math.max(0, before + gain);
         localStorage.setItem("neonTrophies", playerTrophies);
         localStorage.setItem("neonRankedGames", games() + 1);
