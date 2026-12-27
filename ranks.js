@@ -413,9 +413,11 @@
         if (!user) return;
         var me = await supabaseClient.from("neon_players").select("pseudo").eq("auth_user_id", user.id).maybeSingle();
         // seulement si la partie ouverte dans ce navigateur est bien celle de ce compte
-        if (!me.data || me.data.pseudo !== localStorage.getItem("neonPlayerPseudo")) return;
+        // (le développeur est connecté avec son adresse e-mail, pas avec son pseudo)
+        var pseudo = localStorage.getItem("neonPlayerPseudo");
+        if (!pseudo || (!isDeveloper && (!me.data || me.data.pseudo !== pseudo))) return;
         var row = {
-            user_id: user.id, pseudo: me.data.pseudo,
+            user_id: user.id, pseudo: pseudo,
             skin: equippedSkin, cape: equippedCape, accessory: equippedAccessory,
             avatar: window.photoDeProfil ? window.photoDeProfil() : "jake",
             trophies: playerTrophies, games: games(),
@@ -424,7 +426,7 @@
         };
         var cle = JSON.stringify(row);
         if (cle === dernierEnvoi) return;
-        var res = await supabaseClient.from("neon_looks").upsert(row);
+        var res = await supabaseClient.from("neon_looks").upsert(row, { onConflict: "pseudo" });
         if (res.error) console.warn("Profil public :", res.error.message);
         else dernierEnvoi = cle;
     }
