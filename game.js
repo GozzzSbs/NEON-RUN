@@ -3799,13 +3799,37 @@ function decorVoute(train) {
     train.add(arche);
 }
 
-const NOCOIN_PATTERNS = ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "boss"];
+const NOCOIN_PATTERNS = ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "boss", "toits"];
 
 const ncGap = frames => frames * Math.max(speed, 0.5);
 const ncCoinRow = (lane, z) => { for (const offset of [2, 0, -2]) createCoin(lane, z + offset); };
 const ncNext = lane => lane === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1; // toujours la voie d'à côté
 
 const NC_PARTS = {
+    // TOITS : une rampe, puis trois files de wagons collés avec des pièces à contourner
+    toits(z, lane, rows) {
+        const L = 12; // wagons collés : pas de trou où tomber
+        const wagon = (voie, i) => {
+            const t = createTrain(voie, z - i * L, i === 0, false);
+            t.userData.speedFactor = 1;
+            t.userData.convoy = true;
+        };
+        wagon(lane, 0);
+        for (let i = 1; i <= rows; i++) [0, 1, 2].forEach(voie => wagon(voie, i));
+        const fin = z - rows * L - 4;
+        let dir = lane === 2 ? -1 : 1;
+        for (let cz = z - L - ncGap(24); cz > fin; cz -= ncGap(30)) {
+            if (lane + dir > 2 || lane + dir < 0) dir = -dir;
+            lane += dir; // la voie libre se décale d'une file à chaque rangée
+            [0, 1, 2].filter(l => l !== lane).forEach(l => {
+                for (const d of [2, 0, -2]) {
+                    createCoin(l, cz + d, TRAIN_ROOF_Y + 1.3);
+                    coinObjects[coinObjects.length - 1].userData.toit = true;
+                }
+            });
+        }
+        return { z: fin - 4, lane };
+    },
     // sous la voûte : un train de chaque côté, on reste au milieu et on saute les pièces
     voute(z, lane, rows) {
         const debut = z - ncGap(25);
@@ -3912,7 +3936,7 @@ function spawnNoCoinPattern(name, start = -110) {
     const boss = name === "boss";
     const parts = boss
         ? [["rush", 10], ["gauntlet", 8], ["tunnel", 5], ["fakeWay", 4], ["yoyo", 6], ["trainCorridor", 4], ["rush", 12]]
-        : [[name, { stairs: 7, fakeWay: 4, yoyo: 6, trainCorridor: 4, voute: 1 }[name]]];
+        : [[name, { stairs: 7, fakeWay: 4, yoyo: 6, trainCorridor: 4, voute: 1, toits: 9 }[name]]];
     parts.forEach(([part, rows]) => {
         const end = NC_PARTS[part](z, lane, rows);
         lane = end.lane;
@@ -4096,7 +4120,7 @@ const patterns = [
     ...(selectedMode === "lava" ? [] : [...HARD_PATTERNS, ...HARD_PATTERNS]),
 
     // nouveaux parcours, seulement en No Coin (le boss est lancé à chaque minute, voir checkNoCoinBoss)
-    ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "voute"] : []),
+    ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "voute", "toits", "toits"] : []),
 
     "double",
     "slalom",
@@ -5558,7 +5582,7 @@ function keepNoCoinPath(cStart) {
     });
     const clear = (lanes, from, to) => {
         for (const c of coinObjects.slice()) {
-            if (!c.userData.onTrain && c.position.z <= from && c.position.z >= to &&
+            if (!c.userData.onTrain && !c.userData.toit && c.position.z <= from && c.position.z >= to &&
                 lanes.some(l => Math.abs(c.position.x - lanePositions[l]) < 1)) removeCoinNow(c);
         }
     };
@@ -5605,6 +5629,7 @@ function settleNewSpawn(oStart, cStart) {
     // 2) pas de pièce coincée dans un train
     const trains = obstacles.filter(o => o.type === "train");
     freshCoins.forEach(c => {
+        if (c.userData.toit) return;
         for (const t of trains) {
             const e = extentOf(t);
             if (
@@ -5624,7 +5649,7 @@ function settleNewSpawn(oStart, cStart) {
         const eo = extentOf(o);
 
         for (const t of obstacles.slice()) {
-            if (t === o) continue;
+            if (t === o || (o.object.userData.convoy && t.object.userData.convoy)) continue;
             if (Math.abs(t.object.position.x - o.object.position.x) > 1.4) continue;
 
             const et = extentOf(t);
