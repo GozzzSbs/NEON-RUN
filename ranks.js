@@ -343,7 +343,7 @@
                 (p.badges || []).forEach(function (id) {
                     var d = defs.find(function (x) { return x.id === id; });
                     if (!d) return;
-                    var badge = el("i", d.icon || "★");
+                    var badge = neonBadgeIcon(el("i"), d);
                     badge.style.background = d.color || "#8a5cff";
                     badge.title = d.name;
                     name.appendChild(badge);
@@ -471,7 +471,7 @@
         (p.badges || []).forEach(function (id) {
             var d = defs.find(function (x) { return x.id === id; });
             if (!d) return;
-            var badge = el("i", d.icon || "★");
+            var badge = neonBadgeIcon(el("i"), d);
             badge.style.background = d.color || "#8a5cff";
             badge.title = d.name;
             name.appendChild(badge);
@@ -666,7 +666,7 @@
         owned.forEach(function (id) {
             var d = GIFT_EXTRA_ITEMS.badge.find(function (x) { return x.id === id; });
             if (!d) return;
-            var badge = el("i", d.icon || "★");
+            var badge = neonBadgeIcon(el("i"), d);
             badge.style.background = d.color || "#8a5cff";
             badge.title = d.name;
             name.appendChild(badge);
@@ -676,8 +676,8 @@
         if (supabaseClient && owned.indexOf("certified") < 0) {
             supabaseClient.from("neon_players").select("verified").ilike("pseudo", pseudo).maybeSingle().then(function (res) {
                 if (!res.data || res.data.verified !== true) return;
-                var check = el("i", "✓");
-                check.style.background = "#1da1f2";
+                var check = neonBadgeIcon(el("i"), GIFT_EXTRA_ITEMS.badge.find(function (x) { return x.id === "certified"; }));
+                check.style.background = "transparent";
                 check.title = "Joueur certifié";
                 name.appendChild(check);
             });
@@ -881,7 +881,7 @@
         var file = { rs_gold: "cape_rs", krp: "krp-00", tinso_gold: "tinso-gold-00", rxn_ink: "rxn-ink-00", vague: "vague-00" }[w.id];
         if (file) return "<img class='rk-item rk-capeimg' src='" + file + ".webp' alt=''>";
         var white = w.id === "rxn_white";
-        return "<div class='rk-item rk-capeimg' style='background:" + (white ? "#fff" : "#08080a") + ";color:" + (white ? "#000" : "#fff") + "'>" + (w.id === "nr" ? "NR" : "RXN") + "</div>";
+        return "<div class='rk-item rk-capeimg' style='background:" + (white ? "#fff" : "#08080a") + ";color:" + (white ? "#000" : "#fff") + "'>" + (w.id === "nr" ? "RS" : "RXN") + "</div>";
     }
     function confetti(target) {
         var colors = ["#ffd34d", "#ff4fc3", "#3dff8a", "#35dcff", "#fff"];

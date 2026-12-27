@@ -6987,7 +6987,7 @@ const GIFT_EXTRA_ITEMS = {
     trail: [],   // ex : { id: "flame", name: "Traînée de feu" }
     aura: [],    // ex : { id: "gold", name: "Aura dorée" }
     badge: [
-        { id: "certified", name: "Certifié ✔", icon: "✔", color: "#1da1f2" },
+        { id: "certified", name: "Certifié ✔", icon: "✔", color: "transparent", svg: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.2 1.6 2.7-.2.9 2.5 2.3 1.4-.6 2.7 1 2.5-2 1.8-.3 2.7-2.7.6-1.5 2.3-2.5-1-2.5 1-1.5-2.3-2.7-.6-.3-2.7-2-1.8 1-2.5L1.9 6.3l2.3-1.4.9-2.5 2.7.2Z" fill="#3b8cf5"/><path d="m6.3 10.2 2.5 2.4 5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
         { id: "topTen", name: "Top 10", color: "transparent",
           svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4a5 5 0 0 1-10 0Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.2"/><path d="M7 4H3.5v1.5A3.5 3.5 0 0 0 7 9M17 4h3.5v1.5A3.5 3.5 0 0 1 17 9" fill="none" stroke="#b45309" stroke-width="1.4"/><path d="M10.5 12h3v4h-3zM8 17h8v3H8z" fill="#d97706"/></svg>' },
         { id: "artist", name: "Bug Hunter", color: "transparent",
@@ -9768,7 +9768,7 @@ async function updateGamePlayerInfo() {
         return;
     }
 
-    if (data && data.verified === true) addBadge({ icon: "✔", color: "#1da1f2", name: "Joueur certifié" });
+    if (data && data.verified === true) addBadge(Object.assign({}, GIFT_EXTRA_ITEMS.badge.find(x => x.id === "certified"), { name: "Joueur certifié" }));
 }
 function openPass() {
     document.getElementById("neonPass").style.display = "block";
@@ -9979,22 +9979,9 @@ const leaderboardDifficulty = window.selectedLeaderboardDifficulty || "facile";
 
             const badge = document.createElement("span");
 
-            badge.textContent = "✓";
+            badge.innerHTML = GIFT_EXTRA_ITEMS.badge.find(x => x.id === "certified").svg;
             badge.title = "Joueur certifié";
-
-            badge.style.cssText = `
-                display:inline-flex;
-                align-items:center;
-                justify-content:center;
-                width:17px;
-                height:17px;
-                margin-left:6px;
-                border-radius:50%;
-                background:#1DA1F2;
-                color:white;
-                font-size:12px;
-                font-weight:bold;
-            `;
+            badge.style.cssText = "display:inline-block;width:18px;height:18px;margin-left:6px;vertical-align:middle;";
 
             name.appendChild(badge);
         }
