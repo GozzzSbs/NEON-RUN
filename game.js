@@ -3810,6 +3810,9 @@ const NC_PARTS = {
     // TOITS : une rampe, puis trois files de wagons collés avec des pièces à contourner
     toits(z, lane, rows) {
         const L = 12; // wagons collés : pas de trou où tomber
+        const blitz = window.neonBlitz;
+        // blitz : toits plus longs, pour avoir la place des grands arcs
+        if (blitz) rows = Math.min(20, Math.ceil(ncGap(170) / L));
         const wagon = (voie, i) => {
             const t = createTrain(voie, z - i * L, i === 0, false);
             t.userData.speedFactor = 1;
@@ -3820,16 +3823,19 @@ const NC_PARTS = {
         const fin = z - rows * L - 4;
         let dir = lane === 2 ? -1 : 1;
         let rangee = 0;
-        for (let cz = z - L - ncGap(24); cz > fin; cz -= ncGap(30)) {
+        for (let cz = z - L - ncGap(24); cz > fin; cz -= ncGap(blitz ? 40 : 30)) {
             if (lane + dir > 2 || lane + dir < 0) dir = -dir;
             lane += dir; // la voie libre se décale d'une file à chaque rangée
             [0, 1, 2].filter(l => l !== lane).forEach(l => {
                 // une rangée sur deux : les pièces dessinent un arc de cercle
                 const arc = rangee % 2 === 1;
+                // blitz : l'arc commence bien plus tôt et finit bien plus tard
+                const demi = blitz ? ncGap(14) : 3.5;
+                const nombre = blitz ? 13 : 7;
                 const points = arc
-                    ? Array.from({ length: 7 }, (_, i) => {
-                        const angle = Math.PI * i / 6;
-                        return [3.5 * Math.cos(angle), 1 + 3.2 * Math.sin(angle)];
+                    ? Array.from({ length: nombre }, (_, i) => {
+                        const angle = Math.PI * i / (nombre - 1);
+                        return [demi * Math.cos(angle), 1 + 3.2 * Math.sin(angle)];
                     })
                     : [[2, 1.3], [0, 1.3], [-2, 1.3]];
                 for (const [d, h] of points) {
