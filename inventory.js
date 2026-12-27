@@ -186,6 +186,29 @@
         return cv;
     }
 
+    // ---------- aperçus réutilisés par l'espace développeur ----------
+    window.neonCapeCanvas = function (id) {
+        var cv = document.createElement("canvas"); cv.width = 300; cv.height = 360;
+        var last = 0;
+        function draw(now) {
+            if (!cv.isConnected) return;          // carte supprimée : on arrête
+            requestAnimationFrame(draw);
+            if (!cv.offsetParent || now - last < 66) return;
+            last = now;
+            var rig3d = getCapeRig();
+            var m = getCapePreviewModel(id);
+            animateCapePreview(id, m, now / 1000);
+            rig3d.sc.add(m.cape);
+            rig3d.r.render(rig3d.sc, rig3d.cam);
+            var c = cv.getContext("2d");
+            c.clearRect(0, 0, cv.width, cv.height);
+            c.drawImage(rig3d.r.domElement, 0, 0, cv.width, cv.height);
+            rig3d.sc.remove(m.cape);
+        }
+        requestAnimationFrame(draw);
+        return cv;
+    };
+
     // ---------- équiper ----------
     function equipSkin(id) {
         if (typeof equippedSkin === "undefined" || equippedSkin === id) return;

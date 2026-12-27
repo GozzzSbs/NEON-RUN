@@ -7106,7 +7106,7 @@ function createDeveloperTools() {
         }
 
         .neon-dev-panel {
-            width: min(540px, 92%);
+            width: min(760px, 94%);
             max-height: 92vh;
             overflow-y: auto;
             padding: 25px;
@@ -7168,6 +7168,8 @@ function createDeveloperTools() {
         .neon-dev-cats button.on { background: #3498ff; }
         .neon-dev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
         .neon-dev-card { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 10px; border-radius: 10px; background: #14203a; text-align: center; font-size: 13px; font-weight: bold; }
+        .neon-dev-thumb { display: flex; align-items: center; justify-content: center; height: 150px; border: 1px solid #4fd8d0; border-radius: 10px; background: #0f1836; font-size: 64px; overflow: hidden; }
+        .neon-dev-thumb img, .neon-dev-thumb canvas { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; }
         .neon-dev-card button { padding: 9px; border: 0; border-radius: 8px; background: #1f9d4c; color: #fff; font-weight: 900; cursor: pointer; }
         .neon-dev-card button.retirer { background: #8a1c2b; }
         .neon-dev-card button:disabled { opacity: .5; }
@@ -7417,6 +7419,29 @@ function createDeveloperTools() {
         return true;
     }
 
+    // le même aperçu que dans le casier
+    function giftPreview(type, it) {
+        const box = document.createElement("div");
+        box.className = "neon-dev-thumb";
+        const image = src => {
+            const img = new Image();
+            img.alt = "";
+            img.src = src;
+            box.appendChild(img);
+        };
+        if (type === "cape" && window.neonCapeCanvas) box.appendChild(window.neonCapeCanvas(it.id));
+        else if (type === "skin") image("carte-" + it.id + ".webp");
+        else if (type === "trail") image("lane-echo.webp");
+        else if (type === "accessory" && it.id === "no_face" && window.neonNoFaceThumb) {
+            window.neonNoFaceThumb().then(url => { if (url) image(url); });
+        } else {
+            const badge = (GIFT_EXTRA_ITEMS[type] || []).find(b => b.id === it.id);
+            box.textContent = (badge && badge.icon) || (type === "accessory" ? "👑" : "🌟");
+            if (badge && badge.color) box.style.color = badge.color;
+        }
+        return box;
+    }
+
     // les objets d'une catégorie, chacun avec son bouton DONNER
     async function renderGiftGrid() {
         const player = giftPlayer, type = giftCat;
@@ -7430,6 +7455,7 @@ function createDeveloperTools() {
             const offert = rows.some(r => r.type === type && r.id === it.id);
             const card = document.createElement("div");
             card.className = "neon-dev-card";
+            const apercu = giftPreview(type, it);
             const nom = document.createElement("span");
             nom.textContent = (offert ? "✓ " : "") + it.name;
             const btn = document.createElement("button");
@@ -7445,7 +7471,7 @@ function createDeveloperTools() {
                 } else ok = await giveGift(player, type, it.id);
                 if (ok) renderGiftGrid(); else btn.disabled = false;
             };
-            card.append(nom, btn);
+            card.append(apercu, nom, btn);
             giftGrid.appendChild(card);
         });
     }
