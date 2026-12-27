@@ -79,6 +79,30 @@
         } finally { envoiEnCours = false; }
     }
 
+    // un autre navigateur a-t-il enregistré depuis ? si oui, on reprend sa version
+    async function verifier() {
+        if (!uid || !enLigne || recharge || envoiEnCours || document.hidden || (typeof running !== "undefined" && running)) return;
+        envoiEnCours = true;
+        try {
+            var res = await supabaseClient.from("neon_saves").select("updated_at").eq("user_id", uid).maybeSingle();
+            var stamp = localStorage.getItem("neonSaveStamp");
+            if (!res.error && res.data && res.data.updated_at !== stamp && !(typeof running !== "undefined" && running))
+                await changerCompte(uid, localStorage.getItem("neonPlayerPseudo"));
+        } catch (e) { console.warn("Sauvegarde :", e); }
+        finally { envoiEnCours = false; }
+    }
+
+    // prévient quand ce navigateur n'est pas connecté au compte du joueur : rien n'est alors envoyé
+    function alerter() {
+        if (!localStorage.getItem("neonPlayerPseudo") || document.getElementById("neonNonSync")) return;
+        var b = document.createElement("div");
+        b.id = "neonNonSync";
+        b.textContent = "⚠️ Progression non synchronisée : reconnecte-toi avec ton pseudo (clique pour fermer)";
+        b.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:100003;width:max-content;max-width:92vw;background:#c41f38;color:#fff;border-radius:12px;padding:10px 18px;font:17px 'Lilita One',system-ui;text-align:center;cursor:pointer";
+        b.onclick = function () { b.remove(); };
+        document.body.appendChild(b);
+    }
+
     window.neonChangerCompte = changerCompte;
     window.neonCompteOk = function () { return pret && !recharge; };
 
@@ -87,14 +111,18 @@
             if (typeof supabaseClient === "undefined" || !supabaseClient) return;
             var s = await supabaseClient.auth.getSession();
             var user = s.data && s.data.session && s.data.session.user;
-            if (!user) return;
+            if (!user) return alerter();
             var moi = await supabaseClient.from("neon_players").select("pseudo").eq("auth_user_id", user.id).maybeSingle();
             // le compte développeur (autre pseudo) ne touche pas aux sauvegardes
             if (moi.data && moi.data.pseudo === localStorage.getItem("neonPlayerPseudo")) await changerCompte(user.id, moi.data.pseudo);
+            else alerter();
         } catch (e) { console.warn("Sauvegarde :", e); }
         finally { pret = true; }
     }
     demarrer();
     setInterval(envoyer, 5000);
+    setInterval(verifier, 15000);
+    window.addEventListener("focus", verifier);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) verifier(); });
     document.addEventListener("visibilitychange", function () { if (document.hidden) envoyer(); });
 })();
