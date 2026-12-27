@@ -1,0 +1,90 @@
+/* sauvegarde.js — chaque compte a SA progression, gardée dans le navigateur et sur Supabase.
+   À lancer une fois dans Supabase : sauvegardes.sql (sans ça, seule la séparation locale marche). */
+(function () {
+    "use strict";
+    // réglages de l'appareil : communs à tous les comptes
+    var APPAREIL = ["neonSettings", "neonMuted", "neonPlayerPseudo", "neonPseudo", "neonOwner"];
+    var uid = null, pret = false, enLigne = false, dernier = "", recharge = false, envoiEnCours = false;
+
+    function estDuCompte(k) {
+        return (k.indexOf("neon") === 0 && k.indexOf("neonSave:") !== 0 && APPAREIL.indexOf(k) < 0) || k === "dailyChallengesData";
+    }
+    function photo() {
+        var d = {};
+        Object.keys(localStorage).sort().forEach(function (k) { if (estDuCompte(k)) d[k] = localStorage.getItem(k); });
+        return d;
+    }
+    function remplacer(d) {
+        Object.keys(localStorage).filter(estDuCompte).forEach(function (k) { localStorage.removeItem(k); });
+        Object.keys(d).forEach(function (k) { if (estDuCompte(k)) localStorage.setItem(k, d[k]); });
+    }
+    function sansDate(d) { var c = Object.assign({}, d); delete c.neonSaveStamp; return JSON.stringify(c); }
+    function relancer() { recharge = true; location.reload(); }
+
+    // appelée au démarrage, à la connexion et à l'inscription ; renvoie true si la page se recharge
+    async function changerCompte(id, pseudo) {
+        var res = await supabaseClient.from("neon_saves").select("data, updated_at").eq("user_id", id).maybeSingle();
+        if (res.error) console.warn("Sauvegarde en ligne :", res.error.message);
+        var ligne = res.error ? null : res.data;
+        var ancien = localStorage.getItem("neonOwner");
+
+        if (ancien && ancien !== id) {
+            // autre compte : on range la progression de l'ancien et on sort celle du nouveau
+            localStorage.setItem("neonSave:" + ancien, JSON.stringify(photo()));
+            var rangee = {};
+            try { rangee = JSON.parse(localStorage.getItem("neonSave:" + id)) || {}; } catch (e) {}
+            if (ligne && rangee.neonSaveStamp !== ligne.updated_at)
+                rangee = Object.assign({}, ligne.data, { neonSaveStamp: ligne.updated_at });
+            remplacer(rangee);
+        } else if (ligne && localStorage.getItem("neonSaveStamp") !== ligne.updated_at) {
+            // le compte a avancé sur un autre appareil
+            remplacer(Object.assign({}, ligne.data, { neonSaveStamp: ligne.updated_at }));
+        } else {
+            localStorage.setItem("neonOwner", id);
+            uid = id; enLigne = !res.error; dernier = ligne ? sansDate(ligne.data) : "";
+            return false;
+        }
+        localStorage.setItem("neonOwner", id);
+        localStorage.setItem("neonPlayerPseudo", pseudo);
+        relancer();
+        return true;
+    }
+
+    async function envoyer() {
+        if (!uid || !enLigne || recharge || envoiEnCours || localStorage.getItem("neonOwner") !== uid) return;
+        var data = photo(), texte = sansDate(data);
+        if (texte === dernier) return;
+        delete data.neonSaveStamp;
+        envoiEnCours = true;
+        try {
+            var stamp = localStorage.getItem("neonSaveStamp"), maintenant = new Date().toISOString();
+            var table = supabaseClient.from("neon_saves");
+            // la mise à jour ne passe que si personne d'autre n'a enregistré entre-temps
+            var res = stamp
+                ? await table.update({ data: data, updated_at: maintenant }).eq("user_id", uid).eq("updated_at", stamp).select("updated_at")
+                : await table.insert({ user_id: uid, data: data, updated_at: maintenant }).select("updated_at");
+            if (res.error) console.warn("Sauvegarde en ligne :", res.error.message);
+            else if (res.data.length) { localStorage.setItem("neonSaveStamp", res.data[0].updated_at); dernier = texte; }
+            else if (!(typeof running !== "undefined" && running)) await changerCompte(uid, localStorage.getItem("neonPlayerPseudo"));
+        } finally { envoiEnCours = false; }
+    }
+
+    window.neonChangerCompte = changerCompte;
+    window.neonCompteOk = function () { return pret && !recharge; };
+
+    async function demarrer() {
+        try {
+            if (typeof supabaseClient === "undefined" || !supabaseClient) return;
+            var s = await supabaseClient.auth.getSession();
+            var user = s.data && s.data.session && s.data.session.user;
+            if (!user) return;
+            var moi = await supabaseClient.from("neon_players").select("pseudo").eq("auth_user_id", user.id).maybeSingle();
+            // le compte développeur (autre pseudo) ne touche pas aux sauvegardes
+            if (moi.data && moi.data.pseudo === localStorage.getItem("neonPlayerPseudo")) await changerCompte(user.id, moi.data.pseudo);
+        } catch (e) { console.warn("Sauvegarde :", e); }
+        finally { pret = true; }
+    }
+    demarrer();
+    setInterval(envoyer, 5000);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) envoyer(); });
+})();

@@ -10150,6 +10150,7 @@ async function registerPlayer() {
             return;
         }
 
+        if (window.neonChangerCompte && await neonChangerCompte(data.user.id, pseudo)) return;
         localStorage.setItem("neonPlayerPseudo", pseudo);
 
         showAuthScreen(false);
@@ -10231,6 +10232,7 @@ for (const email of [...new Set(emails)]) {
             return;
         }
 // CHARGER LES OBJETS OFFERTS DEPUIS SUPABASE (capes, badges, traînées, auras)
+if (window.neonChangerCompte && await neonChangerCompte(data.user.id, player.pseudo)) return;
 await syncGrantedItems(player.id);
 
 saveShop();

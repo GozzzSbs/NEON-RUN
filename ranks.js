@@ -241,6 +241,7 @@
     // ---------- trophées offerts par le développeur ----------
     function claimGifts() {
         if (!supabaseClient) return;
+        if (window.neonCompteOk && !neonCompteOk()) return setTimeout(claimGifts, 700);
         supabaseClient.rpc("claim_trophy_gifts", { p_pseudo: localStorage.getItem("neonPlayerPseudo") }).then(function (res) {
             if (res.error || !res.data) return report(null, 0);
             playerTrophies = Math.max(0, playerTrophies + res.data);
@@ -407,7 +408,7 @@
     // ---------- publier mon apparence pour que les autres voient mon profil ----------
     var dernierEnvoi = "";
     async function publierProfil() {
-        if (!supabaseClient) return;
+        if (!supabaseClient || (window.neonCompteOk && !neonCompteOk())) return;
         var auth = await supabaseClient.auth.getUser();
         var user = auth.data && auth.data.user;
         if (!user) return;
