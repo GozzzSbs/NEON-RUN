@@ -6972,7 +6972,9 @@ window.updateShopWallet = updateShopWallet;
 // Pour ajouter une traînée, une aura ou un badge : ajoute une ligne dans la liste du bon type.
 // ======================================================
 const GIFT_TYPES = [
+    { id: "skin",  label: "🧍 Skin" },
     { id: "cape",  label: "🧣 Cape" },
+    { id: "accessory", label: "👑 Accessoire" },
     { id: "trail", label: "✨ Traînée" },
     { id: "aura",  label: "🌟 Aura" },
     { id: "badge", label: "🏅 Badge" }
@@ -6988,6 +6990,13 @@ const GIFT_EXTRA_ITEMS = {
 
 function getGiftItems(type) {
     if (type === "cape") return SHOP_CATALOG.capes.map(c => ({ id: c.id, name: c.name }));
+    if (type === "skin") return SHOP_CATALOG.skins.filter(c => c.id !== "jake").map(c => ({ id: c.id, name: c.name }));
+    if (type === "accessory") return SHOP_CATALOG.accessories.map(c => ({ id: c.id, name: c.name }));
+    if (type === "trail") {
+        const list = SHOP_CATALOG.trails.filter(t => t.id).map(t => ({ id: t.id, name: t.name }));
+        if (!list.some(t => t.id === "echo_arc")) list.push({ id: "echo_arc", name: "ÉCHO ARC-EN-CIEL" });
+        return list;
+    }
     return GIFT_EXTRA_ITEMS[type] || [];
 }
 
@@ -6995,7 +7004,7 @@ function getGiftItems(type) {
 // RÉCEPTION DES OBJETS OFFERTS (à la connexion du joueur)
 // ======================================================
 async function syncGrantedItems(playerId) {
-    const granted = { cape: [], trail: [], aura: [], badge: [] };
+    const granted = { cape: [], trail: [], aura: [], badge: [], skin: [], accessory: [] };
     const missing = e => e && (e.code === "42P01" || e.code === "PGRST205");
 
     const { data: items, error: itemsError } = await supabaseClient
@@ -7027,6 +7036,27 @@ async function syncGrantedItems(playerId) {
         if (SHOP_CATALOG.capes.some(c => c.id === id) && !ownedCapes.includes(id)) ownedCapes.push(id);
     });
     if (equippedCape && !ownedCapes.includes(equippedCape)) equippedCape = "";
+
+    // skins, accessoires, traînées : on ne retire que ce que le cadeau avait ajouté
+    const lire = k => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } };
+    const appliquer = (possedes, offerts, cle) => {
+        const avant = lire(cle);
+        const reste = possedes.filter(id => !avant.includes(id) || offerts.includes(id));
+        const ajoutes = avant.filter(id => offerts.includes(id));
+        offerts.forEach(id => {
+            if (!reste.includes(id)) { reste.push(id); if (!ajoutes.includes(id)) ajoutes.push(id); }
+        });
+        localStorage.setItem(cle, JSON.stringify(ajoutes));
+        return reste;
+    };
+    ownedSkins = appliquer(ownedSkins, granted.skin, "neonServerSkins");
+    ownedAccessories = appliquer(ownedAccessories, granted.accessory, "neonServerAccessories");
+    if (!ownedSkins.includes(equippedSkin)) equippedSkin = "jake";
+    if (equippedAccessory && !ownedAccessories.includes(equippedAccessory)) equippedAccessory = "";
+    localStorage.setItem("neonOwnedTrails", JSON.stringify(appliquer(lire("neonOwnedTrails"), granted.trail, "neonServerTrails")));
+    if (granted.trail.includes("echo_arc") && !SHOP_CATALOG.trails.some(t => t.id === "echo_arc")) {
+        SHOP_CATALOG.trails.push({ id: "echo_arc", name: "ÉCHO ARC-EN-CIEL", price: 0, description: "Offerte par le développeur." });
+    }
 
     localStorage.setItem("neonServerCapes", JSON.stringify(granted.cape));
     localStorage.setItem("neonBadges", JSON.stringify(granted.badge));
@@ -7133,6 +7163,14 @@ function createDeveloperTools() {
         .neon-dev-section select:disabled { background: #cfd4dc; color: #555; }
         .neon-dev-row { display: flex; gap: 10px; }
         .neon-dev-row > * { flex: 1; }
+        .neon-dev-cats { display: flex; flex-wrap: wrap; gap: 8px; }
+        .neon-dev-cats button { flex: 1 1 30%; padding: 11px; border: 1px solid #3498ff; border-radius: 8px; background: #14203a; color: #fff; font-weight: bold; cursor: pointer; }
+        .neon-dev-cats button.on { background: #3498ff; }
+        .neon-dev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+        .neon-dev-card { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 10px; border-radius: 10px; background: #14203a; text-align: center; font-size: 13px; font-weight: bold; }
+        .neon-dev-card button { padding: 9px; border: 0; border-radius: 8px; background: #1f9d4c; color: #fff; font-weight: 900; cursor: pointer; }
+        .neon-dev-card button.retirer { background: #8a1c2b; }
+        .neon-dev-card button:disabled { opacity: .5; }
         .neon-dev-danger { background: linear-gradient(90deg, #8a1c2b, #d6314a); }
         .neon-dev-secondary { background: #2a3a5c; }
         .neon-dev-button:disabled { opacity: .45; cursor: not-allowed; }
@@ -7179,22 +7217,14 @@ function createDeveloperTools() {
                 <label for="devGiftPseudo">Pseudo du joueur</label>
                 <input id="devGiftPseudo" type="text" list="devPseudoList" placeholder="Pseudo du joueur" autocomplete="off">
                 <datalist id="devPseudoList"></datalist>
+                <button class="neon-dev-button" id="devGiftValider" type="button">✔ VALIDER LE PSEUDO</button>
 
-                <div class="neon-dev-row">
-                    <div>
-                        <label for="devGiftType">Type</label>
-                        <select id="devGiftType"></select>
-                    </div>
-                    <div>
-                        <label for="devGiftItem">Objet</label>
-                        <select id="devGiftItem"></select>
-                    </div>
+                <div id="devGiftChoix" style="display:none">
+                    <div class="neon-dev-listtitle" id="devGiftQuestion"></div>
+                    <div class="neon-dev-cats" id="devGiftCats"></div>
+                    <div class="neon-dev-grid" id="devGiftGrid"></div>
                 </div>
 
-                <div class="neon-dev-row">
-                    <button class="neon-dev-button" id="devGiftGive" type="button">🎁 OFFRIR</button>
-                    <button class="neon-dev-button neon-dev-danger" id="devGiftRemove" type="button">🗑️ RETIRER</button>
-                </div>
                 <button class="neon-dev-button neon-dev-secondary" id="devGiftShow" type="button">👁️ VOIR LES OBJETS DU JOUEUR</button>
 
                 <div id="devGiftResult" class="neon-dev-msg" aria-live="polite"></div>
@@ -7244,18 +7274,13 @@ function createDeveloperTools() {
     };
 // ---------- OFFRIR / RETIRER UN OBJET ----------
     const giftPseudo = document.getElementById("devGiftPseudo");
-    const giftType = document.getElementById("devGiftType");
-    const giftItem = document.getElementById("devGiftItem");
     const giftResult = document.getElementById("devGiftResult");
     const giftListBox = document.getElementById("devGiftListBox");
-    const giftGive = document.getElementById("devGiftGive");
-    const giftRemove = document.getElementById("devGiftRemove");
-
-    GIFT_TYPES.forEach(t => {
-        const o = document.createElement("option");
-        o.value = t.id; o.textContent = t.label;
-        giftType.appendChild(o);
-    });
+    const giftChoix = document.getElementById("devGiftChoix");
+    const giftCats = document.getElementById("devGiftCats");
+    const giftGrid = document.getElementById("devGiftGrid");
+    let giftPlayer = null;   // joueur validé
+    let giftCat = "";        // catégorie ouverte
 
     function giftMessage(text, ok) {
         giftResult.textContent = text;
@@ -7273,24 +7298,6 @@ function createDeveloperTools() {
         const found = getGiftItems(type).find(i => i.id === id);
         return found ? found.name : id;
     }
-
-    function fillGiftItems() {
-        const items = getGiftItems(giftType.value);
-        giftItem.innerHTML = "";
-        items.forEach(it => {
-            const o = document.createElement("option");
-            o.value = it.id; o.textContent = it.name;
-            giftItem.appendChild(o);
-        });
-        if (!items.length) {
-            const o = document.createElement("option");
-            o.textContent = "Aucun objet de ce type pour l'instant";
-            giftItem.appendChild(o);
-        }
-        giftItem.disabled = giftGive.disabled = giftRemove.disabled = !items.length;
-    }
-    giftType.onchange = fillGiftItems;
-    fillGiftItems();
 
     // suggestions de pseudos
     let suggestTimer = null;
@@ -7336,8 +7343,7 @@ function createDeveloperTools() {
         return true;
     }
 
-    async function refreshGiftList(player) {
-        giftListBox.innerHTML = "";
+    async function giftRows(player) {
         const rows = [];
         const a = await supabaseClient.from("neon_player_items").select("item_type, item_id").eq("player_id", player.id);
         ((a && a.data) || []).forEach(r => rows.push({ type: r.item_type, id: r.item_id }));
@@ -7345,6 +7351,12 @@ function createDeveloperTools() {
         ((b && b.data) || []).forEach(r => {
             if (!rows.some(x => x.type === "cape" && x.id === r.cape_id)) rows.push({ type: "cape", id: r.cape_id });
         });
+        return rows;
+    }
+
+    async function refreshGiftList(player) {
+        giftListBox.innerHTML = "";
+        const rows = await giftRows(player);
 
         const title = document.createElement("div");
         title.className = "neon-dev-listtitle";
@@ -7373,6 +7385,7 @@ function createDeveloperTools() {
                 if (await removeGift(player, r.type, r.id)) {
                     giftMessage("🗑️ " + giftName(r.type, r.id) + " retiré à " + player.pseudo + ". Il le perdra à sa prochaine connexion.", true);
                     refreshGiftList(player);
+                    renderGiftGrid();
                 }
             };
             row.appendChild(label);
@@ -7381,48 +7394,94 @@ function createDeveloperTools() {
         });
     }
 
-    giftGive.onclick = async () => {
-        if (!isDeveloper) return;
-        const player = await findGiftPlayer();
-        if (!player) return;
+    async function giveGift(player, type, id) {
+        if (!isDeveloper) return false;
         const { data: authData } = await supabaseClient.auth.getUser();
-        if (!authData || !authData.user) { giftMessage("❌ Session développeur introuvable !", false); return; }
+        if (!authData || !authData.user) { giftMessage("❌ Session développeur introuvable !", false); return false; }
         let { error } = await supabaseClient.from("neon_player_items").insert({
             player_id: player.id,
-            item_type: giftType.value,
-            item_id: giftItem.value,
+            item_type: type,
+            item_id: id,
             granted_by: authData.user.id
         });
 
-        // table pas encore créée : les capes passent par l'ancienne table, ça marche déjà
-        if (error && (error.code === "42P01" || error.code === "PGRST205") && giftType.value === "cape") {
-            const legacy = await supabaseClient.from("neon_player_capes").insert({
-                player_id: player.id,
-                cape_id: giftItem.value,
-                granted_by: authData.user.id
-            });
-            if (!legacy.error) {
-                giftMessage("🎁 " + giftName("cape", giftItem.value) + " offerte à " + player.pseudo + " ! (Pour offrir aussi des badges, auras et traînées, lance supabase-items.sql dans Supabase.)", true);
-                refreshGiftList(player);
-                return;
-            }
-            error = legacy.error;
+        // table pas encore créée : les capes passent par l'ancienne table
+        if (error && (error.code === "42P01" || error.code === "PGRST205") && type === "cape") {
+            error = (await supabaseClient.from("neon_player_capes").insert({
+                player_id: player.id, cape_id: id, granted_by: authData.user.id
+            })).error;
         }
 
-        if (error) { giftMessage(giftError(error), false); return; }
-        giftMessage("🎁 " + giftName(giftType.value, giftItem.value) + " offert à " + player.pseudo + " ! Il le recevra à sa prochaine connexion.", true);
-        refreshGiftList(player);
-    };
+        if (error) { giftMessage(giftError(error), false); return false; }
+        giftMessage("🎁 " + giftName(type, id) + " offert à " + player.pseudo + " ! Il le recevra à sa prochaine connexion.", true);
+        return true;
+    }
 
-    giftRemove.onclick = async () => {
-        if (!isDeveloper) return;
+    // les objets d'une catégorie, chacun avec son bouton DONNER
+    async function renderGiftGrid() {
+        const player = giftPlayer, type = giftCat;
+        if (!player || !type) return;
+        const rows = await giftRows(player);
+        if (player !== giftPlayer || type !== giftCat) return;
+        giftGrid.innerHTML = "";
+        const items = getGiftItems(type);
+        if (!items.length) giftGrid.textContent = "Aucun objet de ce type pour l'instant.";
+        items.forEach(it => {
+            const offert = rows.some(r => r.type === type && r.id === it.id);
+            const card = document.createElement("div");
+            card.className = "neon-dev-card";
+            const nom = document.createElement("span");
+            nom.textContent = (offert ? "✓ " : "") + it.name;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = offert ? "RETIRER" : "DONNER";
+            if (offert) btn.className = "retirer";
+            btn.onclick = async () => {
+                btn.disabled = true;
+                let ok;
+                if (offert) {
+                    ok = await removeGift(player, type, it.id);
+                    if (ok) giftMessage("🗑️ " + it.name + " retiré à " + player.pseudo + ".", true);
+                } else ok = await giveGift(player, type, it.id);
+                if (ok) renderGiftGrid(); else btn.disabled = false;
+            };
+            card.append(nom, btn);
+            giftGrid.appendChild(card);
+        });
+    }
+
+    function resetGift() {
+        giftPlayer = null; giftCat = "";
+        giftChoix.style.display = "none";
+        giftGrid.innerHTML = ""; giftListBox.innerHTML = "";
+        giftResult.textContent = ""; giftResult.className = "neon-dev-msg";
+        Array.from(giftCats.children).forEach(b => b.classList.remove("on"));
+    }
+
+    async function validerPseudo() {
+        resetGift();
         const player = await findGiftPlayer();
         if (!player) return;
-        if (await removeGift(player, giftType.value, giftItem.value)) {
-            giftMessage("🗑️ " + giftName(giftType.value, giftItem.value) + " retiré à " + player.pseudo + ". Il le perdra à sa prochaine connexion.", true);
-            refreshGiftList(player);
-        }
-    };
+        giftPlayer = player;
+        document.getElementById("devGiftQuestion").textContent = "Que veux-tu donner à " + player.pseudo + " ?";
+        giftChoix.style.display = "block";
+    }
+
+    GIFT_TYPES.forEach(t => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = t.label;
+        b.onclick = () => {
+            giftCat = t.id;
+            Array.from(giftCats.children).forEach(x => x.classList.toggle("on", x === b));
+            giftGrid.textContent = "Chargement...";
+            renderGiftGrid();
+        };
+        giftCats.appendChild(b);
+    });
+    document.getElementById("devGiftValider").onclick = validerPseudo;
+    giftPseudo.addEventListener("keydown", e => { if (e.key === "Enter") validerPseudo(); });
+    giftPseudo.addEventListener("input", resetGift);
 
     document.getElementById("devGiftShow").onclick = async () => {
         if (!isDeveloper) return;
