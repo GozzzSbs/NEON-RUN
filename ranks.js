@@ -1045,75 +1045,72 @@
     }
 
     // fenêtre « Confirmer l'achat »
-    function confirmBuy(box, screen, tip) {
-        var veil = el("div", undefined, "rk-veil"), win = el("div"), art = el("div");
+    function confirmBuy(box, tip) {
+        var zone = el("div", undefined, "rk-zone"), veil = el("div", undefined, "rk-veil"), win = el("div"), art = el("div");
         var no = el("button", "✖", "rk-no"), yes = el("button", price(box), "rk-yes");
         art.innerHTML = boxArt(box);
-        no.onclick = function () { veil.remove(); };
+        no.onclick = function () { zone.remove(); };
         yes.onclick = function () {
-            veil.remove();
-            if (openBox(box)) screen.remove();
+            zone.remove();
+            if (openBox(box)) renderShop();
             else tip.textContent = "Pas assez de diamants.";
         };
         win.append(el("h3", "Confirmer l'achat"), no, el("b", box.name), art, yes);
         veil.appendChild(win);
-        screen.appendChild(veil);
+        zone.appendChild(veil);
+        document.body.appendChild(zone);
     }
 
+    // les boîtes sont un onglet de la boutique
     function openBoxes() {
-        var old = document.getElementById("rkShop");
-        if (old) old.remove();
-        updateShopWallet();
-        var screen = el("div"), panel = el("div"), row = el("div", undefined, "rk-boxes"), tip = el("p");
-        screen.id = "rkShop";
+        openShop();
+        changeShopTab("boxes");
+    }
+    window.neonRenderBoxes = function (zone) {
+        zone.className = "rk-zone";
+        zone.textContent = "";
+        var row = el("div", undefined, "rk-boxes"), tip = el("p");
         BOXES.forEach(function (box) {
             var b = el("button", undefined, "rk-boxcard"), art = el("div");
             art.innerHTML = boxArt(box);
             b.append(art, el("b", box.name), el("small", box.draws + " tirages"), el("span", price(box)));
-            b.onclick = function () { confirmBuy(box, screen, tip); };
+            b.onclick = function () { confirmBuy(box, tip); };
             row.appendChild(b);
         });
-        var close = el("button", "Fermer", "rk-shut");
-        close.onclick = function () { screen.remove(); };
+        zone.append(row, tip, oddsTable(),
+            el("small", "Cape, traînée ou couronne : 6 % (Cadeau) ou 10 % (Méga) par tirage. 1 objet rare ou perso maximum par boîte, jamais de doublon. Diamants 37 %, pièces le reste."));
         // bouton réservé au développeur : montre les animations sans rien donner ni dépenser
         if (document.getElementById("neonDeveloperBadge")) {
             ["tricky", "kareem", "ninja"].forEach(function (id) {
                 var test = el("button", "👁 Tester " + id.toUpperCase(), "rk-shut");
                 test.onclick = function () {
-                    screen.remove();
                     play(BOXES[1], [
                         { icon: "🪙", text: "+179 pièces" },
                         { kind: "skin", id: id, rarity: CHARACTERS[id].rarity, text: id.toUpperCase(), rare: true }
                     ]);
                 };
-                panel.appendChild(test);
+                zone.appendChild(test);
             });
         }
-        panel.append(el("h1", "Boîtes"), el("p", "💎 " + shopDiamonds), row, tip, oddsTable(),
-            el("small", "Cape, traînée ou couronne : 6 % (Cadeau) ou 10 % (Méga) par tirage. 1 objet rare ou perso maximum par boîte, jamais de doublon. Diamants 37 %, pièces le reste."), close);
-        screen.appendChild(panel);
-        document.body.appendChild(screen);
-    }
-    var boxButton = el("button", "Boîtes", "rk-boxbtn");
-    boxButton.onclick = openBoxes;
-    nav.appendChild(boxButton);
+    };
 
     css.textContent +=
-        "#rkShop .rk-odds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0}" +
-        "#rkShop .rk-odds>div{width:200px;padding:8px;box-sizing:border-box;background:#14244d;border:4px solid;border-radius:14px}" +
-        "#rkShop .rk-odds img{width:80px;border-radius:8px}#rkShop .rk-odds b,#rkShop .rk-odds em,#rkShop .rk-odds small{display:block;font-weight:400;font-style:normal}" +
-        "#rkShop .rk-odds small{margin-top:4px;font-size:12px;opacity:.85}";
+        ".rk-zone .rk-odds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0}" +
+        ".rk-zone .rk-odds>div{width:200px;padding:8px;box-sizing:border-box;background:#14244d;border:4px solid;border-radius:14px}" +
+        ".rk-zone .rk-odds img{width:80px;border-radius:8px}.rk-zone .rk-odds b,.rk-zone .rk-odds em,.rk-zone .rk-odds small{display:block;font-weight:400;font-style:normal}" +
+        ".rk-zone .rk-odds small{margin-top:4px;font-size:12px;opacity:.85}";
     css.textContent +=
-        "#menu.nr2 .nr2-nav .rk-boxbtn::after{content:'📦'}" +
-        "#rkShop,.rk-open{position:fixed;inset:0;z-index:100000;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center;background:repeating-conic-gradient(#1b4fc4 0 10deg,#2260d8 10deg 20deg)}" +
-        "#rkShop{display:grid;place-items:center;overflow:auto}#rkShop>div{width:min(940px,94vw);padding:12px 0}" +
-        "#rkShop h1{margin:0;font-size:44px;text-shadow:0 4px 0 #000}" +
+        
+        ".rk-zone{text-align:center;color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
+        ".rk-open{position:fixed;inset:0;z-index:100000;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center;background:repeating-conic-gradient(#1b4fc4 0 10deg,#2260d8 10deg 20deg)}" +
+        
+        
         ".rk-boxes{display:grid;grid-template-columns:repeat(2,minmax(0,280px));justify-content:center;gap:18px}" +
-        "#rkShop .rk-boxcard{width:auto;margin:0;padding:12px 8px;border:4px solid #0a0a18;border-radius:18px;background:#14244d;color:#fff;font-family:inherit;box-shadow:0 7px 0 #0a0a18;cursor:pointer}" +
-        "#rkShop .rk-boxcard:hover{transform:translateY(-4px)}#rkShop .rk-boxcard:disabled{filter:grayscale(1);cursor:default;transform:none}" +
+        ".rk-zone .rk-boxcard{width:auto;margin:0;padding:12px 8px;border:4px solid #0a0a18;border-radius:18px;background:#14244d;color:#fff;font-family:inherit;box-shadow:0 7px 0 #0a0a18;cursor:pointer}" +
+        ".rk-zone .rk-boxcard:hover{transform:translateY(-4px)}.rk-zone .rk-boxcard:disabled{filter:grayscale(1);cursor:default;transform:none}" +
         ".rk-boxcard svg{width:100%;max-width:170px}.rk-boxcard b{display:block;font-weight:400;font-size:20px}.rk-boxcard small{display:block;opacity:.75}" +
         ".rk-boxcard span{display:block;margin-top:8px;padding:8px;border-radius:10px;background:#18a558;font-size:20px}" +
-        "#rkShop .rk-shut{width:auto;display:block;margin:14px auto 0;padding:10px 28px;border:0;border-radius:12px;box-shadow:none;background:#e23b4e;color:#fff;font:20px 'Lilita One',system-ui;cursor:pointer}" +
+        ".rk-zone .rk-shut{width:auto;display:block;margin:14px auto 0;padding:10px 28px;border:0;border-radius:12px;box-shadow:none;background:#e23b4e;color:#fff;font:20px 'Lilita One',system-ui;cursor:pointer}" +
         ".rk-open{width:100%;height:100%;margin:0;border:0;border-radius:0;box-shadow:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}" +
         ".rk-open svg{width:min(320px,70vw)}.rk-open div{font-size:150px;line-height:1.2}" +
         ".rk-open b{font-weight:400;font-size:34px;text-shadow:0 3px 0 #000}.rk-open b.rare{color:#ffd34d;font-size:46px}.rk-open small{font-size:18px}" +
@@ -1138,11 +1135,11 @@
         ".rk-left{position:absolute;right:16px;bottom:16px;z-index:4;font-size:20px;text-shadow:0 2px 0 #000}" +
         ".rk-left i{display:inline-block;min-width:44px;margin-left:8px;padding:6px 8px;border-radius:8px;font-style:normal;font-size:26px;background:#e0232e;box-shadow:0 4px 0 #0008}" +
         ".rk-left.hot i{background:#ffc400;animation:rkBlink .6s infinite}@keyframes rkBlink{50%{background:#fff6b0;transform:scale(1.25);box-shadow:0 0 22px #ffd21f}}" +
-        ".rk-veil{position:fixed;inset:0;display:grid;place-items:center;background:#000b}" +
+        ".rk-veil{position:fixed;z-index:100001;inset:0;display:grid;place-items:center;background:#000b}" +
         ".rk-veil>div{position:relative;width:min(340px,90vw);padding:0 0 18px;background:#2a5fd0;border:4px solid #0a0a18}" +
         ".rk-veil h3{margin:0 0 12px;padding:12px;font-weight:400;background:#17336f}.rk-veil b{font-weight:400;font-size:24px}.rk-veil svg{width:180px}" +
-        "#rkShop .rk-veil button{display:block;width:auto;margin:0 auto;border:3px solid #0a0a18;color:#fff;font:22px 'Lilita One',system-ui;cursor:pointer}" +
-        "#rkShop .rk-veil .rk-no{position:absolute;right:6px;top:8px;background:#e23b4e}#rkShop .rk-veil .rk-yes{padding:10px 40px;background:#18a558}" +
+        ".rk-zone .rk-veil button{display:block;width:auto;margin:0 auto;border:3px solid #0a0a18;color:#fff;font:22px 'Lilita One',system-ui;cursor:pointer}" +
+        ".rk-zone .rk-veil .rk-no{position:absolute;right:6px;top:8px;background:#e23b4e}.rk-zone .rk-veil .rk-yes{padding:10px 40px;background:#18a558}" +
         ".rk-boxcard .rk-coffre{width:100%;max-width:200px}.rk-open .rk-coffre{width:min(360px,75vw)}.rk-veil .rk-coffre{width:220px}" +
         "@media (prefers-reduced-motion:reduce){.rk-fall,.rk-left.hot i{animation:none}}" +
         "@media (prefers-reduced-motion:reduce){.rk-shake,.rk-pop,.rk-drop,.rk-rays,.rk-capeimg{animation:none}.rk-flash,.rk-conf{display:none}}";

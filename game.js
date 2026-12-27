@@ -7827,7 +7827,7 @@ function createShop() {
     shopElement.id = "neonShop";
 
     const sections = [["skins", "🧑 SKINS"], ["capes", "🦸 CAPES"],
-                      ["trails", "✨ TRAÎNÉES"], ["accessories", "🫥 ACCESSOIRES"]];
+                      ["trails", "✨ TRAÎNÉES"], ["accessories", "🫥 ACCESSOIRES"], ["boxes", "📦 BOÎTES"]];
     const gridId = key => "shopGrid_" + key;
 
     shopElement.innerHTML = `
@@ -8232,6 +8232,7 @@ function renderShop() {
     ["skins", "capes", "trails", "accessories"].forEach(renderShopSection);
     setupShopSkinPreviews();
     setupShopCapePreviews();
+    if (window.neonRenderBoxes) window.neonRenderBoxes(document.getElementById("shopGrid_boxes"));
     shopElement.scrollTop = scroll;
 }
 
