@@ -5901,9 +5901,45 @@ function prewarmOnce() {
     coinObjects.length = c0;
 }
 
+// FLOU DE MOUVEMENT : on mélange chaque image avec les précédentes, par-dessus le jeu
+let flouCanvas = null, flouActif = false;
+function flouMouvement(dt) {
+    const reglages = window.NeonSettings && window.NeonSettings.get();
+    if (!reglages || !reglages.motionBlur || reglages.potato) return arreterFlou();
+    const source = renderer.domElement;
+    if (!flouCanvas) {
+        flouCanvas = document.createElement("canvas");
+        flouCanvas.style.cssText = "position:absolute;pointer-events:none;margin:0;";
+        source.after(flouCanvas);
+    }
+    if (flouCanvas.width !== source.width || flouCanvas.height !== source.height) {
+        flouCanvas.width = source.width;
+        flouCanvas.height = source.height;
+        flouActif = false;
+    }
+    const s = flouCanvas.style;
+    s.left = source.offsetLeft + "px";
+    s.top = source.offsetTop + "px";
+    s.width = source.offsetWidth + "px";
+    s.height = source.offsetHeight + "px";
+    s.zIndex = getComputedStyle(source).zIndex;
+    s.display = "block";
+    const ctx = flouCanvas.getContext("2d");
+    // même traînée à 60 ou 240 images par seconde
+    ctx.globalAlpha = flouActif ? 1 - Math.pow(0.45, dt / 16.7) : 1;
+    ctx.drawImage(source, 0, 0);
+    flouActif = true;
+}
+function arreterFlou() {
+    if (flouCanvas) flouCanvas.style.display = "none";
+    flouActif = false;
+}
+
 function animate(now) {
     requestAnimationFrame(animate);
     now = now || performance.now();
+
+    if (!running || gameEnded) arreterFlou();
 
     if (!running || paused || gameEnded) {
         lastLoopTime = now;
@@ -5941,6 +5977,7 @@ function animate(now) {
     interpoler(Math.min(stepAccumulator / LOGIC_STEP, 1));
     suivreCamera(dt);
     renderer.render(scene, camera);
+    flouMouvement(dt);
     restaurer();
     fpsTick(now, true);
 }
