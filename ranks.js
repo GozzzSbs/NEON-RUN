@@ -224,7 +224,6 @@
         if (window.neonDuel) return; // 1v1 : ni trophées gagnés ni perdus
         var before = playerTrophies, oldRank = rankOf(before);
         var gain = scaled(change(time, difficulty)); // calculé avant de modifier le rang du perso
-        if ((isDeveloper || bonusAmi) && time > 10) gain = 200; // bonus : développeur et kriptixx
         playerTrophies = Math.max(0, before + gain);
         localStorage.setItem("neonTrophies", playerTrophies);
         localStorage.setItem("neonRankedGames", games() + 1);
@@ -238,22 +237,6 @@
         showEnd(reason, diff, r, oldRank, next, from0, pct);
         refresh();
     };
-
-    // ---------- comptes qui ont aussi le bonus de 200 trophées ----------
-    var COMPTES_BONUS = ["kriptixx"], bonusAmi = false;
-    function verifierBonus() {
-        if (!supabaseClient) return;
-        supabaseClient.auth.getUser().then(function (res) {
-            var user = res.data && res.data.user;
-            if (!user) { bonusAmi = false; return; }
-            // le pseudo est lu sur le compte connecté, pas dans le navigateur
-            supabaseClient.from("neon_players").select("pseudo").eq("auth_user_id", user.id).maybeSingle().then(function (r) {
-                bonusAmi = !!(r.data && COMPTES_BONUS.indexOf(String(r.data.pseudo).toLowerCase()) >= 0);
-            });
-        });
-    }
-    setTimeout(verifierBonus, 1500);
-    if (supabaseClient) supabaseClient.auth.onAuthStateChange(function () { setTimeout(verifierBonus, 500); });
 
     // ---------- trophées offerts par le développeur ----------
     function claimGifts() {
