@@ -197,7 +197,7 @@
     if (r.box) window.neonFreeBox(r.box, render);
     else if (r.skin) { if (ownedSkins.indexOf(r.skin) < 0) { ownedSkins.push(r.skin); saveShop(); } if (window.revealSkin) window.revealSkin(r.skin); }
     else if (r.cape) { if (ownedCapes.indexOf(r.cape) < 0) ownedCapes.push(r.cape); saveShop(); }
-    else { updateShopWallet(); shopDiamonds += r.gems; saveShop(); updateShopWallet(); }
+    else { updateShopWallet(); shopDiamonds += r.gems; saveShop(); window.neonDiamants.gagner("passe", n, r.gems); updateShopWallet(); }
     badge();
     render();
   }

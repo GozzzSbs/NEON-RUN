@@ -51,6 +51,7 @@
         if (r.gems) {
             updateShopWallet();
             shopDiamonds += r.gems;
+            window.neonDiamants.gagner("route", r.t, r.gems);
             localStorage.setItem("neonDiamonds", shopDiamonds);
             updateShopWallet();
         } else window.neonFreeBox(r.box, dessiner);

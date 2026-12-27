@@ -490,6 +490,7 @@ function claimTrophyReward(index) {
 
     if (item.diamonds) {
         shopDiamonds += item.diamonds;
+        window.neonDiamants.gagner("trophee", index, item.diamonds);
         localStorage.setItem("neonDiamonds", shopDiamonds);
     }
 
@@ -5118,6 +5119,7 @@ function checkDiamondMilestones() {
     diamondMilestones = reachedMilestones;
 
     shopDiamonds += earned;
+    for (let i = 0; i < newMilestones; i++) window.neonDiamants.gagner("course", "", 2);
 
     localStorage.setItem("neonDiamonds", shopDiamonds);
 
@@ -8388,12 +8390,13 @@ function handleShopItem(item, category) {
     if (!ownedList.includes(item.id)) {
         if (!item.buyable) return;
         shopDiamonds = Number(localStorage.getItem("neonDiamonds") || 0);
-        if (shopDiamonds < item.price) {
+        if (shopDiamonds < item.price || !window.neonDiamants.peut(item.price)) {
             if (message) message.textContent = "Pas assez de diamants !";
             else alert("Pas assez de diamants !");
             return;
         }
         shopDiamonds -= item.price;
+        window.neonDiamants.depenser(item.price);
         ownedList.push(item.id);
     }
 
@@ -10453,6 +10456,7 @@ function claimDailyChallenge(id) {
     data.claimed.push(id);
 
     shopDiamonds += challenge.reward;
+    window.neonDiamants.gagner("defi", id + ":" + data.date, challenge.reward);
     localStorage.setItem("neonDiamonds", shopDiamonds);
     localStorage.setItem("dailyChallengesData", JSON.stringify(data));
 

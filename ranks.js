@@ -946,6 +946,7 @@
                 rewards.push(win);
             } else if (spare) {
                 shopDiamonds += 40;
+                window.neonDiamants.gagner("boite", "", 40);
                 rewards.push({ icon: "💎", text: "+40 diamants (tu as déjà tout)" });
             } else if (x < 63) {
                 var c = Math.round(rand(20, 60) * mult);
@@ -954,6 +955,7 @@
             } else {
                 var d = Math.round(rand(2, 6) * mult);
                 shopDiamonds += d;
+                window.neonDiamants.gagner("boite", "", d);
                 rewards.push({ icon: "💎", text: "+" + d + " diamants" });
             }
         }
@@ -962,8 +964,9 @@
 
     function openBox(box) {
         updateShopWallet();
-        if (shopDiamonds < box.price) return false;
+        if (shopDiamonds < box.price || !window.neonDiamants.peut(box.price)) return false;
         shopDiamonds -= box.price;
+        window.neonDiamants.depenser(box.price);
         var rewards = roll(box);
         saveShop();
         updateShopWallet();
