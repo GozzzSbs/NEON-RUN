@@ -4028,27 +4028,68 @@ function spawnSubPattern(name) {
 const SUB_PATTERNS = ["sub_eventail", "sub_entonnoir", "sub_diagonale", "sub_serpent",
     "sub_double", "sub_arc", "sub_trois_arcs", "sub_arcs_cotes", "sub_escalier"];
 
-// ---------- VOÛTE : un train de chaque côté (pièces sur les toits) et des pièces au milieu ----------
-function spawnVoute3() {
-    const debut = -60, wagons = 5, L = 12;
-    const nocoin = selectedMode === "nocoin";
-    for (const voie of [0, 2]) {
-        for (let i = 0; i < wagons; i++) {
-            // en No Coin : pas de rampe, les pièces des toits sont juste du décor
-            const t = createTrain(voie, debut - i * L, i === 0 && !nocoin, false);
-            t.userData.speedFactor = 1;
-            t.userData.convoy = true;
-            if (nocoin) decorToit(t, voie);
-            else for (const dz of [4, 1, -2, -5]) createCoin(voie, t.position.z + dz, 5.08, true, t);
-            if (i === 0 && voie === 0) decorVoute(t);
+// ---------- VOÛTE : une marche de chaque côté (pièces en hauteur) et des pièces au milieu ----------
+const MARCHE_H = 1.3, MARCHE_LONG = 50, MARCHE_PENTE = 5;
+
+// l'origine est au FOND de la marche, la pente d'entrée est du côté du joueur
+function createMarche(lane, z) {
+    const g = new THREE.Group();
+    const bloc = (w, h, d, couleur, x, y, cz) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(couleur));
+        m.position.set(x, y, cz);
+        g.add(m);
+        return m;
+    };
+    bloc(2.7, MARCHE_H, MARCHE_LONG, 0x8d8a92, 0, MARCHE_H / 2, MARCHE_LONG / 2);
+    bloc(1.9, 0.04, MARCHE_LONG, 0x55535c, 0, MARCHE_H + 0.02, MARCHE_LONG / 2);
+    for (const x of [-1.25, 1.25]) bloc(0.18, 0.08, MARCHE_LONG, 0xd8d6de, x, MARCHE_H + 0.04, MARCHE_LONG / 2);
+    const pente = bloc(2.7, 0.2, Math.hypot(MARCHE_PENTE, MARCHE_H), 0x77747d, 0, MARCHE_H / 2 - 0.1, MARCHE_LONG + MARCHE_PENTE / 2);
+    pente.rotation.x = Math.atan(MARCHE_H / MARCHE_PENTE);
+    g.position.set(lanePositions[lane], 0, z);
+    g.userData.front = MARCHE_LONG + MARCHE_PENTE;
+    g.userData.rear = 0.1;
+    scene.add(g);
+    obstacles.push({ object: g, type: "marche" });
+    return g;
+}
+
+// hauteur du sol sous le joueur à cause des marches
+function hauteurMarche() {
+    let h = 0;
+    for (const o of obstacles) {
+        if (o.type !== "marche" || Math.abs(o.object.position.x - player.position.x) > 1.45) continue;
+        const local = -o.object.position.z;
+        if (local >= 0 && local <= MARCHE_LONG) h = MARCHE_H;
+        else if (local > MARCHE_LONG && local < MARCHE_LONG + MARCHE_PENTE) {
+            h = Math.max(h, MARCHE_H * (MARCHE_LONG + MARCHE_PENTE - local) / MARCHE_PENTE);
         }
     }
-    const fin = debut - (wagons - 1) * L - 5;
+    return h;
+}
+
+function spawnVoute3() {
+    const fond = -115, debut = fond + MARCHE_LONG;
+    const nocoin = selectedMode === "nocoin";
+    for (const voie of [0, 2]) {
+        const g = createMarche(voie, fond);
+        for (let d = 2; d < MARCHE_LONG; d += 3) {
+            createCoin(voie, fond + d, MARCHE_H + 1.3);
+            if (nocoin) { // en No Coin : sur les marches les pièces sont juste du décor
+                const coin = coinObjects.pop();
+                coin.position.set(0, MARCHE_H + 1.3, d);
+                g.add(coin);
+            }
+        }
+        if (voie === 0) {
+            decorVoute(g);
+            g.children[g.children.length - 1].position.z = MARCHE_LONG + 1;
+        }
+    }
     if (nocoin) {
         // au milieu : petits groupes de 3 pièces à sauter
-        for (let z = debut; z > fin; z -= ncGap(48)) ncCoinRow(1, z);
+        for (let z = debut - 4; z > fond; z -= ncGap(48)) ncCoinRow(1, z);
     } else {
-        for (let z = debut + 6; z > fin; z -= 3) createCoin(1, z);
+        for (let z = debut; z > fond; z -= 3) createCoin(1, z);
     }
 }
 
@@ -5651,6 +5692,7 @@ function moveCoins() {
 // ======================================================
 function extentOf(obstacle) {
     const u = obstacle.object.userData;
+    if (obstacle.type === "marche") return { front: u.front, rear: u.rear };
     if (obstacle.type === "train") return { front: u.front || 6.8, rear: u.rear || 6.8 };
     return { front: 1.6, rear: 1.6 };
 }
@@ -6244,6 +6286,17 @@ if (ridingTrain) {
         jumpVelocity = next ? 0.05 : 0;
     }
 }
+    // MARCHES : on monte dessus, on en redescend, on atterrit dessus
+    if (!ridingTrain && !rampClimbingTrain && selectedMode !== "lava") {
+        const h = hauteurMarche();
+        if (!jumping) {
+            player.position.y = Math.max(h, player.position.y - 0.2);
+        } else if (jumpVelocity < 0 && player.position.y <= h) {
+            player.position.y = h;
+            jumping = false;
+            jumpVelocity = 0;
+        }
+    }
     moveCoins();
 
     checkCollisions();
