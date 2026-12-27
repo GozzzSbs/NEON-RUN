@@ -4029,10 +4029,10 @@ const SUB_PATTERNS = ["sub_eventail", "sub_entonnoir", "sub_diagonale", "sub_ser
     "sub_double", "sub_arc", "sub_trois_arcs", "sub_arcs_cotes", "sub_escalier"];
 
 // ---------- VOÛTE : une marche de chaque côté (pièces en hauteur) et des pièces au milieu ----------
-const MARCHE_H = 1.3, MARCHE_LONG = 50, MARCHE_PENTE = 5;
+const MARCHE_H = 1.3, MARCHE_PENTE = 5;
 
 // l'origine est au FOND de la marche, la pente d'entrée est du côté du joueur
-function createMarche(lane, z) {
+function createMarche(lane, z, MARCHE_LONG) {
     const g = new THREE.Group();
     const bloc = (w, h, d, couleur, x, y, cz) => {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(couleur));
@@ -4048,6 +4048,7 @@ function createMarche(lane, z) {
     g.position.set(lanePositions[lane], 0, z);
     g.userData.front = MARCHE_LONG + MARCHE_PENTE;
     g.userData.rear = 0.1;
+    g.userData.longueur = MARCHE_LONG;
     scene.add(g);
     obstacles.push({ object: g, type: "marche" });
     return g;
@@ -4059,6 +4060,7 @@ function hauteurMarche() {
     for (const o of obstacles) {
         if (o.type !== "marche" || Math.abs(o.object.position.x - player.position.x) > 1.45) continue;
         const local = -o.object.position.z;
+        const MARCHE_LONG = o.object.userData.longueur;
         if (local >= 0 && local <= MARCHE_LONG) h = MARCHE_H;
         else if (local > MARCHE_LONG && local < MARCHE_LONG + MARCHE_PENTE) {
             h = Math.max(h, MARCHE_H * (MARCHE_LONG + MARCHE_PENTE - local) / MARCHE_PENTE);
@@ -4068,29 +4070,21 @@ function hauteurMarche() {
 }
 
 function spawnVoute3() {
-    const fond = -115, debut = fond + MARCHE_LONG;
-    const nocoin = selectedMode === "nocoin";
+    const longueur = ncGap(220);       // assez long pour passer d'une marche à l'autre
+    const fond = -60 - longueur;
+    const premier = Math.random() < 0.5 ? 0 : 2;
     for (const voie of [0, 2]) {
-        const g = createMarche(voie, fond);
-        for (let d = 2; d < MARCHE_LONG; d += 3) {
-            createCoin(voie, fond + d, MARCHE_H + 1.3);
-            if (nocoin) { // en No Coin : sur les marches les pièces sont juste du décor
-                const coin = coinObjects.pop();
-                coin.position.set(0, MARCHE_H + 1.3, d);
-                g.add(coin);
-            }
-        }
+        const g = createMarche(voie, fond, longueur);
+        // peu de pièces sur les marches : un seul groupe de 3 par côté, décalés
+        const d = longueur * (voie === premier ? 0.68 : 0.28);
+        for (const ecart of [3, 0, -3]) createCoin(voie, fond + d + ecart, MARCHE_H + 1.3);
         if (voie === 0) {
             decorVoute(g);
-            g.children[g.children.length - 1].position.z = MARCHE_LONG + 1;
+            g.children[g.children.length - 1].position.z = longueur + 1;
         }
     }
-    if (nocoin) {
-        // au milieu : petits groupes de 3 pièces à sauter
-        for (let z = debut - 4; z > fond; z -= ncGap(48)) ncCoinRow(1, z);
-    } else {
-        for (let z = debut; z > fond; z -= 3) createCoin(1, z);
-    }
+    // au milieu : une ligne de pièces sans trou
+    for (let z = fond + longueur - 4; z > fond; z -= 3) createCoin(1, z);
 }
 
 function spawnNoCoinPattern(name, start = -110) {
