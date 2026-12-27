@@ -107,6 +107,67 @@
         if (sun.castShadow && seen < 8) { seen += dt; slow += dt > 0.036 ? dt : -dt; if (seen > 4 && slow > 2) sun.castShadow = false; }
     }
 
+    // ----- podium du N°1 mondial aux trophées : son perso, son combo, son rang -----
+    var podium = null, podiumAsk = 0;
+    // premier endroit plat et dégagé devant le point de départ
+    function spotPodium() {
+        var y0 = floorAt(SPAWN.x, SPAWN.z, 8);
+        var essais = [[2.6, -4.3], [4, -3], [1, -5], [4.5, -5.5], [5, 0], [-4, -3], [0, 5], [-5, 0]];
+        for (var i = 0; i < essais.length; i++) {
+            var x = essais[i][0], z = essais[i][1], y = floorAt(x, z, y0 + 2);
+            var plat = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(function (d) { return Math.abs(floorAt(x + d[0], z + d[1], y0 + 2) - y) < 0.3; });
+            if (plat && Math.abs(y - y0) < 1.5) return new THREE.Vector3(x, y, z);
+        }
+        return new THREE.Vector3(2.6, y0, -4.3);
+    }
+    function removePodium() {
+        podiumAsk++;
+        if (!podium) return;
+        scene.remove(podium.group);
+        podium.rig.dispose();
+        podium.group.traverse(function (o) {
+            if (o === podium.rig.hero || !o.material) return;
+            if (o.geometry && !o.isSprite) o.geometry.dispose();
+            if (o.material.map) o.material.map.dispose();
+            o.material.dispose();
+        });
+        podium = null;
+    }
+    async function loadPodium() {
+        removePodium();
+        if (typeof supabaseClient === "undefined" || !supabaseClient) return;
+        var ask = podiumAsk;
+        try {
+            var res = await supabaseClient.rpc("neon_leaderboard", { p_mode: "nocoin" });
+            var top = res.data && res.data[0];
+            if (!top) return;
+            var look = (await supabaseClient.from("neon_looks").select("skin, cape, accessory").eq("pseudo", top.pseudo).maybeSingle()).data || {};
+            if (ask !== podiumAsk || !open) return;
+            makePodium(top, { skin: look.skin || "default", cape: look.cape || "", acc: look.accessory || "" });
+        } catch (e) { console.error(e); }
+    }
+    function makePodium(top, st) {
+        var group = new THREE.Group(), rank = window.neonRankDe(top.total, top.total_games);
+        function disque(r1, r2, h, y, color, glow) {
+            var m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 40), new THREE.MeshStandardMaterial({ color: color, emissive: glow, roughness: 0.6 }));
+            m.position.y = y; m.castShadow = m.receiveShadow = true; group.add(m);
+        }
+        disque(1, 1.1, 0.35, 0.175, 0x2b2f6b, 0x080a20);
+        disque(0.68, 0.74, 0.4, 0.55, 0xd9a521, 0x3a2800);
+        var rig = NeonAvatar.create(function () { return st; });
+        rig.build();
+        rig.hero.position.y = 0.75; rig.hero.scale.setScalar(SIZE * 1.15);
+        group.add(rig.hero);
+        var nom = label("👑 N°1  " + String(top.pseudo).slice(0, 16), rank.n);
+        nom.position.y = 0.75 + 2.3 * SIZE * 1.15 + 0.4; group.add(nom);
+        var info = label(rank.nom + " · " + top.trophies + " 🏆");
+        info.position.y = nom.position.y - 0.33; info.scale.multiplyScalar(0.75); group.add(info);
+        group.position.copy(spotPodium());
+        group.rotation.y = Math.atan2(SPAWN.x - group.position.x, SPAWN.z - group.position.z); // face au départ
+        scene.add(group);
+        podium = { group: group, rig: rig };
+    }
+
     // charge la map (compressée en Draco pour rester légère)
     function loadMap(info, help, fini) {
         function fail(e) { loading = false; info.textContent = "Impossible de charger la map."; console.error(e); if (fini) fini(); }
@@ -117,6 +178,7 @@
                 scene.add(map); map.updateMatrixWorld(true); index(map); beautify(map);
                 draco.dispose();
                 info.innerHTML = help; respawn();
+                if (open) loadPodium();
                 if (fini) fini();
             }, undefined, fail);
         }
@@ -262,6 +324,10 @@
     function step(dx, dz) {
         if (!dx && !dz) return;
         var x = pos.x + dx, z = pos.z + dz;
+        if (podium) { // on ne traverse pas le podium (mais on peut toujours s'en éloigner)
+            var p = podium.group.position, d = Math.hypot(x - p.x, z - p.z);
+            if (d < 1.1 + R && d < Math.hypot(pos.x - p.x, pos.z - p.z)) return;
+        }
         if (x < AREA.x0 || x > AREA.x1 || z < AREA.z0 || z > AREA.z1 || blocked(dx, dz)) return;
         if (floorAt(x, z, pos.y + STEP) < SEA) return; // pas de marche dans la mer
         pos.x = x; pos.z = z;
@@ -443,6 +509,7 @@
         fade(dt);
         trail(pos, hero, localStorage.getItem("neonEquippedTrail") || "", dt, moving);
         sync(t, dt, mode, jumpP);
+        if (podium) { podium.rig.tick(t, dt, "idle", 0, 0); shadows(podium.rig.hero); }
         fall(dt, t);
         graphics(dt);
 
@@ -495,7 +562,7 @@
         scene.add(mine);
         var info = ui.querySelector("[data-info]");
         info.innerHTML = map ? HELP : "Chargement de la map...";
-        if (map) respawn();
+        if (map) { respawn(); loadPodium(); }
         else if (!loading) {
             loading = true;
             loadMap(info, HELP);
@@ -505,6 +572,7 @@
     function close() {
         open = false;
         disconnect();
+        removePodium();
         if (mine) { scene.remove(mine); mine.material.map.dispose(); mine.material.dispose(); mine = null; }
         ghosts.forEach(clearGhost); ghosts = [];
         NeonAvatar.release();

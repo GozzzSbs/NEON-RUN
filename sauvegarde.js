@@ -19,6 +19,8 @@
         Object.keys(d).forEach(function (k) { if (estDuCompte(k)) localStorage.setItem(k, d[k]); });
     }
     function sansDate(d) { var c = Object.assign({}, d); delete c.neonSaveStamp; return JSON.stringify(c); }
+    // une progression vide ne doit jamais écraser une vraie
+    function vide(d) { return !d || ["neonTrophies", "neonWallet", "neonCoins", "neonDiamonds", "neonRankedGames"].every(function (k) { return !(Number(d[k]) > 0); }); }
     function relancer() { recharge = true; location.reload(); }
 
     // appelée au démarrage, à la connexion et à l'inscription ; renvoie true si la page se recharge
@@ -27,6 +29,13 @@
         if (res.error) console.warn("Sauvegarde en ligne :", res.error.message);
         var ligne = res.error ? null : res.data;
         var ancien = localStorage.getItem("neonOwner");
+
+        if (ligne && vide(ligne.data) && (!ancien || ancien === id) && !vide(photo())) {
+            localStorage.setItem("neonOwner", id);
+            localStorage.setItem("neonSaveStamp", ligne.updated_at);
+            uid = id; enLigne = true; dernier = "";
+            return false;
+        }
 
         if (ancien && ancien !== id) {
             // autre compte : on range la progression de l'ancien et on sort celle du nouveau
@@ -54,6 +63,7 @@
         if (!uid || !enLigne || recharge || envoiEnCours || localStorage.getItem("neonOwner") !== uid) return;
         var data = photo(), texte = sansDate(data);
         if (texte === dernier) return;
+        if (vide(data)) return;
         delete data.neonSaveStamp;
         envoiEnCours = true;
         try {

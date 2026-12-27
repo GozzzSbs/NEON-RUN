@@ -13,6 +13,12 @@
         return r;
     }
     // mon rang actuel, affiché dans l'écran de duel (duel.js)
+    // rang d'un autre joueur (podium de l'open world)
+    window.neonRankDe = function (t, parties) {
+        var r = 0;
+        if (parties >= PLACEMENT) for (var k = 1; k < RANKS.length; k++) if (t >= RANKS[k][1]) r = k;
+        return { n: r, nom: RANKS[r][0] };
+    };
     window.neonRank = function () {
         var r = rankOf(Number(localStorage.getItem("neonTrophies")) || 0);
         return { n: r, nom: RANKS[r][0] };
