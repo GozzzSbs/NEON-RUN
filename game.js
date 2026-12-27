@@ -9555,7 +9555,7 @@ async function restorePlayerGiftItems() {
 
     if (authError || !authData.user) return;
 
-    const { data: player, error: playerError } =
+    let { data: player, error: playerError } =
         await supabaseClient
             .from("neon_players")
             .select("id, pseudo")
@@ -9565,6 +9565,20 @@ async function restorePlayerGiftItems() {
     if (playerError) {
         console.error("Erreur récupération du joueur :", playerError);
         return;
+    }
+
+    // connecté avec le compte développeur : ce compte n'a pas de profil joueur,
+    // on charge donc les objets du pseudo utilisé sur ce navigateur
+    // (réservé au développeur, lui seul a le droit de lire les objets des autres)
+    if (!player && await verifyDeveloper(authData.user)) {
+        const pseudo = localStorage.getItem("neonPlayerPseudo");
+        if (pseudo) {
+            ({ data: player } = await supabaseClient
+                .from("neon_players")
+                .select("id, pseudo")
+                .eq("pseudo", pseudo)
+                .maybeSingle());
+        }
     }
 
     if (!player) return;
