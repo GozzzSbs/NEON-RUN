@@ -359,7 +359,7 @@
             });
             if (!res.data.length) list.appendChild(el("p", "Personne ici pour l'instant. Joue une partie pour être le premier."));
         }
-        [["coins", "🔥 Lava"], ["nocoin", "🚫 No coin"]].forEach(function (m) {
+        [["nocoin", "🚫 No coin"]].forEach(function (m) {
             var tab = el("button", m[1]);
             tab.onclick = function () { load(m[0], tab); };
             tabs.appendChild(tab);
@@ -400,7 +400,7 @@
         panel.append(el("h1", "Classement"), tabs, list, close);
         screen.appendChild(panel);
         document.body.appendChild(screen);
-        load("coins", tabs.firstChild);
+        load("nocoin", tabs.firstChild);
     }
     window.openLeaderboard = openBoard;
 

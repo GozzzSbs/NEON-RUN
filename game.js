@@ -7934,7 +7934,6 @@ function animateCapePreview(id, model, time) {
             data.logoTexture.needsUpdate = true;
         }
     }
-    if (data.badgeRing) data.badgeRing.rotation.z = time * 1.2;
     if (player) softCape(model.cape, model.cloth, time);
 }
 
@@ -9156,9 +9155,21 @@ function softCape(cape, cloth, time) {
     });
 
     // l'anneau du badge certifié suit le centre
+    // chaque point de l'anneau tourne puis épouse les plis, comme le rond bleu : il ne se décolle plus
     if (data.badgeRing) {
-        const [x, y, z] = onCloth(0, 1.35);
-        data.badgeRing.position.set(x, y, z - 0.03);
+        const ring = data.badgeRing.children[0].geometry.attributes.position;
+        if (!data.ringFlat) {
+            data.ringFlat = ring.array.slice();
+            data.badgeRing.position.set(0, 0, 0);
+            data.badgeRing.children[0].frustumCulled = false;
+        }
+        const c = Math.cos(time * 1.2), s = Math.sin(time * 1.2);
+        for (let i = 0; i < ring.count; i++) {
+            const rx = data.ringFlat[i * 3], ry = data.ringFlat[i * 3 + 1];
+            const [x, y, z] = onCloth(rx * c - ry * s, 1.35 + rx * s + ry * c);
+            ring.setXYZ(i, x, y, z - 0.004);
+        }
+        ring.needsUpdate = true;
     }
 }
 
@@ -9181,11 +9192,6 @@ function animateCape() {
     if (!shopCapeObject.userData.onNinja) {
         shopCapeObject.rotation.z = Math.sin(time * 4) * 0.045;
         shopCapeObject.rotation.x = -0.15 + Math.sin(time * 3) * 0.020;
-    }
-
-    // Rotation de l'anneau certifié
-    if (shopCapeObject.userData.badgeRing) {
-        shopCapeObject.userData.badgeRing.rotation.z = time * 1.2;
     }
 
     // Alternance du logo RXN et de la lune
