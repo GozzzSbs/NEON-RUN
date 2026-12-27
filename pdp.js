@@ -11,7 +11,7 @@
     }
     function afficher() { img.style.backgroundImage = "url(carte-" + choisie() + ".webp)"; }
 
-    function ouvrir() {
+    function ouvrir(apres) {
         var fond = document.createElement("div");
         fond.id = "pdpChoix";
         fond.innerHTML = "<div role='dialog' aria-label='Choisir ma photo de profil'><h2>Ma photo de profil</h2><div class='pdp-grille'></div><button type='button' class='pdp-fermer'>Fermer</button></div>";
@@ -21,17 +21,20 @@
             b.disabled = !possede(id);
             if (id === choisie()) b.className = "actif";
             b.innerHTML = "<img src='carte-" + id + ".webp' alt='" + id + "'>" + (b.disabled ? "<span>🔒</span>" : "");
-            b.onclick = function () { localStorage.setItem("neonPdp", id); afficher(); fond.remove(); };
+            b.onclick = function () { localStorage.setItem("neonPdp", id); afficher(); fond.remove(); if (typeof apres === "function") apres(); };
             fond.querySelector(".pdp-grille").appendChild(b);
         });
         fond.onclick = function (e) { if (e.target === fond || e.target.className === "pdp-fermer") fond.remove(); };
+        fond.style.zIndex = 100002;   // au-dessus de l'écran profil
         document.body.appendChild(fond);
     }
 
     tuile.setAttribute("role", "button");
-    tuile.setAttribute("aria-label", "Changer ma photo de profil");
+    tuile.setAttribute("aria-label", "Voir mon profil");
     tuile.tabIndex = 0;
-    tuile.onclick = function () { afficher(); ouvrir(); };
-    tuile.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrir(); } };
+    window.choisirPdp = ouvrir;
+    window.photoDeProfil = choisie;
+    tuile.onclick = function () { afficher(); window.openAccount(); };
+    tuile.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.openAccount(); } };
     afficher();
 })();

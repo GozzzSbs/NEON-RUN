@@ -316,6 +316,16 @@
             cells.forEach(function (c) { var cell = el("span"); cell.append(c); line.appendChild(cell); });
             list.appendChild(line);
         }
+        // un clic sur une ligne ouvre le profil du joueur
+        function voirAuClic(pseudo) {
+            var line = list.lastChild;
+            line.style.cursor = "pointer";
+            line.title = "Voir le profil de " + pseudo;
+            line.onclick = function () {
+                if (pseudo === localStorage.getItem("neonPlayerPseudo")) { screen.remove(); openProfile(); }
+                else openPublicProfile(pseudo);
+            };
+        }
         async function load(mode, tab) {
             asked = mode;
             Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle("on", b === tab); });
@@ -345,6 +355,7 @@
                 img.alt = "";
                 rank.append(img, RANKS[r][0]);
                 row([String(i + 1), name, rank, p.trophies + " 🏆", String(p.games)], p.pseudo === me ? "me" : "");
+                voirAuClic(p.pseudo);
             });
             if (!res.data.length) list.appendChild(el("p", "Personne ici pour l'instant. Joue une partie pour être le premier."));
         }
@@ -379,6 +390,7 @@
                 var rank = el("em");
                 rank.innerHTML = SkinRank.badge(p.trophies);
                 row([String(i + 1), el("b", p.pseudo), rank, p.trophies + " 🏆", String(p.games)], p.pseudo === me ? "me" : "");
+                voirAuClic(p.pseudo);
             });
             if (!res.data.length) list.appendChild(el("p", "Personne ici pour l'instant avec ce personnage."));
         }
@@ -392,7 +404,68 @@
     }
     window.openLeaderboard = openBoard;
 
+    // ---------- profil d'un autre joueur : lecture seule, aucun bouton de modification ----------
+    async function openPublicProfile(pseudo) {
+        var old = document.getElementById("rkPublic");
+        if (old) old.remove();
+        var screen = el("div"), panel = el("div", undefined, "rk-board"), info = el("div", "Chargement...");
+        screen.id = "rkPublic";
+        var close = el("button", "Fermer", "rk-close");
+        close.onclick = function () { screen.remove(); };
+        screen.onclick = function (e) { if (e.target === screen) screen.remove(); };
+        var title = el("h1", pseudo);
+        panel.append(title, info, close);
+        screen.appendChild(panel);
+        document.body.appendChild(screen);
+
+        var res = await Promise.all([
+            supabaseClient.rpc("neon_leaderboard", { p_mode: "coins" }),
+            supabaseClient.rpc("neon_leaderboard", { p_mode: "nocoin" }),
+            supabaseClient.from("neon_scores").select("score, time_seconds, game_mode").eq("player_pseudo", pseudo)
+        ]);
+        function trouve(r) { return (r.data || []).find(function (x) { return x.pseudo === pseudo; }); }
+        var lava = trouve(res[0]), nocoin = trouve(res[1]), p = lava || nocoin;
+        function best(mode, key) {
+            return Math.max.apply(null, [0].concat((res[2].data || []).filter(function (x) { return x.game_mode === mode; })
+                .map(function (x) { return Number(x[key]) || 0; })));
+        }
+        info.textContent = "";
+        function line(label, value) {
+            var d = el("div", undefined, "rk-row");
+            d.style.gridTemplateColumns = "1fr 1fr";
+            d.append(el("span", label), el("span", value));
+            info.appendChild(d);
+        }
+        if (p) {
+            var defs = typeof GIFT_EXTRA_ITEMS !== "undefined" ? GIFT_EXTRA_ITEMS.badge : [];
+            (p.badges || []).forEach(function (id) {
+                var d = defs.find(function (x) { return x.id === id; });
+                if (!d) return;
+                var badge = el("i", " " + (d.icon || "★"));
+                badge.title = d.name;
+                title.appendChild(badge);
+            });
+            var r = 0;
+            if (p.total_games >= PLACEMENT) for (var k = 1; k < RANKS.length; k++) if (p.total >= RANKS[k][1]) r = k;
+            var img = el("img");
+            img.src = "rank-" + r + ".webp";
+            img.alt = "";
+            img.style.cssText = "width:110px;height:110px;display:block;margin:0 auto";
+            info.appendChild(img);
+            line("Rang", RANKS[r][0]);
+            line("Trophées", "🏆 " + p.total);
+            line("Parties jouées", String(p.total_games));
+        }
+        line("Trophées Lava", lava ? "🏆 " + lava.trophies : "—");
+        line("Trophées No coin", nocoin ? "🏆 " + nocoin.trophies : "—");
+        line("Record classique", res[2].error ? "—" : String(best("classic", "score")));
+        line("Record no coin", res[2].error ? "—" : best("nocoin", "time_seconds").toFixed(2) + " s");
+    }
+
     css.textContent +=
+        "#rkPublic{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:rgba(5,10,30,.85);color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
+        "#rkPublic .rk-board{width:min(460px,94vw)}#rkPublic h1{text-align:center}" +
+        "#rkPublic button{margin-top:14px;width:100%;padding:10px;border:0;border-radius:999px;background:#24376f;color:#fff;font:18px 'Lilita One',system-ui;cursor:pointer}" +
         "#rkBoard{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(5,10,30,.8);color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
         ".rk-board{width:min(900px,94vw);max-height:90vh;overflow:auto;background:#101c42;border:2px solid #38508f;border-radius:20px;padding:18px}" +
         ".rk-board h1{margin:0 0 10px}" +
@@ -521,17 +594,14 @@
 
         // photo de profil : un clic passe de Kareem à Ninja, sans toucher au skin joué
         var head = el("div", undefined, "rk-head-row"), card = el("button", undefined, "rk-card"), face = el("img");
-        var AVATARS = ["jake", "kareem", "ninja", "tricky", "squelette", "skull"];
-        var avatar = AVATARS.indexOf(localStorage.getItem("neonAvatar")) >= 0 ? localStorage.getItem("neonAvatar") : "jake";
-        face.src = "carte-" + avatar + ".webp";
+        function photo() {
+            face.src = "carte-" + (window.photoDeProfil ? window.photoDeProfil() : "jake") + ".webp";
+        }
+        photo();
         face.alt = "Photo de profil";
         card.title = "Changer de photo de profil";
         card.appendChild(face);
-        card.onclick = function () {
-            avatar = AVATARS[(AVATARS.indexOf(avatar) + 1) % AVATARS.length];
-            localStorage.setItem("neonAvatar", avatar);
-            face.src = "carte-" + avatar + ".webp";
-        };
+        card.onclick = function () { if (window.choisirPdp) window.choisirPdp(photo); };
         head.append(card, name);
 
         // le chemin des rangs
