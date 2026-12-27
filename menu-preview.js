@@ -388,7 +388,7 @@
             if (!d) return;
             var s = document.createElement("span");
             s.className = "nr2-badge";
-            s.textContent = d.icon || "★";
+            neonBadgeIcon(s, d);
             s.style.background = d.color || "#8a5cff";
             s.title = d.name;
             n.appendChild(s);

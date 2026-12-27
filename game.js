@@ -6987,9 +6987,18 @@ const GIFT_EXTRA_ITEMS = {
     trail: [],   // ex : { id: "flame", name: "Traînée de feu" }
     aura: [],    // ex : { id: "gold", name: "Aura dorée" }
     badge: [
-        { id: "certified", name: "Certifié ✔", icon: "✔", color: "#1da1f2" }
+        { id: "certified", name: "Certifié ✔", icon: "✔", color: "#1da1f2" },
+        { id: "topTen", name: "Top 10", color: "transparent",
+          svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4a5 5 0 0 1-10 0Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.2"/><path d="M7 4H3.5v1.5A3.5 3.5 0 0 0 7 9M17 4h3.5v1.5A3.5 3.5 0 0 1 17 9" fill="none" stroke="#b45309" stroke-width="1.4"/><path d="M10.5 12h3v4h-3zM8 17h8v3H8z" fill="#d97706"/></svg>' }
     ]
 };
+
+// dessine un badge : image SVG si le badge en a une, sinon son caractère
+function neonBadgeIcon(node, d) {
+    if (d.svg) node.innerHTML = d.svg;
+    else node.textContent = d.icon || "★";
+    return node;
+}
 
 function getGiftItems(type) {
     if (type === "cape") return SHOP_CATALOG.capes.map(c => ({ id: c.id, name: c.name }));
@@ -7439,7 +7448,8 @@ function createDeveloperTools() {
             window.neonNoFaceThumb().then(url => { if (url) image(url); });
         } else {
             const badge = (GIFT_EXTRA_ITEMS[type] || []).find(b => b.id === it.id);
-            box.textContent = (badge && badge.icon) || (type === "accessory" ? "👑" : "🌟");
+            if (badge) neonBadgeIcon(box, badge);
+            else box.textContent = type === "accessory" ? "👑" : "🌟";
             if (badge && badge.color) box.style.color = badge.color;
         }
         return box;
@@ -9700,11 +9710,10 @@ async function updateGamePlayerInfo() {
     pseudoElement.textContent = pseudo;
     badgeElement.textContent = "";
 
-    function addBadge(icon, color, title) {
-        const badge = document.createElement("i");
-        badge.textContent = icon;
-        badge.style.background = color;
-        badge.title = title;
+    function addBadge(d) {
+        const badge = neonBadgeIcon(document.createElement("i"), d);
+        badge.style.background = d.color || "#8a5cff";
+        badge.title = d.name;
         badgeElement.appendChild(badge);
     }
 
@@ -9713,7 +9722,7 @@ async function updateGamePlayerInfo() {
     try { owned = JSON.parse(localStorage.getItem("neonBadges")) || []; } catch (e) {}
     owned.forEach(id => {
         const d = GIFT_EXTRA_ITEMS.badge.find(x => x.id === id);
-        if (d) addBadge(d.icon || "★", d.color || "#8a5cff", d.name);
+        if (d) addBadge(d);
     });
 
     if (!supabaseClient || owned.includes("certified")) return;
@@ -9729,7 +9738,7 @@ async function updateGamePlayerInfo() {
         return;
     }
 
-    if (data && data.verified === true) addBadge("✔", "#1da1f2", "Joueur certifié");
+    if (data && data.verified === true) addBadge({ icon: "✔", color: "#1da1f2", name: "Joueur certifié" });
 }
 function openPass() {
     document.getElementById("neonPass").style.display = "block";

@@ -343,7 +343,7 @@
                 (p.badges || []).forEach(function (id) {
                     var d = defs.find(function (x) { return x.id === id; });
                     if (!d) return;
-                    var badge = el("i", d.icon || "★");
+                    var badge = neonBadgeIcon(el("i"), d);
                     badge.style.background = d.color || "#8a5cff";
                     badge.title = d.name;
                     name.appendChild(badge);
@@ -471,7 +471,7 @@
         (p.badges || []).forEach(function (id) {
             var d = defs.find(function (x) { return x.id === id; });
             if (!d) return;
-            var badge = el("i", d.icon || "★");
+            var badge = neonBadgeIcon(el("i"), d);
             badge.style.background = d.color || "#8a5cff";
             badge.title = d.name;
             name.appendChild(badge);
@@ -666,7 +666,7 @@
         owned.forEach(function (id) {
             var d = GIFT_EXTRA_ITEMS.badge.find(function (x) { return x.id === id; });
             if (!d) return;
-            var badge = el("i", d.icon || "★");
+            var badge = neonBadgeIcon(el("i"), d);
             badge.style.background = d.color || "#8a5cff";
             badge.title = d.name;
             name.appendChild(badge);
