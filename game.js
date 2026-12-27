@@ -268,6 +268,7 @@ let ridingTrain = null;
 let rampClimbingTrain = null;
 let sliding = false;
 let jumpVelocity = 0;
+let sautEnAttente = false; // saut demandé pendant une descente rapide
 let slideTimer = 0;
 
 let speed = 0.65;
@@ -4920,7 +4921,12 @@ function moveRight() {
 function jump() {
     if (!running || paused) return;
 
-   if (jumping && !ridingTrain) return; // pas de saut en l’air, même après une descente rapide
+    if (jumping && !ridingTrain) {
+        // pas de saut en l’air, mais après une glissade on le garde pour l’atterrissage
+        if (sliding) sautEnAttente = true;
+        return;
+    }
+    sautEnAttente = false;
 
     ridingTrain = null;
     rampClimbingTrain = null;
@@ -4936,6 +4942,7 @@ function jump() {
 
 function slide() {
     if (!running || paused) return;
+    sautEnAttente = false;
 
     if (jumping) {
         jumpVelocity = -0.38;
@@ -4945,11 +4952,9 @@ function slide() {
         return;
     }
 
-    if (!sliding) {
-        sliding = true;
-        slideTimer = 50;
-        neonSfx("slide");
-    }
+    sliding = true;
+    slideTimer = 50;
+    neonSfx("slide");
 }
 
 window.addEventListener("keydown", e => {
@@ -6354,6 +6359,8 @@ if (ridingTrain) {
             jumpVelocity = 0;
         }
     }
+    // on vient d'atterrir : le saut gardé part tout de suite
+    if (sautEnAttente && !jumping) jump();
     moveCoins();
 
     checkCollisions();
@@ -6432,6 +6439,7 @@ function stopNoCoinTimer() {
     }
 }
 function startGame() {
+    sautEnAttente = false;
     NeonTrail.clear();
     NeonWorld.reset();
     if (window.NeonAudio) { window.NeonAudio.init(); window.NeonAudio.setMode("game"); window.NeonAudio.duck(false); }
