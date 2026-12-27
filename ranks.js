@@ -512,7 +512,6 @@
         stat("Parties jouées", parties);
         stat("Record classique", res[3].error ? "—" : best("classic", "score"));
         stat("Record no coin", res[3].error ? "—" : best("nocoin", "time_seconds").toFixed(2) + " s");
-        stat("Pièces", look ? "🪙 " + look.wallet : "—");
         stat("Diamants", look ? "💎 " + look.diamonds : "—");
 
         var road = el("div", undefined, "rk-road");
@@ -714,7 +713,6 @@
         stat("Parties jouées", games());
         var classic = stat("Record classique", "…");
         var noCoin = stat("Record no coin", "…");
-        stat("Pièces", "🪙 " + Number(localStorage.getItem("neonWallet") || 0));
         stat("Diamants", "💎 " + Number(localStorage.getItem("neonDiamonds") || 0));
 
         // photo de profil : un clic passe de Kareem à Ninja, sans toucher au skin joué
@@ -948,12 +946,8 @@
                 shopDiamonds += 40;
                 window.neonDiamants.gagner("boite", "", 40);
                 rewards.push({ icon: "💎", text: "+40 diamants (tu as déjà tout)" });
-            } else if (x < 63) {
-                var c = Math.round(rand(20, 60) * mult);
-                shopWallet += c;
-                rewards.push({ icon: "🪙", text: "+" + c + " pièces" });
             } else {
-                var d = Math.round(rand(2, 6) * mult);
+                var d = Math.round(rand(1, 2) * mult);
                 shopDiamonds += d;
                 window.neonDiamants.gagner("boite", "", d);
                 rewards.push({ icon: "💎", text: "+" + d + " diamants" });
@@ -1088,7 +1082,7 @@
                 var test = el("button", "👁 Tester " + id.toUpperCase(), "rk-shut");
                 test.onclick = function () {
                     play(BOXES[1], [
-                        { icon: "🪙", text: "+179 pièces" },
+                        { icon: "💎", text: "+3 diamants" },
                         { kind: "skin", id: id, rarity: CHARACTERS[id].rarity, text: id.toUpperCase(), rare: true }
                     ]);
                 };
