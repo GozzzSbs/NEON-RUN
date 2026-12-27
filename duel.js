@@ -6,6 +6,7 @@
     var WIN = 3, PREP = 10; // points pour gagner, secondes entre les manches
     var d = null, box = null, ui = null, starting = false, saved = null;
     var seed = null, counts = {};
+    var MODES = { nocoin: "No Coin", blitz: "⚡ Blitz", lava: "🔥 Lave" };
 
     // même graine + même numéro de motif = même parcours chez les deux joueurs
     function rng(a) {
@@ -256,6 +257,53 @@
             }
         };
     }
+    // ---------- vote du mode, avant la première manche ----------
+    function peindreVotes(allume) {
+        if (!ui || !ui.votes) return;
+        var lui = d.host ? d.foeVote : d.hisVote;
+        Object.keys(MODES).forEach(function (m) {
+            var b = ui.votes[m], qui = [];
+            if (d.vote === m) qui.push("toi");
+            if (lui === m) qui.push(d.foe);
+            b.textContent = MODES[m] + (qui.length ? " (" + qui.join(" + ") + ")" : "");
+            b.style.background = (allume ? allume === m : d.vote === m) ? "#ffd27a" : "#fff";
+        });
+    }
+    function voter(m) {
+        if (d.phase !== "prep" || d.choix) return;
+        d.vote = m;
+        peindreVotes();
+        if (d.host && d.foeVote) decider(); else beat();
+    }
+    // l'hôte tranche : même vote = ce mode, votes différents = tirage au sort
+    function decider() {
+        if (d.choix) return;
+        var v = [d.vote, d.foeVote].filter(Boolean);
+        var choix = v.length ? v[Math.floor(Math.random() * v.length)] : d.mode;
+        annoncer(choix, v.length === 2 && v[0] !== v[1] ? v : null);
+        beat();
+        var duel = d;
+        d.wait = setTimeout(function () { if (d === duel) { startRound(); beat(); } }, d.tirage ? 3500 : 1200);
+    }
+    function annoncer(choix, tirage) {
+        clearInterval(d.clock);
+        d.choix = d.mode = choix;
+        d.tirage = tirage;
+        var texte = ui.foot.querySelector(".dv-annonce");
+        ui.foot.querySelectorAll("button").forEach(function (b) { if (!b.classList.contains("dv-quit")) b.disabled = true; });
+        var i = 0, duel = d;
+        (function tourne() {
+            if (d !== duel || d.phase !== "prep") return;
+            if (tirage && i < 14) {
+                texte.textContent = "Tirage au sort...";
+                peindreVotes(tirage[i % 2]);
+                setTimeout(tourne, 80 + i++ * 12);
+            } else {
+                texte.textContent = "Mode choisi : " + MODES[choix];
+                peindreVotes(choix);
+            }
+        })();
+    }
     function points() { return d.host ? [d.wins[0], d.wins[1]] : [d.wins[1], d.wins[0]]; }
 
     // ---------- déroulement du match ----------
@@ -263,7 +311,7 @@
         var screen = document.getElementById("amScreen");
         if (screen) screen.remove();
         hide();
-        saved = saved || { mode: selectedMode, map: selectedMap };
+        saved = saved || { mode: selectedMode, map: selectedMap, blitz: window.neonBlitz };
         d.live = true;
         d.wins = [0, 0];
         d.seen = performance.now();
@@ -276,8 +324,8 @@
     // message régulier : l'hôte donne l'état du match, l'invité dit s'il est prêt ou tombé
     function beat() {
         if (!d || !d.live) return;
-        if (d.host) send("state", d.foe, { id: d.id, n: d.n, phase: d.phase, wins: d.wins, ready: d.ready });
-        else send("me", d.foe, { id: d.id, n: d.n, ready: d.ready, t: d.myT });
+        if (d.host) send("state", d.foe, { id: d.id, n: d.n, phase: d.phase, wins: d.wins, ready: d.ready, vote: d.vote, choix: d.choix, tirage: d.tirage });
+        else send("me", d.foe, { id: d.id, n: d.n, ready: d.ready, t: d.myT, vote: d.vote });
         if (performance.now() - d.seen > 15000) end(true, d.foe + " s'est déconnecté.");
     }
 
@@ -298,7 +346,19 @@
         ui.foot.textContent = "";
         ui.barre.style.width = "100%";
         ui.prets(false, false);
-        var line = el("div", "", "La manche " + n + " commence dans", ui.foot);
+        ui.votes = null;
+        if (n === 1) {
+            var rang = el("div", "", undefined, ui.foot);
+            rang.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:8px";
+            ui.votes = {};
+            Object.keys(MODES).forEach(function (m) {
+                var b = ui.votes[m] = el("button", "", MODES[m], rang);
+                b.style.cssText = "padding:7px 14px;font-size:13px";
+                b.onclick = function () { voter(m); };
+            });
+            peindreVotes();
+        }
+        var line = el("div", "dv-annonce", "La manche " + n + " commence dans", ui.foot);
         var count = el("span", "dv-count", PREP, line);
         var ready = el("button", "", "Je suis prêt", ui.foot);
         ready.onclick = function () {
@@ -322,6 +382,7 @@
     }
     function go() {
         if (!d || d.phase !== "prep") return;
+        if (d.n === 1) return decider();
         startRound();
         beat();
     }
@@ -329,7 +390,8 @@
         clearInterval(d.clock);
         d.phase = "run";
         ui.root.style.display = "none";
-        selectedMode = d.mode;
+        window.neonBlitz = d.mode === "blitz";
+        selectedMode = window.neonBlitz ? "nocoin" : d.mode;
         selectedMap = d.map;
         seed = d.seed + d.n * 104729; // nouveau parcours à chaque manche, identique pour les deux
         counts = {};
@@ -398,7 +460,7 @@
         window.neonDuel = false;
         document.body.classList.remove("neon-duel");
         if (ui) ui.close();
-        if (saved) { selectedMode = saved.mode; selectedMap = saved.map; saved = null; }
+        if (saved) { selectedMode = saved.mode; selectedMap = saved.map; window.neonBlitz = saved.blitz; saved = null; }
     }
 
     async function received(m) {
@@ -437,6 +499,11 @@
         else if (!d.live) return;
         else if (m.type === "quit") end(true, d.foe + " a abandonné.");
         else if (m.type === "me" && d.host && m.n === d.n) {
+            if (d.n === 1 && d.phase === "prep" && m.vote && !d.choix) {
+                d.foeVote = m.vote;
+                peindreVotes();
+                if (d.vote) decider();
+            }
             if (m.ready && d.phase === "prep") { d.foeReady = true; if (d.ready) go(); }
             if (m.t !== undefined && d.phase === "run" && d.hisT === undefined) {
                 d.hisT = m.t;
@@ -450,7 +517,15 @@
         }
         else if (m.type === "state" && !d.host) {
             if (m.n > d.n) { freezeIfRunning(); hide(); prepare(m.n, m.wins); }
-            if (m.n === d.n && d.phase === "prep") d.foeReady = !!m.ready;
+            if (m.n === d.n && d.phase === "prep") {
+                d.foeReady = !!m.ready;
+                if (d.n === 1 && !d.choix) {
+                    d.hisVote = m.vote;
+                    peindreVotes();
+                    if (m.choix) annoncer(m.choix, m.tirage);
+                }
+            }
+            if (m.choix) d.mode = m.choix;
             if (m.n === d.n && m.phase === "run" && d.phase === "prep") startRound();
         }
         else if (m.type === "over" && !d.host) {
@@ -465,7 +540,7 @@
         invite: function (foe) {
             if (d) return;
             leave();
-            d = { id: Date.now() + "-" + Math.random().toString(36).slice(2), foe: foe, mode: selectedMode, map: selectedMap, seed: Math.floor(Math.random() * 1e9), asked: true, host: true, myLook: look() };
+            d = { id: Date.now() + "-" + Math.random().toString(36).slice(2), foe: foe, mode: window.neonBlitz ? "blitz" : selectedMode, map: selectedMap, seed: Math.floor(Math.random() * 1e9), asked: true, host: true, myLook: look() };
             send("invite", foe, { id: d.id, mode: d.mode, map: d.map, seed: d.seed, look: d.myLook });
             d.wait = setTimeout(function () { stop(); show(foe + " ne répond pas.", [["OK", function () {}]]); }, 30000);
             show("En attente de " + foe + "...", [["Annuler", function () { send("cancel", foe, { id: d.id }); stop(); }, "#e23b4e"]]);

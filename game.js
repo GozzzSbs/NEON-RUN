@@ -400,7 +400,7 @@ function applyDifficultySettings(reset = true) {
     baseSpeed = settings.base;
     maxSpeedMultiplier = settings.max;
 
-    if (reset) speedMultiplier = window.neonBlitz && !window.neonDuel ? settings.max : settings.start;
+    if (reset) speedMultiplier = window.neonBlitz ? settings.max : settings.start;
 
     speed = baseSpeed * speedMultiplier;
 }
@@ -6302,7 +6302,7 @@ if (devBadge) devBadge.style.display = "none";
 
     if (modeName) {
         modeName.textContent =
-    window.neonBlitz && !window.neonDuel ? "⚡ BLITZ" :
+    window.neonBlitz ? "⚡ BLITZ" :
     selectedMode === "nocoin" ? "NO COIN" :
     selectedMode === "lava" ? "🌋 THE FLOOR IS LAVA" :
     selectedMode === "metro" ? "🚇 MÉTRO" :
