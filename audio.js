@@ -43,11 +43,20 @@
     // ---------- musique du lobby : le fichier lobby-music.mp3 posé à côté de index.html ----------
     // S'il est absent, l'ancienne musique synthétisée continue de jouer.
     var lobbyTrack = new Audio(), lobbyReady = false;
-    lobbyTrack.loop = true;
+    lobbyTrack.loop = false;
     lobbyTrack.preload = "auto";
     lobbyTrack.addEventListener("canplay", function () { lobbyReady = true; });
     lobbyTrack.addEventListener("error", function () { lobbyReady = false; });
-    lobbyTrack.src = "lobby-music.mp3";
+    // les musiques du lobby passent chacune leur tour
+    var LOBBY = ["lobby-music.mp3", "lobby-music-2.mp3"], lobbyIndex = 0;
+    function nextLobbyTrack() {
+        lobbyIndex = (lobbyIndex + 1) % LOBBY.length;
+        lobbyTrack.src = LOBBY[lobbyIndex];
+    }
+    lobbyTrack.addEventListener("ended", nextLobbyTrack);
+    // si la 2e musique manque, on revient à la 1re
+    lobbyTrack.addEventListener("error", function () { if (lobbyIndex !== 0) nextLobbyTrack(); });
+    lobbyTrack.src = LOBBY[0];
 
     // ---------- musique de l'open world : japon-music.mp3, sinon une mélodie koto jouée par le jeu ----------
     var japon = false, japonReady = false, japonTrack = new Audio();
@@ -58,7 +67,7 @@
     japonTrack.src = "japon-music.mp3";
 
     function updateJaponTrack() {
-        var wanted = japon && japonReady && !muted && cfg().music && !document.hidden;
+        var wanted = japon && japonReady && !lobbyReady && !muted && cfg().music && !document.hidden;
         japonTrack.volume = Math.min(1, 0.45 * musicScale()) * (ducked ? 0.3 : 1);
         if (wanted && japonTrack.paused) {
             var p = japonTrack.play();
@@ -81,7 +90,8 @@
     }
 
     function updateLobbyTrack() {
-        var wanted = !japon && lobbyReady && mode === "menu" && !muted && cfg().music && !document.hidden;
+        // menu, parties et open world : les nouvelles musiques partout
+        var wanted = lobbyReady && !muted && cfg().music && !document.hidden;
         lobbyTrack.volume = Math.min(1, 0.5 * musicScale()) * (ducked ? 0.3 : 1);
         if (wanted && lobbyTrack.paused) {
             var p = lobbyTrack.play();
@@ -204,7 +214,7 @@
         var dur = japon ? 0.27 : 60 / (mode === "game" ? 132 : 108) / 4;
         updateLobbyTrack();
         updateJaponTrack();
-        var musicOn = cfg().music && !(japon ? japonReady : mode === "menu" && lobbyReady);
+        var musicOn = cfg().music && !lobbyReady && !(japon && japonReady);
         while (nextTime < ctx.currentTime + 0.15) {
             if (musicOn) {
                 if (japon) playKoto(step, nextTime);
