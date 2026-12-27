@@ -1,4 +1,4 @@
-/* audio.js — musique + bruitages de NEON RUN (tout est synthétisé, aucun fichier audio) */
+/* audio.js — musique + bruitages de RETRAC SURFER (tout est synthétisé, aucun fichier audio) */
 (function () {
     "use strict";
     var AC = window.AudioContext || window.webkitAudioContext;

@@ -67,7 +67,7 @@
         }
     }
 
-    // dessine le design des capes NR / RXN / certifiée sur toute la toile (1:2, comme les images)
+    // dessine le design des capes RS / RXN / certifiée sur toute la toile (1:2, comme les images)
     function drawnCape(kind) {
         var c = document.createElement("canvas"); c.width = 512; c.height = 1024;
         var x = c.getContext("2d");
@@ -77,7 +77,7 @@
         x.fillRect(0, 0, 512, 1024);
         x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = ink;
         if (kind === "nr") {
-            x.font = "bold 280px Arial"; x.fillText("NR", 256, 440, 440);
+            x.font = "bold 280px Arial"; x.fillText("RS", 256, 440, 440);
         } else if (kind === "certified") {
             x.fillStyle = "#1DA1F2";
             x.beginPath();

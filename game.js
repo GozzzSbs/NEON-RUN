@@ -1,5 +1,5 @@
 // ======================================================
-// NEON RUN 3D - SPACE GALAXY
+// RETRAC SURFER 3D - SPACE GALAXY
 // Three.js r128 requis avant ce fichier
 // ======================================================
 
@@ -594,7 +594,7 @@ function makeGlowSprite(color, size) {
 }
 
 // ======================================================
-// MAP STREET - NEON RUN
+// MAP STREET - RETRAC SURFER
 // ======================================================
 
 // ======================================================
@@ -840,7 +840,7 @@ for (let i = 0; i < 8; i++) {
         ctx.font = "bold 48px Arial";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("METRO NEON RUN", 256, 64);
+        ctx.fillText("METRO RETRAC SURFER", 256, 64, 490);
 
         const signTexture = new THREE.CanvasTexture(signCanvas);
 
@@ -943,17 +943,17 @@ function createGraffitiTexture(text) {
 
     ctx.lineWidth = 35;
     ctx.strokeStyle = "#171313";
-    ctx.strokeText(text, 8, 12);
+    ctx.strokeText(text, 8, 12, 920);
 
     // Contour extérieur rose
     ctx.lineWidth = 22;
     ctx.strokeStyle = "#ff329d";
-    ctx.strokeText(text, 0, 0);
+    ctx.strokeText(text, 0, 0, 920);
 
     // Contour intérieur noir
     ctx.lineWidth = 10;
     ctx.strokeStyle = "#171313";
-    ctx.strokeText(text, 0, 0);
+    ctx.strokeText(text, 0, 0, 920);
 
     // Remplissage orange
     const gradient = ctx.createLinearGradient(0, -100, 0, 100);
@@ -962,12 +962,12 @@ function createGraffitiTexture(text) {
     gradient.addColorStop(1, "#ff5a00");
 
     ctx.fillStyle = gradient;
-    ctx.fillText(text, 0, 0);
+    ctx.fillText(text, 0, 0, 920);
 
     // Reflet blanc
     ctx.lineWidth = 5;
     ctx.strokeStyle = "#ffffff";
-    ctx.strokeText(text, 0, 0);
+    ctx.strokeText(text, 0, 0, 920);
 
     ctx.restore();
 
@@ -1032,7 +1032,7 @@ function createStreetWalls() {
             // Grand graffiti
             const graffitiMaterial = new THREE.MeshBasicMaterial({
                 map: createGraffitiTexture(
-                    ["NEON RUN", "STREET", "NR 3D"][i % 3]
+                    ["RETRAC SURFER", "STREET", "RS 3D"][i % 3]
                 ),
                 transparent: true,
                 side: THREE.DoubleSide
@@ -3148,7 +3148,7 @@ const logoMaterial = (() => {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#171717";
-    ctx.fillText("NR", 128, 128);
+    ctx.fillText("RS", 128, 128);
 
     const texture = new THREE.CanvasTexture(canvas);
 
@@ -3214,7 +3214,7 @@ function createCoin(laneIndex, z, height = 1.3, onTrain = false, train = null) {
         coin.add(outerRing);
 
 
-        // LOGO NR AVANT
+        // LOGO RS AVANT
         const frontLogo = new THREE.Mesh(
             coinLogoGeometry,
             logoMaterial
@@ -3223,7 +3223,7 @@ function createCoin(laneIndex, z, height = 1.3, onTrain = false, train = null) {
         frontLogo.position.z = 0.066;
         coin.add(frontLogo);
 
-        // LOGO NR ARRIÈRE
+        // LOGO RS ARRIÈRE
         const backLogo = new THREE.Mesh(
             coinLogoGeometry,
             logoMaterial
@@ -6638,7 +6638,7 @@ window.addEventListener("resize", () => {
 
     renderer.setSize(width, height);
 });// ======================================================
-// BOUTIQUE NEON RUN
+// BOUTIQUE RETRAC SURFER
 // ======================================================
 
 // ======================================================
@@ -6704,11 +6704,11 @@ const SHOP_CATALOG = {
     capes: [
     {
         id: "nr",
-        name: "CAPE NR",
+        name: "CAPE RS",
         price: 300,
         currency: "diamonds",
         color: 0x050505,
-        description: "Cape noire avec le logo NR."
+        description: "Cape noire avec le logo RS."
     },
     {
         id: "rxn",
@@ -6804,7 +6804,7 @@ const SHOP_CATALOG = {
 
 let shopWallet = Number(localStorage.getItem("neonWallet") || 0);
 // ======================================================
-// PASS NEON RUN - PROGRESSION
+// PASS RETRAC SURFER - PROGRESSION
 // ======================================================
 
 let passLevel = Number(localStorage.getItem("neonPassLevel") || 1);
@@ -8514,7 +8514,7 @@ if (equippedSkin === "diamond") {
 }
 
 // ======================================================
-// CRÉER LA CAPE NR
+// CRÉER LA CAPE RS
 // ======================================================
 
 // ======================================================
@@ -8884,7 +8884,7 @@ ctx.scale(-1, 1);
                 ctx.font = "bold 230px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText("NR", 256, 128);
+                ctx.fillText("RS", 256, 128);
             }
 
             if (type === "rxn") {
@@ -9592,7 +9592,7 @@ await restoreDeveloperSession();
 
     renderer.render(scene, camera);
 
-    console.log("NEON RUN - SPACE GALAXY chargé !");
+    console.log("RETRAC SURFER - SPACE GALAXY chargé !");
 }
 
 if (document.readyState === "loading") {
@@ -9612,7 +9612,7 @@ shopButtonObserver.observe(document.body, {
 });
 
 // ======================================================
-// FIN NEON RUN
+// FIN RETRAC SURFER
 // ======================================================
 async function savePlayerPseudo() {
 
@@ -10010,7 +10010,7 @@ function formatNoCoinTime(time) {
     });
 }
 // ==========================================
-// SYSTÈME DE COMPTES NEON RUN
+// SYSTÈME DE COMPTES RETRAC SURFER
 // ==========================================
 
 function showAuthForm(type) {
