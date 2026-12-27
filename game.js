@@ -4028,6 +4028,30 @@ function spawnSubPattern(name) {
 const SUB_PATTERNS = ["sub_eventail", "sub_entonnoir", "sub_diagonale", "sub_serpent",
     "sub_double", "sub_arc", "sub_trois_arcs", "sub_arcs_cotes", "sub_escalier"];
 
+// ---------- VOÛTE : un train de chaque côté (pièces sur les toits) et des pièces au milieu ----------
+function spawnVoute3() {
+    const debut = -60, wagons = 5, L = 12;
+    const nocoin = selectedMode === "nocoin";
+    for (const voie of [0, 2]) {
+        for (let i = 0; i < wagons; i++) {
+            // en No Coin : pas de rampe, les pièces des toits sont juste du décor
+            const t = createTrain(voie, debut - i * L, i === 0 && !nocoin, false);
+            t.userData.speedFactor = 1;
+            t.userData.convoy = true;
+            if (nocoin) decorToit(t, voie);
+            else for (const dz of [4, 1, -2, -5]) createCoin(voie, t.position.z + dz, 5.08, true, t);
+            if (i === 0 && voie === 0) decorVoute(t);
+        }
+    }
+    const fin = debut - (wagons - 1) * L - 5;
+    if (nocoin) {
+        // au milieu : petits groupes de 3 pièces à sauter
+        for (let z = debut; z > fin; z -= ncGap(48)) ncCoinRow(1, z);
+    } else {
+        for (let z = debut + 6; z > fin; z -= 3) createCoin(1, z);
+    }
+}
+
 function spawnNoCoinPattern(name, start = -110) {
     let z = start, lane = noCoinLane;
     const boss = name === "boss";
@@ -4220,6 +4244,7 @@ const patterns = [
     ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "voute", "toits", "toits"] : []),
 
     ...(selectedMode === "lava" ? [] : SUB_PATTERNS),
+    ...(selectedMode === "lava" ? [] : ["voute3", "voute3"]),
 
     "double",
     "slalom",
@@ -4237,6 +4262,11 @@ const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * pat
 if (SUB_PATTERNS.includes(pattern) || pattern === "sub") {
     handmadePattern = true;
     spawnSubPattern(pattern === "sub" ? SUB_PATTERNS[Math.floor(Math.random() * SUB_PATTERNS.length)] : pattern);
+    return;
+}
+if (pattern === "voute3") {
+    handmadePattern = true;
+    spawnVoute3();
     return;
 }
 if (NOCOIN_PATTERNS.includes(pattern)) {
