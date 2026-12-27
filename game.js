@@ -6989,7 +6989,9 @@ const GIFT_EXTRA_ITEMS = {
     badge: [
         { id: "certified", name: "Certifié ✔", icon: "✔", color: "#1da1f2" },
         { id: "topTen", name: "Top 10", color: "transparent",
-          svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4a5 5 0 0 1-10 0Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.2"/><path d="M7 4H3.5v1.5A3.5 3.5 0 0 0 7 9M17 4h3.5v1.5A3.5 3.5 0 0 1 17 9" fill="none" stroke="#b45309" stroke-width="1.4"/><path d="M10.5 12h3v4h-3zM8 17h8v3H8z" fill="#d97706"/></svg>' }
+          svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4a5 5 0 0 1-10 0Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.2"/><path d="M7 4H3.5v1.5A3.5 3.5 0 0 0 7 9M17 4h3.5v1.5A3.5 3.5 0 0 1 17 9" fill="none" stroke="#b45309" stroke-width="1.4"/><path d="M10.5 12h3v4h-3zM8 17h8v3H8z" fill="#d97706"/></svg>' },
+        { id: "artist", name: "Bug Hunter", color: "transparent",
+          svg: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.6 3.6c2.9-1.6 6.4-.6 7.6 2.3.9 2.2.5 5.4-.6 8.2-.5 1.3-1.8 1.7-2.6.9-.6-.6-.5-1.5-1-2.3-.6-1-1.9-1.3-3-2" fill="#7fe0a8"/><path d="M11.4 4.3c-1.6.1-2.9 1.3-3.2 2.9" fill="none" stroke="#5fc98d" stroke-width=".9" stroke-linecap="round" opacity=".7"/><ellipse cx="10.4" cy="6.6" rx="3.9" ry="3.4" transform="rotate(-35 10.4 6.6)" fill="#3f9e63"/><path d="M7.7 9.4 2.6 15.6" stroke="#3f9e63" stroke-width="2.1" stroke-linecap="round"/></svg>' }
     ]
 };
 
