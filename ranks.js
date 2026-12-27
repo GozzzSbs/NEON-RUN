@@ -404,68 +404,183 @@
     }
     window.openLeaderboard = openBoard;
 
-    // ---------- profil d'un autre joueur : lecture seule, aucun bouton de modification ----------
+    // ---------- publier mon apparence pour que les autres voient mon profil ----------
+    var dernierEnvoi = "";
+    async function publierProfil() {
+        if (!supabaseClient) return;
+        var auth = await supabaseClient.auth.getUser();
+        var user = auth.data && auth.data.user;
+        if (!user) return;
+        var me = await supabaseClient.from("neon_players").select("pseudo").eq("auth_user_id", user.id).maybeSingle();
+        // seulement si la partie ouverte dans ce navigateur est bien celle de ce compte
+        if (!me.data || me.data.pseudo !== localStorage.getItem("neonPlayerPseudo")) return;
+        var row = {
+            user_id: user.id, pseudo: me.data.pseudo,
+            skin: equippedSkin, cape: equippedCape, accessory: equippedAccessory,
+            avatar: window.photoDeProfil ? window.photoDeProfil() : "jake",
+            trophies: playerTrophies, games: games(),
+            wallet: Number(localStorage.getItem("neonWallet") || 0),
+            diamonds: Number(localStorage.getItem("neonDiamonds") || 0)
+        };
+        var cle = JSON.stringify(row);
+        if (cle === dernierEnvoi) return;
+        var res = await supabaseClient.from("neon_looks").upsert(row);
+        if (res.error) console.warn("Profil public :", res.error.message);
+        else dernierEnvoi = cle;
+    }
+    setTimeout(publierProfil, 3000);
+    setInterval(publierProfil, 15000);
+
+    // ---------- profil d'un autre joueur : même écran que le mien, en lecture seule ----------
     async function openPublicProfile(pseudo) {
-        var old = document.getElementById("rkPublic");
-        if (old) old.remove();
-        var screen = el("div"), panel = el("div", undefined, "rk-board"), info = el("div", "Chargement...");
-        screen.id = "rkPublic";
-        var close = el("button", "Fermer", "rk-close");
-        close.onclick = function () { screen.remove(); };
-        screen.onclick = function (e) { if (e.target === screen) screen.remove(); };
-        var title = el("h1", pseudo);
-        panel.append(title, info, close);
-        screen.appendChild(panel);
+        var old = document.getElementById("rkProfile");
+        if (old) closeProfile();
+        var screen = el("div"), left = el("div", undefined, "rk-pl"), right = el("div", undefined, "rk-pr");
+        screen.id = "rkProfile";
+        screen.dataset.autre = "1";
+        var back = el("button", "←", "rk-back");
+        back.setAttribute("aria-label", "Retour");
+        back.onclick = closeProfile;
+        right.append(el("h1", "PROFIL"), el("p", "Chargement..."));
+        screen.append(left, right, back);
         document.body.appendChild(screen);
 
         var res = await Promise.all([
+            supabaseClient.from("neon_looks").select("*").eq("pseudo", pseudo).maybeSingle(),
             supabaseClient.rpc("neon_leaderboard", { p_mode: "coins" }),
             supabaseClient.rpc("neon_leaderboard", { p_mode: "nocoin" }),
             supabaseClient.from("neon_scores").select("score, time_seconds, game_mode").eq("player_pseudo", pseudo)
         ]);
+        if (!screen.isConnected) return;   // fermé entre-temps
+        var look = res[0].data;
         function trouve(r) { return (r.data || []).find(function (x) { return x.pseudo === pseudo; }); }
-        var lava = trouve(res[0]), nocoin = trouve(res[1]), p = lava || nocoin;
+        var p = trouve(res[1]) || trouve(res[2]) || {};
+        var trophees = p.total !== undefined ? p.total : look ? look.trophies : 0;
+        var parties = p.total_games !== undefined ? p.total_games : look ? look.games : 0;
         function best(mode, key) {
-            return Math.max.apply(null, [0].concat((res[2].data || []).filter(function (x) { return x.game_mode === mode; })
+            return Math.max.apply(null, [0].concat((res[3].data || []).filter(function (x) { return x.game_mode === mode; })
                 .map(function (x) { return Number(x[key]) || 0; })));
         }
-        info.textContent = "";
-        function line(label, value) {
-            var d = el("div", undefined, "rk-row");
-            d.style.gridTemplateColumns = "1fr 1fr";
-            d.append(el("span", label), el("span", value));
-            info.appendChild(d);
+        right.textContent = "";
+
+        var name = el("div", undefined, "rk-name");
+        name.appendChild(el("b", pseudo));
+        var defs = typeof GIFT_EXTRA_ITEMS !== "undefined" ? GIFT_EXTRA_ITEMS.badge : [];
+        (p.badges || []).forEach(function (id) {
+            var d = defs.find(function (x) { return x.id === id; });
+            if (!d) return;
+            var badge = el("i", d.icon || "★");
+            badge.style.background = d.color || "#8a5cff";
+            badge.title = d.name;
+            name.appendChild(badge);
+        });
+        var head = el("div", undefined, "rk-head-row"), card = el("div", undefined, "rk-card"), face = el("img");
+        var AVATARS = ["jake", "kareem", "ninja", "tricky", "squelette", "skull"];
+        face.src = "carte-" + (look && AVATARS.indexOf(look.avatar) >= 0 ? look.avatar : "jake") + ".webp";
+        face.alt = "Photo de profil";
+        card.appendChild(face);
+        head.append(card, name);
+
+        var r = 0;
+        if (parties >= PLACEMENT) for (var k = 1; k < RANKS.length; k++) if (trophees >= RANKS[k][1]) r = k;
+        var next = RANKS[r + 1], from = r > 1 ? RANKS[r][1] : 0;
+        var pct = r === 0 ? parties / PLACEMENT * 100 : next ? (trophees - from) / (next[1] - from) * 100 : 100;
+        var rank = el("div", undefined, "rk-rank"), img = el("img"), info = el("div"), bar = el("div", undefined, "rk-bar"), fill = el("i");
+        img.src = "rank-" + r + ".webp";
+        img.alt = "";
+        fill.style.width = pct + "%";
+        bar.appendChild(fill);
+        info.append(el("b", RANKS[r][0]), bar, el("small", trophees + " 🏆"));
+        rank.append(img, info);
+
+        var stats = el("div", undefined, "rk-stats");
+        function stat(title, value) {
+            var box = el("div");
+            box.append(el("small", title), el("b", String(value)));
+            stats.appendChild(box);
         }
-        if (p) {
-            var defs = typeof GIFT_EXTRA_ITEMS !== "undefined" ? GIFT_EXTRA_ITEMS.badge : [];
-            (p.badges || []).forEach(function (id) {
-                var d = defs.find(function (x) { return x.id === id; });
-                if (!d) return;
-                var badge = el("i", " " + (d.icon || "★"));
-                badge.title = d.name;
-                title.appendChild(badge);
-            });
-            var r = 0;
-            if (p.total_games >= PLACEMENT) for (var k = 1; k < RANKS.length; k++) if (p.total >= RANKS[k][1]) r = k;
-            var img = el("img");
-            img.src = "rank-" + r + ".webp";
-            img.alt = "";
-            img.style.cssText = "width:110px;height:110px;display:block;margin:0 auto";
-            info.appendChild(img);
-            line("Rang", RANKS[r][0]);
-            line("Trophées", "🏆 " + p.total);
-            line("Parties jouées", String(p.total_games));
-        }
-        line("Trophées Lava", lava ? "🏆 " + lava.trophies : "—");
-        line("Trophées No coin", nocoin ? "🏆 " + nocoin.trophies : "—");
-        line("Record classique", res[2].error ? "—" : String(best("classic", "score")));
-        line("Record no coin", res[2].error ? "—" : best("nocoin", "time_seconds").toFixed(2) + " s");
+        stat("Trophées", "🏆 " + trophees);
+        stat("Parties jouées", parties);
+        stat("Record classique", res[3].error ? "—" : best("classic", "score"));
+        stat("Record no coin", res[3].error ? "—" : best("nocoin", "time_seconds").toFixed(2) + " s");
+        stat("Pièces", look ? "🪙 " + look.wallet : "—");
+        stat("Diamants", look ? "💎 " + look.diamonds : "—");
+
+        var road = el("div", undefined, "rk-road");
+        RANKS.slice(1).forEach(function (info2, i) {
+            var step = el("div", undefined, "rk-step" + (i + 1 <= r ? " got" : "")), pic = el("img");
+            pic.src = "rank-" + (i + 1) + ".webp";
+            pic.alt = info2[0];
+            step.append(pic, el("small", info2[0]));
+            road.appendChild(step);
+        });
+        right.append(el("h1", "PROFIL"), head, rank, stats, road);
+
+        var sk = SHOP_CATALOG.skins.find(function (x) { return look && x.id === look.skin; });
+        var cp = SHOP_CATALOG.capes.find(function (x) { return look && x.id === look.cape; });
+        var label = el("div", undefined, "rk-label");
+        label.append(el("b", sk ? sk.name : "Jake"), el("small", cp ? cp.name : "Sans cape"));
+        var swaps = el("div", undefined, "rk-swaps");
+        swaps.appendChild(label);
+        var zone = el("div");
+        zone.style.cssText = "position:absolute;inset:0";
+        left.append(zone, swaps);
+        if (!look) left.appendChild(el("div", "Ce joueur n'a pas encore relancé le jeu : son perso n'est pas connu.", "rk-tip"));
+        montrerPerso(zone, {
+            skin: look ? look.skin : "jake",
+            cape: look ? look.cape : "",
+            acc: look ? look.accessory : ""
+        });
+    }
+
+    // perso 3D d'un autre joueur, dans son propre canvas (le mien n'est pas touché)
+    function montrerPerso(zone, etat) {
+        if (!window.NeonAvatar) return;
+        var canvas = el("canvas");
+        canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:none";
+        zone.appendChild(canvas);
+        var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+        camera.position.set(0, 1.25, 6.2);
+        camera.lookAt(0, 1.0, 0);
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x6a4cff, 1.0));
+        var key = new THREE.DirectionalLight(0xffffff, 1.1);
+        key.position.set(3, 6, 5);
+        scene.add(key);
+        var socle = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.08, 40), new THREE.MeshLambertMaterial({ color: 0x1b1250 }));
+        socle.position.y = -0.04;
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0x00e0ff }));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.01;
+        scene.add(socle, ring);
+        var rig = window.NeonAvatar.create(function () { return etat; });
+        scene.add(rig.hero);
+        rig.build();
+        var clock = new THREE.Clock(), yaw = 0, lastX = null;
+        canvas.onpointerdown = function (e) { lastX = e.clientX; canvas.setPointerCapture(e.pointerId); };
+        canvas.onpointermove = function (e) { if (lastX !== null) { yaw += (e.clientX - lastX) * 0.01; lastX = e.clientX; } };
+        canvas.onpointerup = canvas.onpointercancel = function () { lastX = null; };
+        (function boucle() {
+            if (!canvas.isConnected) { rig.dispose(); renderer.dispose(); renderer.forceContextLoss(); return; }
+            requestAnimationFrame(boucle);
+            var w = canvas.clientWidth, h = canvas.clientHeight;
+            if (!w || !h) return;
+            var pr = renderer.getPixelRatio();
+            if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) {
+                renderer.setSize(w, h, false);
+                camera.aspect = w / h;
+                camera.position.z = camera.aspect < 0.9 ? 6.2 / Math.max(camera.aspect, 0.45) * 0.9 : 6.2;
+                camera.updateProjectionMatrix();
+            }
+            rig.anim(Math.min(clock.getDelta(), 0.05));
+            rig.hero.rotation.y = yaw + Math.sin(clock.elapsedTime * 0.6) * 0.25;
+            rig.moveCape(clock.elapsedTime);
+            renderer.render(scene, camera);
+        })();
     }
 
     css.textContent +=
-        "#rkPublic{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:rgba(5,10,30,.85);color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
-        "#rkPublic .rk-board{width:min(460px,94vw)}#rkPublic h1{text-align:center}" +
-        "#rkPublic button{margin-top:14px;width:100%;padding:10px;border:0;border-radius:999px;background:#24376f;color:#fff;font:18px 'Lilita One',system-ui;cursor:pointer}" +
         "#rkBoard{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(5,10,30,.8);color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
         ".rk-board{width:min(900px,94vw);max-height:90vh;overflow:auto;background:#101c42;border:2px solid #38508f;border-radius:20px;padding:18px}" +
         ".rk-board h1{margin:0 0 10px}" +
@@ -482,6 +597,7 @@
     function closeProfile() {
         var screen = document.getElementById("rkProfile");
         if (!screen) return;
+        if (screen.dataset.autre) { screen.remove(); return; } // profil d'un autre : rien à remettre
         var stage = document.getElementById("nr2Stage"), menu = document.getElementById("menu");
         stage.removeAttribute("style");
         menu.insertBefore(stage, menu.querySelector(".nr2-shade"));
@@ -644,6 +760,7 @@
     window.addEventListener("keydown", function (e) { if (e.key === "Escape") closeProfile(); });
 
     css.textContent +=
+        "#rkProfile .rk-step{text-align:center;border:2px solid #ffd166;border-radius:10px;padding:4px}#rkProfile .rk-step img{width:48px;height:48px}#rkProfile .rk-step small{display:block}" +
         "#rkProfile{position:fixed;inset:0;z-index:100000;display:flex;color:#fff;font-family:'Lilita One',system-ui,sans-serif;background:linear-gradient(100deg,#1470e0 0 44%,#05060c 44% 44.6%,#3a1fb0 44.6%)}" +
         "#rkProfile .rk-pl{position:relative;width:44%;background:radial-gradient(circle at 50% 50%,#35b7ff,transparent 65%)}" +
         "#rkProfile .rk-label{min-width:180px;text-align:center;background:#14244de6;border-radius:10px;padding:8px 16px;pointer-events:none}" +
