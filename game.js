@@ -6308,7 +6308,22 @@ if (ridingTrain) {
         obstacle => obstacle.object === ridingTrain
     );
 
-    if (surSaVoie && trainExists && ridingTrain.position.z <
+    // wagons collés : le suivant est déjà sous les pieds quand on quitte celui-ci,
+    // on passe directement dessus (sinon on tombait un instant avant de remonter)
+    if (surSaVoie && (!trainExists || ridingTrain.position.z >=
+        (ridingTrain.userData.long ? ridingTrain.userData.rear - 0.6 : 6.2))) {
+        const colle = obstacles.find(o =>
+            o.type === "train" &&
+            o.object !== ridingTrain &&
+            Math.abs(o.object.position.x - targetX) < 1.2 &&
+            o.object.position.z > -6.2 &&
+            o.object.position.z < (o.object.userData.long ? o.object.userData.rear - 0.6 : 6.2)
+        );
+        if (colle) ridingTrain = colle.object;
+    }
+    const encoreLa = obstacles.some(obstacle => obstacle.object === ridingTrain);
+
+    if (surSaVoie && encoreLa && ridingTrain.position.z <
         (ridingTrain.userData.long ? ridingTrain.userData.rear - 0.6 : 6.2)) {
         player.position.y = TRAIN_ROOF_Y + ridingTrain.position.y;
         jumping = false;
