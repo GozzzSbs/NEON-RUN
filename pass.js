@@ -98,14 +98,30 @@
 
   var css = document.createElement("style");
   css.textContent =
-    "#np30{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;justify-content:center;gap:22px;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center;background:radial-gradient(circle at 50% 30%,#3a2a9e,#0d0930 75%)}" +
-    "#np30 h1{margin:0;font-size:44px;color:#ffd21f;text-shadow:0 4px 0 #000}#np30 .bar{width:min(520px,80vw);height:22px;margin:8px auto;border:3px solid #000;border-radius:12px;background:#1b1650;overflow:hidden}#np30 .bar i{display:block;height:100%;background:#35e06a}" +
-    "#np30 .track{display:flex;gap:14px;overflow-x:auto;padding:14px 24px 22px;flex-shrink:0}" +
-    "#np30 .lv{flex:0 0 140px;height:210px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px;box-sizing:border-box;border:4px solid #07051c;border-radius:16px;background:#2753b8;box-shadow:0 7px 0 #07051c}" +
-    "#np30 .lv.box{background:#8b3fd1}#np30 .lv.big{background:linear-gradient(#ffd21f,#e07b00);flex-basis:170px}#np30 .lv.lock{filter:brightness(.55)}" +
-    "#np30 .lv span{font-size:52px}#np30 .lv b{font-weight:400;font-size:20px;text-shadow:0 2px 0 #000}" +
-    "#np30 button{width:auto;margin:0;padding:8px 14px;border:3px solid #07051c;border-radius:10px;box-shadow:none;background:#18a558;color:#fff;font:17px 'Lilita One',system-ui,sans-serif;cursor:pointer}" +
-    "#np30 button.red{background:#e23b4e;align-self:center}" +
+    // ----- thème de la saison : nuit de Tokyo sous les cerisiers -----
+    "#np30{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;overflow-y:auto;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center;background:linear-gradient(180deg,rgba(20,8,48,.72),rgba(60,14,66,.35) 45%,rgba(14,6,34,.92)),url(rs-tokyo.svg) center/cover,#1a0b33}" +
+    "#np30 .petals{position:fixed;inset:0;overflow:hidden;pointer-events:none}" +
+    "#np30 .petals i{position:absolute;top:-20px;width:13px;height:9px;border-radius:100% 0 100% 0;background:#ffb3d1;animation:npFall linear infinite}" +
+    "@keyframes npFall{to{transform:translate(160px,108vh) rotate(720deg)}}" +
+    "#np30 .inner{position:relative;margin:auto 0;padding:18px 0;display:flex;flex-direction:column;gap:14px}" +
+    "#np30 .season{font-size:18px;color:#ffc4dd;text-shadow:0 2px 0 #2a0719}" +
+    "#np30 h1{margin:2px 0 6px;font-size:clamp(44px,8vw,78px);line-height:1;letter-spacing:3px;color:#fff;-webkit-text-stroke:8px #2a0719;paint-order:stroke fill;text-shadow:0 7px 0 #d6293e,0 0 34px #ff5fa2}" +
+    "#np30 .rank{font-size:22px;text-shadow:0 2px 0 #000}" +
+    "#np30 .bar{width:min(620px,84vw);height:24px;margin:8px auto;border:3px solid #2a0719;border-radius:4px;background:#1b0d2e;overflow:hidden;box-shadow:0 0 0 2px #ffd36b}#np30 .bar i{display:block;height:100%;background:linear-gradient(90deg,#d6293e,#ff5fa2,#ffc4dd)}" +
+    "#np30 .track{display:flex;align-items:flex-end;gap:14px;overflow-x:auto;padding:30px 26px 24px;scrollbar-width:thin;scrollbar-color:#ff5fa2 transparent}" +
+    // chaque palier est surmonté d'un toit de torii
+    "#np30 .lv{position:relative;flex:0 0 140px;height:232px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 8px 12px;box-sizing:border-box;border:3px solid #ff7fb0;border-radius:4px 4px 18px 18px;background:radial-gradient(circle at 50% 46%,rgba(255,95,162,.45),transparent 48%),linear-gradient(#35185c,#190b33);box-shadow:0 7px 0 #0b0418}" +
+    "#np30 .lv:before{content:'';position:absolute;left:-9px;right:-9px;top:-13px;height:15px;background:#d6293e;border-top:6px solid #2a0719;border-radius:50% 50% 3px 3px/90% 90% 3px 3px}" +
+    "#np30 .lv.box{border-color:#c79bff;background:radial-gradient(circle at 50% 46%,rgba(199,155,255,.6),transparent 52%),linear-gradient(#5b2a94,#24104a)}" +
+    "#np30 .lv.big{flex-basis:170px;height:256px;border-color:#ffd36b;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,230,160,.28) 0 9deg,transparent 9deg 20deg),linear-gradient(#e83a4f,#7c1035);box-shadow:0 7px 0 #0b0418,0 0 26px rgba(255,211,107,.6)}" +
+    "#np30 .lv.now{box-shadow:0 7px 0 #0b0418,0 0 0 4px #fff,0 0 30px #ff5fa2}" +
+    "#np30 .lv.lock{filter:saturate(.45) brightness(.68)}" +
+    "#np30 .lv span{font-size:54px;filter:drop-shadow(0 5px 3px rgba(0,0,0,.5))}#np30 .lv b{font-weight:400;font-size:20px;text-shadow:0 2px 0 #000}" +
+    "#np30 .lv small{font-size:13px;color:#ffc4dd}" +
+    "#np30 button{width:auto;margin:0;padding:8px 14px;border:3px solid #2a0719;border-radius:8px;box-shadow:0 4px 0 #2a0719;background:#ffd36b;color:#3a0d22;font:17px 'Lilita One',system-ui,sans-serif;cursor:pointer}" +
+    "#np30 button:active{transform:translateY(3px);box-shadow:0 1px 0 #2a0719}#np30 button:focus-visible{outline:3px solid #fff}" +
+    "#np30 button.red{background:#d6293e;color:#fff;align-self:center;padding:10px 34px}" +
+    "@media (prefers-reduced-motion:reduce){#np30 .petals{display:none}}" +
     "#npXp{position:fixed;z-index:100002;right:20px;top:46%;transform:translateY(-50%);pointer-events:none;display:flex;flex-direction:column;gap:3px;padding:14px 18px;width:250px;box-sizing:border-box;border:3px solid #ffd36b;border-radius:16px;background:#14244d;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center}" +
     "@media (max-width:700px){#npXp{top:auto;bottom:90px;right:8px;transform:none;width:190px}}" +
     "#npXp b{font-size:40px;font-weight:400;color:#35e06a}#npXp strong{font-size:20px;font-weight:400;color:#ffd21f}#npXp small{font-size:13px}" +
@@ -116,21 +132,22 @@
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
 
   function render() {
-    var screen = document.getElementById("np30");
-    if (!screen) return;
+    var root = document.getElementById("np30");
+    if (!root) return;
+    var screen = root.querySelector(".inner");
     var old = screen.querySelector(".track"), scroll = old ? old.scrollLeft : null;
     screen.textContent = "";
     var lv = level(), xp = num("neonPass30XP", 0), done = claimed();
     var head = el("div"), bar = el("div", "", "bar"), fill = el("i");
     fill.style.width = (lv >= MAX ? 100 : Math.min(xp / need(lv) * 100, 100)) + "%";
     bar.appendChild(fill);
-    head.append(el("h1", "NEON PASS"), el("div", "Niveau " + lv + " / " + MAX), bar,
+    head.append(el("div", "🌸 Saison Japon · 桜の季節", "season"), el("h1", "RETRAC PASS"), el("div", "Niveau " + lv + " / " + MAX, "rank"), bar,
       el("div", lv >= MAX ? "Passe terminé !" : xp + " / " + need(lv) + " XP"),
       el("small", "Joue pour gagner de l'XP : 1 XP par seconde, bonus record et 1re partie du jour."));
     var track = el("div", "", "track");
     for (var n = 1; n <= MAX; n++) (function (n) {
       var r = reward(n), open = n <= lv;
-      var card = el("div", "", "lv" + (r.soon || r.cape ? " big" : r.box ? " box" : "") + (open ? "" : " lock"));
+      var card = el("div", "", "lv" + (r.soon || r.cape ? " big" : r.box ? " box" : "") + (open ? "" : " lock") + (n === lv ? " now" : ""));
       card.append(el("b", "NIVEAU " + n), r.cape ? Object.assign(el("img"), { src: "anim-encre-00.jpg", height: 90 }) : el("span", r.soon ? r.icon : r.box ? "📦" : "💎"),
         el("b", r.cape ? "CAPE" : r.soon || (r.box === "mega" ? "MÉGA BOÎTE" : r.box ? "BOÎTE" : "x " + r.gems)));
       if (done.indexOf(n) >= 0) card.appendChild(el("small", "✔ RÉCUPÉRÉ"));
@@ -165,7 +182,17 @@
   }
 
   window.openPass = function () {
-    if (!document.getElementById("np30")) { var s = el("div"); s.id = "np30"; document.body.appendChild(s); }
+    if (!document.getElementById("np30")) {
+      var s = el("div"), petals = el("div", "", "petals");
+      s.id = "np30";
+      for (var i = 0; i < 28; i++) {
+        var p = el("i");
+        p.style.cssText = "left:" + (Math.random() * 100) + "%;animation-duration:" + (7 + Math.random() * 7) + "s;animation-delay:-" + (Math.random() * 14) + "s";
+        petals.appendChild(p);
+      }
+      s.append(petals, el("div", "", "inner"));
+      document.body.appendChild(s);
+    }
     render();
   };
   window.closePass = function () { var s = document.getElementById("np30"); if (s) s.remove(); };

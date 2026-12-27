@@ -6785,7 +6785,7 @@ const SHOP_CATALOG = {
         currency: "diamonds",
         color: 0xffffff,
         exclusive: true,
-        description: "Cape animée du Neon Pass (niveau 10)."
+        description: "Cape animée du Retrac Pass (niveau 10)."
     }
 ],
 
