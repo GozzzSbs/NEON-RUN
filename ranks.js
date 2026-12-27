@@ -537,7 +537,7 @@
     function montrerPerso(zone, etat) {
         if (!window.NeonAvatar) return;
         var canvas = el("canvas");
-        canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:none";
+        canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;max-width:none;max-height:none;display:block;background:transparent;border:0;border-radius:0;box-shadow:none;outline:0;transform:none;touch-action:none";
         zone.appendChild(canvas);
         var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
