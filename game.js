@@ -4070,21 +4070,28 @@ function hauteurMarche() {
 }
 
 function spawnVoute3() {
-    const longueur = ncGap(220);       // assez long pour passer d'une marche à l'autre
+    const longueur = ncGap(80);
     const fond = -60 - longueur;
-    const premier = Math.random() < 0.5 ? 0 : 2;
+    const coteTrou = Math.random() < 0.5 ? 0 : 2;
+    const trou = Math.max(5, Math.round(ncGap(5)));   // nombre de pièces qui manquent (virgule)
+    // positions des pièces : une tous les 3, à partir de l'entrée des marches
+    const places = [];
+    for (let d = longueur; d > longueur - ncGap(70); d -= 3) places.push(d);
+    const centre = Math.round(ncGap(25) / 3);
+    const debutTrou = centre - Math.floor(trou / 2);
+
     for (const voie of [0, 2]) {
         const g = createMarche(voie, fond, longueur);
-        // peu de pièces sur les marches : un seul groupe de 3 par côté, décalés
-        const d = longueur * (voie === premier ? 0.68 : 0.28);
-        for (const ecart of [3, 0, -3]) createCoin(voie, fond + d + ecart, MARCHE_H + 1.3);
+        places.forEach((d, i) => {
+            if (voie === coteTrou && i >= debutTrou && i < debutTrou + trou) return;
+            createCoin(voie, fond + d, MARCHE_H + 1.3);
+        });
         if (voie === 0) {
             decorVoute(g);
             g.children[g.children.length - 1].position.z = longueur + 1;
         }
     }
-    // au milieu : une ligne de pièces sans trou
-    for (let z = fond + longueur - 4; z > fond; z -= 3) createCoin(1, z);
+    for (const d of places) createCoin(1, fond + d);
 }
 
 function spawnNoCoinPattern(name, start = -110) {
