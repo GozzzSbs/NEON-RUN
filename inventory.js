@@ -58,7 +58,7 @@
             },
             total: function () { return SHOP_CATALOG.accessories.length; },
             equipped: function () { return equippedAccessory; },
-            thumb: function () { return Promise.resolve(null); },
+            thumb: function (it) { return it.id === "no_face" ? noFaceThumb() : Promise.resolve(null); },
             equip: function (id) {
                 equippedAccessory = id;
                 saveShop();
@@ -96,7 +96,7 @@
         rig = { r: r, sc: sc, cam: cam, loader: new THREE.GLTFLoader() };
     }
 
-    function makeSkinThumb(id) {
+    function makeSkinThumb(id, noFace) {
         return new Promise(function (resolve) {
             ensureRig();
             if (!rig) { resolve(null); return; }
@@ -113,6 +113,7 @@
                     box.setFromObject(m);
                     m.position.set(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2);
                 }
+                m.userData.noFace = !!noFace;
                 rig.sc.add(m);
                 rig.r.render(rig.sc, rig.cam);
                 var url = rig.r.domElement.toDataURL("image/png");
@@ -122,6 +123,15 @@
         });
     }
 
+    // image de NO FACE : le squelette qui porte l'accessoire (générée une fois)
+    var noFaceImg = null;
+    function noFaceThumb() {
+        if (!noFaceImg) noFaceImg = new Promise(function (resolve) {
+            queue = queue.then(function () { return makeSkinThumb("squelette", true); }).then(resolve, function () { resolve(null); });
+        });
+        return noFaceImg;
+    }
+    window.neonNoFaceThumb = noFaceThumb;
     function skinThumb(id) {
         var key = "skin:" + id;
         if (!thumbs[key]) thumbs[key] = new Promise(function (resolve) {

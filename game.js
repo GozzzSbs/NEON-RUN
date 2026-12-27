@@ -7983,7 +7983,7 @@ const equipped = equippedId === item.id;
             <div class="neon-shop-preview"
      data-preview-type="${isSkin ? "skin" : isCape ? "cape" : "accessory"}"
      data-preview-id="${item.id}">
-    ${isAccessory ? "🫥" : ""}
+    ${isAccessory && item.id !== "no_face" ? "🫥" : ""}
 </div>
 
             <h3>${item.name}</h3>
@@ -8004,6 +8004,12 @@ const equipped = equippedId === item.id;
 
         
 
+        if (item.id === "no_face" && window.neonNoFaceThumb) {
+            window.neonNoFaceThumb().then(url => {
+                const preview = card.querySelector(".neon-shop-preview");
+                if (url && preview) preview.innerHTML = '<img src="' + url + '" alt="NO FACE" style="height:100%;max-width:100%;object-fit:contain">';
+            });
+        }
         if (!unavailable && !locked) {
             card.querySelector("button").onclick = () => {
     handleShopItem(item, category);
