@@ -4073,7 +4073,7 @@ function spawnVoute3() {
     const longueur = ncGap(80);
     const fond = -60 - longueur;
     const coteTrou = Math.random() < 0.5 ? 0 : 2;
-    const trou = Math.max(5, Math.round(ncGap(5)));   // nombre de pièces qui manquent (virgule)
+    const trou = 2;   // nombre de pièces qui manquent (virgule)
     // positions des pièces : une tous les 3, à partir de l'entrée des marches
     const places = [];
     for (let d = longueur; d > longueur - ncGap(70); d -= 3) places.push(d);
