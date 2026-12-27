@@ -147,7 +147,8 @@
             if (ask !== podiumAsk || !open) return;
             makePodium(tops, looks.map(function (r) {
                 var l = r.data || {};
-                return { skin: l.skin || "default", cape: l.cape || "", acc: l.accessory || "" };
+                var skin = ["jake", "kareem", "ninja", "tricky", "squelette", "skull"].indexOf(l.skin) >= 0 ? l.skin : "jake"; // jamais les anciens modèles
+                return { skin: skin, cape: l.cape || "", acc: l.accessory || "" };
             }));
         } catch (e) { console.error(e); }
     }
