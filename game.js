@@ -9605,16 +9605,23 @@ window.addEventListener("keydown", event => {
     ) {
         event.preventDefault();
 
-        if (isDeveloper) {
-            document.getElementById("neonDeveloperBadge")?.click();
-        } else {
-            loginDeveloper();
-        }
+        // plus de connexion par e-mail : elle remplaçait la session du joueur
+        if (isDeveloper) document.getElementById("neonDeveloperBadge")?.click();
     }
 });
 // ======================================================
 // INITIALISATION
 // ======================================================
+
+// le bouton développeur suit le compte connecté (droits lus dans developer_access)
+if (supabaseClient) supabaseClient.auth.onAuthStateChange(event => {
+    if (event === "SIGNED_IN") setTimeout(restoreDeveloperSession, 0);
+    if (event === "SIGNED_OUT") {
+        isDeveloper = false;
+        document.getElementById("neonDeveloperBadge")?.remove();
+        document.getElementById("neonDeveloperMenu")?.remove();
+    }
+});
 
 // écran de connexion / création de compte (le menu reste caché derrière)
 function showAuthScreen(visible) {
