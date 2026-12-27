@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="route.css">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="auth.css?v=1">
 </head>
 
 <body>
@@ -24,13 +25,17 @@
 
 <!-- CREATION DU PROFIL -->
 <div id="profileSetup" class="profile-setup">
+    <div class="auth-heros">
+        <strong>Cours, esquive,<br>bats tes potes.</strong>
+        <span>6 personnages, des duels entre amis et un classement.</span>
+        <div class="auth-cartes"><img src="carte-ninja.webp" alt="Ninja"><img src="carte-skull.webp" alt="Skull"><img src="carte-tricky.webp" alt="Tricky"></div>
+    </div>
     <div class="profile-box">
-        <h1>🌌 RETRAC SURFER</h1>
-        <h2>BIENVENUE RUNNER !</h2>
+        <h1>Retrac Surfer</h1>
 
         <div class="auth-tabs">
-            <button onclick="showAuthForm('register')">CRÉER UN COMPTE</button>
-            <button onclick="showAuthForm('login')">SE CONNECTER</button>
+            <button onclick="showAuthForm('register')">Créer un compte</button>
+            <button onclick="showAuthForm('login')">Se connecter</button>
         </div>
 
         <div id="registerForm">
@@ -38,14 +43,14 @@
             <input type="text" id="registerPseudo" placeholder="Choisis ton pseudo..." maxlength="16">
             <input type="password" id="registerPassword" placeholder="Choisis ton mot de passe...">
             <input type="password" id="confirmPassword" placeholder="Confirme ton mot de passe...">
-            <button onclick="registerPlayer()">🚀 CRÉER MON COMPTE</button>
+            <button onclick="registerPlayer()">Créer mon compte</button>
         </div>
 
         <div id="loginForm" style="display:none;">
             <p>Content de te revoir, Runner !</p>
             <input type="text" id="loginPseudo" placeholder="Ton pseudo..." maxlength="16">
             <input type="password" id="loginPassword" placeholder="Ton mot de passe...">
-            <button onclick="loginPlayer()">🔐 SE CONNECTER</button>
+            <button onclick="loginPlayer()">Se connecter</button>
         </div>
 
         <p id="pseudoError"></p>
