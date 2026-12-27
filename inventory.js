@@ -50,6 +50,23 @@
             hint: "Tu n'as pas encore de cape. Tu en trouveras dans la boutique."
         },
         {
+            id: "accessories", tab: "ACCESSOIRES", title: "ACCESSOIRES", hasNone: true,
+            items: function () {
+                var list = [{ id: "", name: "Aucun" }];
+                SHOP_CATALOG.accessories.forEach(function (a) { if (ownedAccessories.indexOf(a.id) >= 0) list.push({ id: a.id, name: a.name }); });
+                return list;
+            },
+            total: function () { return SHOP_CATALOG.accessories.length; },
+            equipped: function () { return equippedAccessory; },
+            thumb: function () { return Promise.resolve(null); },
+            equip: function (id) {
+                equippedAccessory = id;
+                saveShop();
+                applyShopAccessory();
+            },
+            hint: "NO FACE est en vente dans la boutique : 200 diamants."
+        },
+        {
             id: "auras", tab: "AURAS", title: "AURAS", soon: true,
             emptyTitle: "Aucune aura pour l'instant",
             emptyText: "Les auras arrivent bientôt."

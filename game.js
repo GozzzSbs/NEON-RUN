@@ -6558,12 +6558,12 @@ const SHOP_CATALOG = {
 
     accessories: [
         {
-            id: "royal_crown",
-            name: "COURONNE ROYALE",
-            price: 2500,
-            currency: "coins",
-            model: "crown.glb",
-            description: "Une magnifique couronne royale en 3D."
+            id: "no_face",
+            name: "NO FACE",
+            price: 200,
+            currency: "diamonds",
+            buyable: true,
+            description: "Fait disparaître la tête de ton personnage."
         }
     ]
 };
@@ -7496,7 +7496,7 @@ function createShop() {
     shopElement.id = "neonShop";
 
     const sections = [["skins", "🧑 SKINS"], ["capes", "🦸 CAPES"],
-                      ["trails", "✨ TRAÎNÉES"], ["accessories", "👑 ACCESSOIRES"]];
+                      ["trails", "✨ TRAÎNÉES"], ["accessories", "🫥 ACCESSOIRES"]];
     const gridId = key => "shopGrid_" + key;
 
     shopElement.innerHTML = `
@@ -7964,8 +7964,8 @@ const equipped = equippedId === item.id;
             buttonText = "INDISPONIBLE";
             buttonClass = "unavailable";
         } else {
-            buttonText = "🔒 VERROUILLÉ";
-            buttonClass = "locked";
+            buttonText = item.buyable ? "ACHETER" : "🔒 VERROUILLÉ";
+            buttonClass = item.buyable ? "" : "locked";
         }
 
         const card = document.createElement("div");
@@ -7974,15 +7974,16 @@ const equipped = equippedId === item.id;
         let priceText = "GRATUIT";
 
         // plus d'achat direct : les objets se gagnent dans les Neon Box
-        const locked = !owned && !unavailable;
+        const locked = !owned && !unavailable && !item.buyable;
         if (owned) priceText = "DÉBLOQUÉ";
+        else if (item.buyable) priceText = item.price + " 💎";
         else if (locked) priceText = "🎁 DÉBLOQUER DANS LES NEON BOX";
 
         card.innerHTML = `
             <div class="neon-shop-preview"
      data-preview-type="${isSkin ? "skin" : isCape ? "cape" : "accessory"}"
      data-preview-id="${item.id}">
-    ${isAccessory ? "👑" : ""}
+    ${isAccessory ? "🫥" : ""}
 </div>
 
             <h3>${item.name}</h3>
@@ -8035,10 +8036,29 @@ function handleShopItem(item, category) {
 
     const message = document.getElementById("shopMessage");
 
-    if (equipped === item.id) return;
+    // recliquer sur un accessoire équipé l'enlève
+    if (equipped === item.id) {
+        if (category === "accessories") {
+            equippedAccessory = "";
+            applyShopAccessory();
+            saveShop();
+            renderShop();
+        }
+        return;
+    }
 
     // pas d'achat : on ne peut équiper que ce qu'on possède déjà
-    if (!ownedList.includes(item.id)) return;
+    if (!ownedList.includes(item.id)) {
+        if (!item.buyable) return;
+        shopDiamonds = Number(localStorage.getItem("neonDiamonds") || 0);
+        if (shopDiamonds < item.price) {
+            if (message) message.textContent = "Pas assez de diamants !";
+            else alert("Pas assez de diamants !");
+            return;
+        }
+        shopDiamonds -= item.price;
+        ownedList.push(item.id);
+    }
 
     // ÉQUIPEMENT
     if (isSkin) {
@@ -8931,6 +8951,9 @@ function removeShopAccessory() {
 
 function applyShopAccessory() {
     removeShopAccessory();
+
+    // NO FACE : voir noface.js
+    if (player) player.userData.noFace = equippedAccessory === "no_face";
 
     if (equippedAccessory !== "royal_crown") return;
 

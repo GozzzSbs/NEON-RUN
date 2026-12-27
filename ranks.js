@@ -640,7 +640,7 @@
             .map(function (c) { return { kind: "cape", id: c.id, name: c.name }; });
         var trails = TRAILS.filter(function (t) { return ownedTrails().indexOf(t[0]) < 0; })
             .map(function (t) { return { kind: "trail", id: t[0], name: t[1], color: t[2] }; });
-        var crowns = SHOP_CATALOG.accessories.filter(function (a) { return ownedAccessories.indexOf(a.id) < 0; })
+        var crowns = SHOP_CATALOG.accessories.filter(function (a) { return !a.buyable && ownedAccessories.indexOf(a.id) < 0; })
             .map(function (a) { return { kind: "accessory", id: a.id, name: a.name }; });
         return [capes, trails, crowns].filter(function (list) { return list.length; });
     }

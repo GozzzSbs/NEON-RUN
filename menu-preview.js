@@ -214,6 +214,7 @@
         var st = read();
         stateKey = st.skin + "|" + st.cape + "|" + st.acc;
         var my = ++token;
+        hero.userData.noFace = st.acc === "no_face";
         clearHero();
         var file = SKINS[st.skin] || SKINS["default"];
         loader.load(encodeURI(file), function (gltf) {
