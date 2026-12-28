@@ -365,6 +365,12 @@
         }
     }
 
+    // Écran de fin : on zoome pour que le skin soit plus grand
+    function zoomFin() {
+        var zoom = window.nrEndScreen ? 1.4 : 1;
+        if (camera.zoom !== zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
+    }
+
     function menuVisible() {
         return window.nrEndScreen || (!menu.classList.contains("hidden") && menu.style.display !== "none");
     }
@@ -399,6 +405,7 @@
         requestAnimationFrame(animate);
         if (!menuVisible()) { clock.getDelta(); return; }
         resize();
+        zoomFin();
         var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
         rig.anim(dt);
         if (!dragging) yaw += (0 - yaw) * Math.min(1, dt * 2.5);

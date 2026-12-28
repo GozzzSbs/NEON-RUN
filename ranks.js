@@ -145,7 +145,7 @@
             "<div class='rk-btns'><button class='rk-menu'>Menu</button><button class='rk-again'>Rejouer</button></div></footer>";
         end.querySelector("p").textContent = reason + " Score " + score + ", pièces " + coins;
         var stage = document.getElementById("nr2Stage");
-        stage.style.cssText = "position:absolute;left:0;top:18%;width:100%;height:48%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
+        stage.style.cssText = "position:absolute;left:0;top:17%;width:100%;height:57%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
         end.insertBefore(stage, end.querySelector("footer"));
         document.body.appendChild(end);
         window.nrEndScreen = true;
