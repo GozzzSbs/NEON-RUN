@@ -27,24 +27,27 @@
     // temps : [sous ça grosse perte, sous ça petite perte, palier 2, palier 3] en secondes
     // gains : [grosse perte, petite perte, palier 1, palier 2, palier 3]
     var BAREMES = {
-        normal: { temps: [20, 35, 60, 100], gains: [-5, -2, 4, 8, 12] },
-        lave:   { temps: [15, 28, 50, 85],  gains: [-4, -1, 6, 11, 16] },
-        blitz:  { temps: [10, 20, 40, 70],  gains: [-3, -1, 8, 14, 20] }
+        normal: { temps: [20, 35, 60, 100], gains: [-5, -2, 4, 8, 15], bonus: 4 },
+        lave:   { temps: [15, 28, 50, 85],  gains: [-4, -1, 5, 10, 19], bonus: 5 },
+        blitz:  { temps: [10, 20, 40, 70],  gains: [-3, -1, 5, 11, 22], bonus: 7 }
     };
     function change(seconds, diff) {
         var b = BAREMES[window.neonBlitz ? "blitz" : selectedMode === "lava" ? "lave" : "normal"];
         var i = 0;
         while (i < b.temps.length && seconds >= b.temps[i]) i++;
         var gain = b.gains[i];
+        // pas de plafond : après le dernier palier, un bonus toutes les 20 s
+        // (survivre rapporte toujours plus par minute que mourir exprès pour relancer)
+        if (i === b.temps.length) gain += Math.floor((seconds - b.temps[i - 1]) / 20) * b.bonus;
         return gain < 0 ? gain : Math.round(gain * (MULT[diff] || 1));
     }
 
     // plus le rang du perso est haut, moins on gagne et plus on perd, à chaque rang de 1 à 35
-    // rang 1 : gains x1, pertes x1 ; rang 35 : gains x0,25, pertes x4
+    // rang 1 : gains x1, pertes x1 ; rang 35 : gains x0,1, pertes x5
     function scaled(n) {
         if (!window.SkinRank) return n;
         var k = (SkinRank.rank(SkinRank.get(equippedSkin)) - 1) / 34;
-        return n > 0 ? Math.max(1, Math.round(n * (1 - 0.75 * k))) : Math.round(n * (1 + 3 * k));
+        return n > 0 ? Math.max(1, Math.round(n * (1 - 0.9 * k))) : Math.round(n * (1 + 4 * k));
     }
 
     var time = 0, last = performance.now();
