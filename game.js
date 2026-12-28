@@ -6146,7 +6146,7 @@ speedMultiplier = Math.min(
     speedMultiplier + SPEED_INCREASE
 );
 
-    speed = baseSpeed * speedMultiplier * (selectedMode === "lava" ? 0.75 : 1); // mode lave 25 % plus lent
+    speed = baseSpeed * speedMultiplier;
     if (bossActive()) speed *= 1.1; // petit boost pendant le pattern boss
     distanceRun += speed;
 

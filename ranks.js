@@ -23,22 +23,28 @@
         var r = rankOf(Number(localStorage.getItem("neonTrophies")) || 0);
         return { n: r, nom: RANKS[r][0] };
     };
-    // le gain dépend du temps de survie ; la difficulté augmente les gains
+    // le gain dépend du temps de survie, avec un barème par mode (plus le mode est dur, plus il rapporte)
+    // temps : [sous ça grosse perte, sous ça petite perte, palier 2, palier 3] en secondes
+    // gains : [grosse perte, petite perte, palier 1, palier 2, palier 3]
+    var BAREMES = {
+        normal: { temps: [20, 35, 60, 100], gains: [-5, -2, 4, 8, 12] },
+        lave:   { temps: [15, 28, 50, 85],  gains: [-4, -1, 6, 11, 16] },
+        blitz:  { temps: [10, 20, 40, 70],  gains: [-3, -1, 8, 14, 20] }
+    };
     function change(seconds, diff) {
-        if (seconds < 20) return -5;
-        if (seconds < 35) return -2;
-        var base = seconds < 60 ? 4 : seconds < 100 ? 8 : 12;
-        return Math.round(base * (MULT[diff] || 1));
+        var b = BAREMES[window.neonBlitz ? "blitz" : selectedMode === "lava" ? "lave" : "normal"];
+        var i = 0;
+        while (i < b.temps.length && seconds >= b.temps[i]) i++;
+        var gain = b.gains[i];
+        return gain < 0 ? gain : Math.round(gain * (MULT[diff] || 1));
     }
 
-    // plus le rang du perso est haut, moins on gagne et plus on perd
-    // [rang minimum, part des gains gardée, multiplicateur des pertes]
-    var SKIN_SCALE = [[1, 1, 1], [5, 0.9, 1.5], [10, 0.8, 2], [15, 0.65, 2.5], [20, 0.5, 3], [25, 0.4, 3.5], [30, 0.3, 4]];
+    // plus le rang du perso est haut, moins on gagne et plus on perd, à chaque rang de 1 à 35
+    // rang 1 : gains x1, pertes x1 ; rang 35 : gains x0,25, pertes x4
     function scaled(n) {
         if (!window.SkinRank) return n;
-        var rank = SkinRank.rank(SkinRank.get(equippedSkin));
-        var s = SKIN_SCALE.filter(function (x) { return rank >= x[0]; }).pop();
-        return n > 0 ? Math.max(1, Math.round(n * s[1])) : Math.round(n * s[2]);
+        var k = (SkinRank.rank(SkinRank.get(equippedSkin)) - 1) / 34;
+        return n > 0 ? Math.max(1, Math.round(n * (1 - 0.75 * k))) : Math.round(n * (1 + 3 * k));
     }
 
     var time = 0, last = performance.now();
