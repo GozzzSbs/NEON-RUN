@@ -2557,76 +2557,8 @@ function createBarrier(laneIndex, z, forceVariant) {
 
     const variant = forceVariant !== undefined ? forceVariant : Math.floor(Math.random() * 3);
 
-    const metal = mat(0xd62a1c);
-    const yellow = mat(0xffffff, 0x400000, 0.2);
-    const black = mat(0xd62a1c);
-
-    // BARRE AVEC BANDES DE SIGNALISATION
-    function addWarningPanel(width, height, y) {
-        box(
-            width, height, 0.28,
-            metal, 0, y, 0, barrier
-        );
-
-        const stripeCount = 8;
-        const stripeWidth = width / stripeCount;
-
-        for (let i = 0; i < stripeCount; i++) {
-            box(
-                stripeWidth * 0.48,
-                height * 0.72,
-                0.04,
-                i % 2 === 0 ? yellow : black,
-                -width / 2 + stripeWidth * (i + 0.5),
-                y,
-                0.17,
-                barrier
-            );
-        }
-    }
-
-    if (variant === 0) {
-
-        // BARRIÈRE HAUTE À FRANCHIR EN GLISSANT
-        addWarningPanel(2.1, 2.0, 3.0);
-
-        for (const side of [-1, 1]) {
-            box(
-                0.12, 3.4, 0.25,
-                metal,
-                side * 1.05, 1.7, 0,
-                barrier
-            );
-        }
-
-    } else if (variant === 1) {
-
-        // PETITE BARRIÈRE À SAUTER
-        addWarningPanel(2.1, 0.65, 0.65);
-
-        for (const side of [-1, 1]) {
-            box(
-                0.12, 0.9, 0.25,
-                metal,
-                side * 1.05, 0.45, 0,
-                barrier
-            );
-        }
-
-    } else {
-
-        // GRANDE BARRIÈRE À SAUTER
-        addWarningPanel(2.1, 1.6, 1.3);
-
-        for (const side of [-1, 1]) {
-            box(
-                0.12, 1.6, 0.25,
-                metal,
-                side * 1.05, 0.8, 0,
-                barrier
-            );
-        }
-    }
+    const model = [subwayObstacles.slide, subwayObstacles.jumpLow, subwayObstacles.jumpHigh][variant];
+    if (!model) return barrier;   // modèle pas encore chargé : pas de barrière
 
     useSubwayBarrier(barrier, [subwayObstacles.slide, subwayObstacles.jumpLow, subwayObstacles.jumpHigh][variant]);
     if (isPotato()) simplifyForPotato(barrier, 0.12);
