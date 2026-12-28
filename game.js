@@ -2557,9 +2557,9 @@ function createBarrier(laneIndex, z, forceVariant) {
 
     const variant = forceVariant !== undefined ? forceVariant : Math.floor(Math.random() * 3);
 
-    const metal = mat(0x303943);
-    const yellow = mat(0xffc928, 0x664400, 0.2);
-    const black = mat(0x171b20);
+    const metal = mat(0xd62a1c);
+    const yellow = mat(0xffffff, 0x400000, 0.2);
+    const black = mat(0xd62a1c);
 
     // BARRE AVEC BANDES DE SIGNALISATION
     function addWarningPanel(width, height, y) {
