@@ -354,7 +354,7 @@ const CAMERA_BONUS_TRAIN = 2.2;                  // hauteur de caméra en plus s
 const JUMP_VELOCITY = 0.1875;                    // saut plus long : ~1,07 s, hauteur ~3
 const JUMP_GRAVITY = 0.00586;
 const BARRIER_DEPTH = 2.4; // épaisseur des barrières à sauter
-const BARRIER_BOUNCE = JUMP_VELOCITY * 1.45; // rebond sur une barrière : environ 2 fois plus haut qu'un saut
+const BARRIER_BOUNCE = JUMP_VELOCITY * 1.2; // rebond sur une barrière : un peu plus haut qu'un saut
 const LOGIC_STEP = 1000 / 60;                    // la logique tourne à 60 Hz, quel que soit l'écran
 const SPAWN_HORIZON = 380;                       // on génère la suite quand la fin du motif passe cette distance
 let lastLoopTime = 0;
@@ -5016,14 +5016,14 @@ function checkCollisions() {
             (obstacle.variant === 1 || obstacle.variant === 2) &&
             jumping &&
             jumpVelocity < 0 &&
-            distance > -3.2 &&
-            distance < Math.max(3.2, pas)
+            distance > -1.8 &&
+            distance < Math.max(1.8, pas - 1.2)
         ) {
             const top = obstacle.variant === 1 ? 0.95 : 1.9;
 
             if (
-                player.position.y >= 0.1 &&
-                player.position.y <= top + 1.6
+                player.position.y >= top - 0.6 &&
+                player.position.y <= top + 0.8
             ) {
                 obstacle.bounced = true;
                 player.position.y = Math.max(player.position.y, top);
