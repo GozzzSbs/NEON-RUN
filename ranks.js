@@ -117,6 +117,16 @@
         window.nrEndScreen = false;
         end.remove();
     }
+    // rang du personnage joué, affiché au-dessus du rang global
+    var skinDiff = 0;
+    function skinCard() {
+        if (!window.SkinRank) return "";
+        var t = SkinRank.get(equippedSkin), up = SkinRank.rank(t) > SkinRank.rank(Math.max(0, t - skinDiff));
+        var pct = t >= 680 ? 100 : (t % 20) * 5;
+        return "<div class='rk-card'>" + SkinRank.badge(t) + "<div class='rk-mid'><b>" + (up ? "Rang supérieur !" : "Ton perso") + "</b>" +
+            "<div class='rk-bar'><i style='width:" + pct + "%'></i></div><span>" + t + " 🏆</span></div>" +
+            "<strong style='color:" + (skinDiff > 0 ? "#5dff9e" : skinDiff < 0 ? "#ff6b7d" : "#fff") + "'>" + (skinDiff > 0 ? "+" : "") + skinDiff + " 🏆</strong></div>";
+    }
     function showEnd(reason, diff, r, oldRank, next, from0, pct) {
         closeEnd();
         document.getElementById("gameOver").classList.add("hidden");
@@ -129,13 +139,13 @@
         end.className = "rk-" + issue;
         end.innerHTML =
             "<div class='rk-rays'></div><header><h1>" + title + "</h1><p></p></header>" +
-            "<footer><div class='rk-card'><img src='rank-" + r + ".webp' alt=''><div class='rk-mid'><b>" + RANKS[r][0] + "</b>" +
+            "<footer>" + skinCard() + "<div class='rk-card'><img src='rank-" + r + ".webp' alt=''><div class='rk-mid'><b>" + RANKS[r][0] + "</b>" +
             "<div class='rk-bar'><i style='width:" + from0 + "%'></i></div><span>" + left + "</span></div>" +
             "<strong>" + (diff > 0 ? "+" : "") + diff + " 🏆</strong></div>" +
             "<div class='rk-btns'><button class='rk-menu'>Menu</button><button class='rk-again'>Rejouer</button></div></footer>";
         end.querySelector("p").textContent = reason + " Score " + score + ", pièces " + coins;
         var stage = document.getElementById("nr2Stage");
-        stage.style.cssText = "position:absolute;left:0;top:18%;width:100%;height:56%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
+        stage.style.cssText = "position:absolute;left:0;top:18%;width:100%;height:48%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
         end.insertBefore(stage, end.querySelector("footer"));
         document.body.appendChild(end);
         window.nrEndScreen = true;
@@ -151,7 +161,8 @@
         "#rkEnd.rk-draw{background:radial-gradient(circle at 50% 45%,#5574c4,#22366e 70%,#101b3d)!important}" +
         "#rkEnd .rk-rays{position:absolute;left:50%;top:46%;width:220vmax;height:220vmax;margin:-110vmax;pointer-events:none;background:repeating-conic-gradient(#ffffff1c 0 9deg,transparent 9deg 24deg)}" +
         "#rkEnd.rk-win .rk-rays{animation:rk-turn 30s linear infinite}@keyframes rk-turn{to{transform:rotate(360deg)}}" +
-        "#rkEnd header{position:absolute;top:3%;left:0;right:0;pointer-events:none}" +
+        "#rkEnd header{display:block;position:absolute;top:3%;left:0;right:0;width:auto;max-width:none;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;pointer-events:none}" +
+        "body:has(#rkEnd) #skToast{display:none}#rkEnd .rk-card .sk-glow{flex:none}" +
         "#rkEnd h1{margin:0;font-size:clamp(48px,11vmin,120px);line-height:1;color:#fff;background:none;-webkit-text-fill-color:currentColor;text-shadow:0 7px 0 #0007;animation:rk-pop .45s cubic-bezier(.2,1.8,.4,1)}" +
         "#rkEnd.rk-win h1{color:#ffe14d}@keyframes rk-pop{from{transform:scale(2.4);opacity:0}}" +
         "#rkEnd header p{margin:8px 12px;font-size:18px}" +
@@ -182,7 +193,11 @@
         playerTrophies = Math.max(0, before + gain);
         localStorage.setItem("neonTrophies", playerTrophies);
         localStorage.setItem("neonRankedGames", games() + 1);
-        if (window.SkinRank) SkinRank.add(equippedSkin, gain);
+        if (window.SkinRank) {
+            var skinBefore = SkinRank.get(equippedSkin);
+            SkinRank.add(equippedSkin, gain);
+            skinDiff = SkinRank.get(equippedSkin) - skinBefore;
+        }
         var diff = playerTrophies - before, r = rankOf(playerTrophies), next = RANKS[r + 1];
         var from = r > 1 ? RANKS[r][1] : 0;
         var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
