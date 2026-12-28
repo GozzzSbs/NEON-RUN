@@ -107,63 +107,6 @@
     btn.onclick = openRanks;
     nav.appendChild(btn);
 
-    // décor de l'écran de fin : salon de Noël, neige derrière la fenêtre
-    function room() {
-        var cv = document.createElement("canvas"), c = cv.getContext("2d");
-        cv.id = "rkRoom";
-        var flakes = [];
-        for (var i = 0; i < 160; i++) flakes.push({ x: Math.random() * 760, y: Math.random() * 600, r: 1.5 + Math.random() * 3.5, v: 25 + Math.random() * 55 });
-        function box(x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
-        function disc(x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-        function tri(x, y, w, h, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w / 2, y + h); c.lineTo(x - w / 2, y + h); c.fill(); }
-        function glow(x, y, r, col) {
-            var g = c.createRadialGradient(x, y, 0, x, y, r);
-            g.addColorStop(0, col); g.addColorStop(1, "rgba(255,160,60,0)");
-            box(x - r, y - r, r * 2, r * 2, g);
-        }
-        function gift(x, y, w, h, col, rib) { box(x, y, w, h, col); box(x + w / 2 - 8, y, 16, h, rib); box(x - 6, y, w + 12, 16, col); disc(x + w / 2 - 14, y - 8, 12, rib); disc(x + w / 2 + 14, y - 8, 12, rib); }
-        function draw(now) {
-            if (!cv.isConnected) return;
-            requestAnimationFrame(draw);
-            var w = cv.clientWidth, h = cv.clientHeight, t = now / 1000;
-            if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-            var k = Math.max(w / 1920, h / 1000);
-            c.setTransform(k, 0, 0, k, (w - 1920 * k) / 2, h - 1000 * k);
-            box(0, 0, 1920, 1000, "#6e2432");                       // mur
-            for (var x = 0; x < 1920; x += 80) box(x, 0, 34, 760, "#7a2a39");
-            box(0, 760, 1920, 240, "#8a5530");                      // parquet
-            for (var y = 760; y < 1000; y += 48) box(0, y, 1920, 3, "#6d4024");
-            box(580, 130, 760, 600, "#10224a");                     // fenêtre
-            disc(1220, 240, 55, "#f5ecc8");
-            tri(700, 470, 190, 260, "#1d3d4c"); tri(1240, 520, 160, 210, "#1d3d4c");
-            box(580, 690, 760, 40, "#eef6ff");
-            flakes.forEach(function (f) {
-                disc(580 + f.x + Math.sin(t + f.y / 60) * 8, 130 + (f.y + t * f.v) % 600, f.r, "#fff");
-            });
-            c.strokeStyle = "#f2e3c6"; c.lineWidth = 26; c.strokeRect(580, 130, 760, 600);
-            box(952, 130, 16, 600, "#f2e3c6"); box(550, 735, 820, 30, "#f2e3c6");
-            box(80, 420, 400, 370, "#a9503c"); box(55, 395, 450, 45, "#f2e3c6"); // cheminée
-            box(160, 560, 240, 230, "#1a0c0a");
-            glow(280, 750, 260 + Math.sin(t * 7) * 12, "rgba(255,150,50,.55)");
-            for (var i = -2; i <= 2; i++) {
-                tri(280 + i * 38, 665 + Math.abs(i) * 20 + Math.sin(t * 9 + i * 2) * 12, 62, 125 - Math.abs(i) * 20, "#ff7a1f");
-                tri(280 + i * 30, 715 + Math.sin(t * 11 + i) * 8, 34, 70, "#ffd34d");
-            }
-            [[120, "#c41f38"], [440, "#1f7a4c"]].forEach(function (s) { box(s[0] - 20, 440, 42, 90, s[1]); box(s[0] - 20, 505, 68, 34, s[1]); box(s[0] - 24, 438, 50, 20, "#fff"); });
-            box(1610, 700, 50, 90, "#5a3418");                      // sapin
-            [[170, 260, 270], [300, 340, 280], [440, 430, 300]].forEach(function (p) { tri(1635, p[0], p[1], p[2], "#1f6b45"); });
-            for (var j = 0; j < 22; j++) {
-                var yy = 260 + j * 21, xx = 1635 + Math.sin(j * 2.4) * (30 + j * 7);
-                glow(xx, yy, 24, "rgba(255,220,120," + (0.4 + 0.3 * Math.sin(t * 3 + j)) + ")");
-                disc(xx, yy, 9, ["#ffd34d", "#ff5364", "#6fd3ff"][j % 3]);
-            }
-            tri(1635, 125, 46, 40, "#ffd34d"); c.save(); c.translate(1635, 152); c.scale(1, -1); tri(0, -14, 46, 40, "#ffd34d"); c.restore();
-            gift(1440, 740, 110, 100, "#2f6fd0", "#fff"); gift(1700, 720, 140, 120, "#c41f38", "#ffd36b"); gift(470, 770, 90, 80, "#1f7a4c", "#ff5364");
-        }
-        requestAnimationFrame(draw);
-        return cv;
-    }
-
     // écran de fin : fond blanc, skin au milieu, barre de rang en haut
     function closeEnd() {
         var end = document.getElementById("rkEnd");
@@ -179,27 +122,21 @@
         document.getElementById("gameOver").classList.add("hidden");
         var end = document.createElement("div");
         end.id = "rkEnd";
-        var title = diff > 0 ? "VICTOIRE" : "DÉFAITE";
-        var goal = r === 0 ? 1 : r + 1;
-        var side = function (i, label) {
-            return "<figure><img src='rank-" + i + ".webp' alt=''><figcaption><b>" + RANKS[i][0] + "</b>" + label + "</figcaption></figure>";
-        };
-        var left = r === 0 ? games() + " / " + PLACEMENT + " parties" : playerTrophies + " 🏆";
+        var issue = diff > 0 ? "win" : diff < 0 ? "lose" : "draw";
+        var title = { win: "VICTOIRE !", lose: "DÉFAITE", draw: "PARTIE FINIE" }[issue];
+        var left = r === 0 ? games() + " / " + PLACEMENT + " parties" : playerTrophies + " 🏆" +
+            (next ? " · encore " + (next[1] - playerTrophies) + " pour " + next[0] : "");
+        end.className = "rk-" + issue;
         end.innerHTML =
-            "<div class='rk-top " + (diff > 0 ? "rk-up" : "rk-down") + "'><h1>" + title + "</h1><div class='rk-line'>" +
-            side(r, "Ton rang") +
-            "<div class='rk-mid'><strong>" + (diff > 0 ? "▲ +" : diff < 0 ? "▼ " : "") + diff + " 🏆</strong>" +
-            "<div class='rk-bar'><i style='width:" + from0 + "%'></i></div><span>" + left +
-            (r > 0 && next ? " · encore " + (next[1] - playerTrophies) : "") + "</span></div>" +
-            (RANKS[goal] ? side(goal, "Objectif") : "") +
-            "</div></div><div class='rk-foot'><p></p><button class='rk-menu'>Menu</button><button class='rk-again'>Rejouer</button></div>";
-        end.querySelector("p").textContent = reason + " · Score " + score + " · Pièces " + coins;
+            "<div class='rk-rays'></div><header><h1>" + title + "</h1><p></p></header>" +
+            "<footer><div class='rk-card'><img src='rank-" + r + ".webp' alt=''><div class='rk-mid'><b>" + RANKS[r][0] + "</b>" +
+            "<div class='rk-bar'><i style='width:" + from0 + "%'></i></div><span>" + left + "</span></div>" +
+            "<strong>" + (diff > 0 ? "+" : "") + diff + " 🏆</strong></div>" +
+            "<div class='rk-btns'><button class='rk-menu'>Menu</button><button class='rk-again'>Rejouer</button></div></footer>";
+        end.querySelector("p").textContent = reason + " Score " + score + ", pièces " + coins;
         var stage = document.getElementById("nr2Stage");
-        stage.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
-        end.insertBefore(stage, end.firstChild);
-        var bg = room();
-        bg.style.cssText = stage.style.cssText + ";pointer-events:none";
-        end.insertBefore(bg, stage);
+        stage.style.cssText = "position:absolute;left:0;top:18%;width:100%;height:56%;margin:0;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:none";
+        end.insertBefore(stage, end.querySelector("footer"));
         document.body.appendChild(end);
         window.nrEndScreen = true;
         end.querySelector(".rk-menu").onclick = function () { closeEnd(); backToMenu(); };
@@ -208,22 +145,25 @@
     }
 
     css.textContent +=
-        "#rkEnd{position:fixed;inset:0;z-index:100000;background:linear-gradient(#0c1634,#46608c)!important;color:#fff;font-family:'Lilita One',system-ui,sans-serif}" +
-        "#rkEnd .rk-top{position:absolute;top:12px;left:12px;padding:8px 10px;border-radius:16px;background:rgba(12,22,52,.78);text-align:left;pointer-events:none}" +
-        "#rkEnd h1{margin:0 0 6px;font-size:36px;line-height:1.1;text-shadow:none;background:none;-webkit-text-fill-color:currentColor}" +
-        "#rkEnd .rk-up h1{color:#12a85a}#rkEnd .rk-down h1{color:#e23b4e}" +
-        ".rk-line{display:flex;align-items:center;gap:10px}" +
-        "#rkEnd figure{margin:0;width:74px;flex:none;text-align:center;color:#fff;text-shadow:0 2px 4px #000}#rkEnd figure img{width:52px;height:52px}" +
-        "#rkEnd figcaption{font-size:11px;opacity:.75}#rkEnd figcaption b{display:block;font-weight:400;font-size:14px}" +
-        ".rk-mid{width:min(230px,34vw);text-align:center;color:#fff;font-size:13px;text-shadow:0 2px 4px #000}.rk-mid strong{font-size:24px}" +
-        ".rk-up .rk-mid strong{color:#12a85a}.rk-down .rk-mid strong{color:#e23b4e}" +
-        "#rkEnd .rk-bar{height:12px;margin:4px 0;max-width:none;background:#e3e9f5;border:2px solid #14244d}" +
-        "#rkEnd .rk-bar i{background:#ffbf2e;transition:width 1.2s ease-out}" +
-        "#rkEnd .rk-foot{position:absolute;left:20px;right:16px;bottom:16px;display:flex;justify-content:flex-end;align-items:center;gap:10px;pointer-events:none}" +
-        "#rkEnd .rk-foot p{margin:0 auto 0 0;max-width:30vw;color:#14244d;background:#ffffffd9;border-radius:10px;padding:6px 12px;margin-right:auto}" +
-        "#rkEnd button{pointer-events:auto;font:24px 'Lilita One',system-ui;border:0;box-shadow:none;border-radius:16px;padding:14px 28px;cursor:pointer;width:auto;margin:0}" +
-        "#rkEnd .rk-menu{background:#e3e9f5;color:#14244d}#rkEnd .rk-again{background:#e23b4e;color:#fff}" +
-        "@media (max-width:600px){#rkEnd .rk-top{left:8px}#rkEnd figure{width:60px}}";
+        "#rkEnd{position:fixed;inset:0;z-index:100000;overflow:hidden;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center}" +
+        "#rkEnd.rk-win{background:radial-gradient(circle at 50% 45%,#35d07f,#0b6b45 70%,#063d2a)!important}" +
+        "#rkEnd.rk-lose{background:radial-gradient(circle at 50% 45%,#c9354a,#6b0f22 70%,#36060f)!important}" +
+        "#rkEnd.rk-draw{background:radial-gradient(circle at 50% 45%,#5574c4,#22366e 70%,#101b3d)!important}" +
+        "#rkEnd .rk-rays{position:absolute;left:50%;top:46%;width:220vmax;height:220vmax;margin:-110vmax;pointer-events:none;background:repeating-conic-gradient(#ffffff1c 0 9deg,transparent 9deg 24deg)}" +
+        "#rkEnd.rk-win .rk-rays{animation:rk-turn 30s linear infinite}@keyframes rk-turn{to{transform:rotate(360deg)}}" +
+        "#rkEnd header{position:absolute;top:3%;left:0;right:0;pointer-events:none}" +
+        "#rkEnd h1{margin:0;font-size:clamp(48px,11vmin,120px);line-height:1;color:#fff;background:none;-webkit-text-fill-color:currentColor;text-shadow:0 7px 0 #0007;animation:rk-pop .45s cubic-bezier(.2,1.8,.4,1)}" +
+        "#rkEnd.rk-win h1{color:#ffe14d}@keyframes rk-pop{from{transform:scale(2.4);opacity:0}}" +
+        "#rkEnd header p{margin:8px 12px;font-size:18px}" +
+        "#rkEnd footer{position:absolute;left:12px;right:12px;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}" +
+        "#rkEnd .rk-card{display:flex;align-items:center;gap:14px;width:min(520px,100%);box-sizing:border-box;padding:10px 18px;border-radius:18px;background:#0009}" +
+        "#rkEnd .rk-card img{width:56px;height:56px}#rkEnd .rk-mid{flex:1;font-size:14px}#rkEnd .rk-mid b{font-weight:400;font-size:18px}" +
+        "#rkEnd .rk-card strong{font-weight:400;font-size:32px;white-space:nowrap}#rkEnd.rk-win strong{color:#5dff9e}#rkEnd.rk-lose strong{color:#ff6b7d}" +
+        "#rkEnd .rk-bar{height:12px;margin:5px 0;max-width:none;background:#ffffff33}#rkEnd .rk-bar i{display:block;height:100%;background:#ffbf2e;transition:width 1.2s ease-out}" +
+        "#rkEnd .rk-btns{display:flex;gap:12px}" +
+        "#rkEnd button{pointer-events:auto;font:26px 'Lilita One',system-ui;border:0;box-shadow:0 5px 0 #0006;border-radius:16px;padding:12px 36px;cursor:pointer;width:auto;margin:0}" +
+        "#rkEnd .rk-menu{background:#e3e9f5;color:#14244d}#rkEnd .rk-again{background:#ffbf2e;color:#14244d}" +
+        "@media (prefers-reduced-motion:reduce){#rkEnd *{animation:none!important}}";
 
 
     var oldStart = window.startGame;
