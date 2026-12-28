@@ -3719,10 +3719,11 @@ function spawnHardPattern(name) {
 
     if (name === "coinSlalom") {
         // une seule voie sans pièce par rangée, elle se déplace à chaque fois
-        for (const lane of [1, 0, 1, 2, 1, 0].map(side)) {
+        for (const [i, lane] of [1, 0, 1, 2, 1, 0].map(side).entries()) {
             others(lane).forEach(l => coinRow(l, z));
+            if (i % 2) createBarrier(others(lane)[0], z - 5, i % 4 === 1 ? 1 : 0);
             exit = lane;
-            z -= gap(34);
+            z -= gap(29);
         }
     } else if (name === "jumpSlide") {
         // tapis de pièces sur les 3 voies jusqu'aux barrières : on saute par-dessus,
@@ -3732,7 +3733,7 @@ function spawnHardPattern(name) {
             for (let d = 0; d <= length; d += 2) {
                 for (const l of [0, 1, 2]) createCoin(l, z - d);
             }
-            z -= gap(44);
+            z -= gap(40);
             for (const l of [0, 1, 2]) createBarrier(l, z, 0);
             // une seule voie libre : des pièces passent sous les 2 autres barrières
             const free = Math.floor(Math.random() * 3);
@@ -3741,15 +3742,16 @@ function spawnHardPattern(name) {
                 for (let d = -half; d <= half; d += 2) createCoin(l, z + d);
             }
             exit = free;
-            z -= gap(72);
+            z -= gap(60);
         }
     } else if (name === "trapRows") {
         // deux voies pleines de pièces, la troisième a une barrière (sauter ou glisser)
         [[1, 1], [0, 0], [1, 1], [2, 0], [1, 2]].forEach(([lane, variant]) => {
             createBarrier(side(lane), z, variant);
             others(side(lane)).forEach(l => coinRow(l, z));
+            createBarrier(others(side(lane))[0], z - 5, 1 - variant);
             exit = side(lane);
-            z -= gap(52);
+            z -= gap(44);
         });
     } else if (name === "trainTrap") {
         // deux trains côte à côte, et une pièce à sauter dans la voie libre
@@ -3759,9 +3761,9 @@ function spawnHardPattern(name) {
                 const train = createTrain(l, z, false);
                 train.userData.speedFactor = 1;
             });
-            createCoin(lane, z);
+            createBarrier(lane, z, Math.random() < 0.5 ? 0 : 1);
             exit = lane;
-            z -= 16 + gap(36);
+            z -= 16 + gap(31);
         }
     }
 
@@ -4277,7 +4279,7 @@ else {
 const difficultyLevel = Math.min(1, Math.max(0, (score - 5000) / 45000));
 
 const patterns = [
-    "single", "single", "single",
+    "single",
 
     // enchaînements style "runner"
     "wallGap", "wallGap",
@@ -4291,7 +4293,7 @@ const patterns = [
     "weaveLoop",
 
     // parcours difficiles (pas en mode lave : ils ont besoin des pièces)
-    ...(selectedMode === "lava" ? [] : [...HARD_PATTERNS, ...HARD_PATTERNS]),
+    ...(selectedMode === "lava" ? [] : [...HARD_PATTERNS, ...HARD_PATTERNS, ...HARD_PATTERNS, ...HARD_PATTERNS]),
 
     // nouveaux parcours, seulement en No Coin (le boss est lancé à chaque minute, voir checkNoCoinBoss)
     ...(selectedMode === "nocoin" ? ["stairs", "fakeWay", "yoyo", "trainCorridor", "voute", "voute", "toits", "toits"] : []),
