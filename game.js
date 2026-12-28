@@ -353,7 +353,7 @@ const TRAIN_ROOF_Y = 3.78 * TRAIN_STRETCH;       // hauteur du toit (personnage 
 const CAMERA_BONUS_TRAIN = 2.2;                  // hauteur de caméra en plus sur les toits
 const JUMP_VELOCITY = 0.1875;                    // saut plus long : ~1,07 s, hauteur ~3
 const JUMP_GRAVITY = 0.00586;
-const BARRIER_BOUNCE = JUMP_VELOCITY * 1.1; // rebond sur une barrière (un peu plus haut qu'un saut)
+const BARRIER_BOUNCE = JUMP_VELOCITY * 1.45; // rebond sur une barrière : environ 2 fois plus haut qu'un saut
 const LOGIC_STEP = 1000 / 60;                    // la logique tourne à 60 Hz, quel que soit l'écran
 const SPAWN_HORIZON = 380;                       // on génère la suite quand la fin du motif passe cette distance
 let lastLoopTime = 0;
@@ -3008,31 +3008,6 @@ function checkCollisions() {
             distance > -1.3 &&
             distance < 1.3
         ) {
-            // déjà utilisée pour rebondir : on ne peut plus la percuter
-            if (obstacle.bounced) continue;
-
-            // REBOND : on retombe sur le haut d'une barrière à sauter
-            if (obstacle.variant === 1 || obstacle.variant === 2) {
-                const top = obstacle.variant === 1 ? 0.95 : 1.9;
-
-                if (
-                    jumping &&
-                    jumpVelocity < 0 &&
-                    player.position.y >= top - 0.45 &&
-                    player.position.y <= top + 0.35
-                ) {
-                    obstacle.bounced = true;
-                    player.position.y = Math.max(player.position.y, top);
-                    jumpVelocity = BARRIER_BOUNCE;
-                    sliding = false;
-                    slideTimer = 0;
-                    player.scale.y = 1;
-                    sautEnAttente = false;
-                    neonSfx("jump");
-                    continue;
-                }
-            }
-
             // VARIANTE 0 : BARRIÈRE SUSPENDUE
             // (un saut depuis le sol monte à 3 au maximum ; depuis un train on passe par-dessus)
             if (obstacle.variant === 0 && !sliding && player.position.y < 3.4) {
@@ -5023,6 +4998,37 @@ function checkCollisions() {
             Math.abs(obstacle.object.position.x - player.position.x) < 1.25;
 
         if (!sameLane) continue;
+
+        // déjà utilisée pour rebondir : on ne peut plus la percuter
+        if (obstacle.bounced) continue;
+
+        // REBOND : on retombe sur une barrière à sauter
+        // (zone plus large que celle du choc, en longueur comme en hauteur)
+        if (
+            obstacle.type === "barrier" &&
+            (obstacle.variant === 1 || obstacle.variant === 2) &&
+            jumping &&
+            jumpVelocity < 0 &&
+            distance > -2.2 &&
+            distance < Math.max(1.8, pas - 0.8)
+        ) {
+            const top = obstacle.variant === 1 ? 0.95 : 1.9;
+
+            if (
+                player.position.y >= top - 0.8 &&
+                player.position.y <= top + 0.75
+            ) {
+                obstacle.bounced = true;
+                player.position.y = Math.max(player.position.y, top);
+                jumpVelocity = BARRIER_BOUNCE;
+                sliding = false;
+                slideTimer = 0;
+                player.scale.y = 1;
+                sautEnAttente = false;
+                neonSfx("jump");
+                continue;
+            }
+        }
 
         // BARRIÈRES
         if (
