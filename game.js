@@ -3443,13 +3443,13 @@ function poserPieces(z, ancienne) {
 function spawnLavaSegment(z) {
     numeroRangee++;
     const ancienne = voieSure;
-    if (numeroRangee > 5 && numeroRangee % 2 === 0) {
+    if (numeroRangee > 3 && numeroRangee % 2 === 0) {
         const choix = [voieSure - 1, voieSure + 1].filter(v => v >= 0 && v <= 2);
         voieSure = choix[Math.floor(Math.random() * choix.length)];
     }
     for (let voie = 0; voie < 3; voie++) {
         const protege = voie === voieSure || voie === ancienne;
-        createLavaPlatform(voie, z, numeroRangee > 5 && !protege && Math.random() < 0.5);
+        createLavaPlatform(voie, z, numeroRangee > 3 && !protege && Math.random() < 0.85);
     }
     poserPieces(z, ancienne);
 }
@@ -3503,12 +3503,12 @@ function moveLavaPlatforms() {
         w.position.z += speed;
 
         // il prévient environ 1,8 s avant d'arriver sur toi
-        if (item.fragile && (item.temps > 0 || w.position.z + WAGON_LONG / 2 > -speed * 110)) {
+        if (item.fragile && (item.temps > 0 || w.position.z + WAGON_LONG / 2 > -speed * 80)) {
             item.temps++;
             const x = lanePositions[item.lane];
             // clignote pendant le tremblement, reste allumé pendant la chute
-            item.alerte.visible = item.temps >= 60 || item.temps % 14 < 9;
-            if (item.temps < 60) {
+            item.alerte.visible = item.temps >= 38 || item.temps % 14 < 9;
+            if (item.temps < 38) {
                 w.position.x = x + (Math.random() - 0.5) * 0.45;
                 w.position.y = (Math.random() - 0.5) * 0.25;
                 w.rotation.z = (Math.random() - 0.5) * 0.12;
@@ -3533,7 +3533,7 @@ function moveLavaPlatforms() {
     tempsDansLeVide = (jumping || toitSousLeJoueur()) ? 0 : tempsDansLeVide + 1;
 }
 
-const TOLERANCE_VIDE = 9;   // pas de jeu (0,15 s) pendant lesquels on peut encore sauter
+const TOLERANCE_VIDE = 5;   // pas de jeu pendant lesquels on peut encore sauter
 let tempsDansLeVide = 0;
 
 // on ne tombe QUE si tous les wagons autour du joueur sont réellement tombés
@@ -6148,6 +6148,7 @@ speedMultiplier = Math.min(
 
     speed = baseSpeed * speedMultiplier;
     if (bossActive()) speed *= 1.1; // petit boost pendant le pattern boss
+    if (selectedMode === "lava") speed *= 1.2; // lave plus rapide
     distanceRun += speed;
 
 // EFFET DE VITESSE AVEC LA CAMÉRA
