@@ -4311,7 +4311,12 @@ const patterns = [
     ...Array(Math.round(difficultyLevel * 1)).fill("complex"),
     ...Array(Math.round(difficultyLevel * 1)).fill("rare")
 ];
-const pattern = window.__forcePattern || patterns[Math.floor(Math.random() * patterns.length)];
+// SANS PIÈCES et BLITZ : plus de parcours faciles, deux fois plus de parcours difficiles
+const FACILES = ["single", "double", "jumps", "slides", "arc", "coinZigzag"];
+const choix = selectedMode === "nocoin"
+    ? [...patterns.filter(p => !FACILES.includes(p)), ...HARD_PATTERNS, ...HARD_PATTERNS, ...SUB_PATTERNS]
+    : patterns;
+const pattern = window.__forcePattern || choix[Math.floor(Math.random() * choix.length)];
 if (SUB_PATTERNS.includes(pattern) || pattern === "sub") {
     handmadePattern = true;
     spawnSubPattern(pattern === "sub" ? SUB_PATTERNS[Math.floor(Math.random() * SUB_PATTERNS.length)] : pattern);
@@ -5843,7 +5848,8 @@ function settleNewSpawn(oStart, cStart) {
     if (isFinite(farthestOld) && isFinite(nearestNew)) {
         const level = window.difficulty || difficulty;
         const base = { facile: 70, normal: 52, difficile: 40, extreme: 32 }[level] || 52;
-        const shift = nearestNew - (farthestOld - (base + speed * 12));
+        const ecart = selectedMode === "nocoin" ? base - 8 : base; // parcours plus serrés
+        const shift = nearestNew - (farthestOld - (ecart + speed * 12));
         if (shift > 0) {
             fresh.forEach(o => { o.object.position.z -= shift; });
             freshCoins.forEach(c => { c.position.z -= shift; });
