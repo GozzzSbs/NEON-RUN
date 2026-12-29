@@ -3266,7 +3266,7 @@ let chuteLave = false;           // en train de tomber vers la lave
 let enRebond = false;            // en l'air après le rebond : les pièces ne tuent pas
 let rebondUtilise = false;       // un seul rebond sur la lave par partie
 const NIVEAU_LAVE = -0.45;
-const REBOND_LAVE = 0.32;        // assez haut pour remonter sur les toits
+const REBOND_LAVE = 0.38;        // assez haut pour remonter sur les toits
 let enSautAvant = false;         // pour repérer l'instant de l'atterrissage
 
 // ----- départ au sol + rampe vers les toits -----
@@ -3355,24 +3355,29 @@ function createLavaPlatform(voie, z, fragile) {
     scene.add(wagon);
     const alerte = fragile ? creerAlerte() : null;
     if (alerte) wagon.add(alerte);
-    lavaPlatforms.push({ object: wagon, lane: voie, delai: 70 + Math.random() * 40, fragile: fragile, temps: 0, chute: 0, alerte: alerte });
+    lavaPlatforms.push({ object: wagon, lane: voie, delai: 70 + Math.random() * 40, fragile: fragile, pieces: [], temps: 0, chute: 0, alerte: alerte });
 }
 
 // les pièces sont des pièges : beaucoup hors du chemin, parfois une à sauter dessus
 function poserPieces(z, ancienne) {
     const hauteur = LAVA_PLATFORM_TOP + 1.1;
     const saut = Math.ceil(speed * 64 / WAGON_PAS);
+    const wagons = lavaPlatforms.slice(-3);
+    const piece = (voie, pz) => {
+        createCoin(voie, pz, hauteur);
+        wagons[voie].pieces.push(coinObjects[coinObjects.length - 1]);
+    };
     for (let voie = 0; voie < 3; voie++) {
         if (numeroRangee <= 2 || voie === voieSure || voie === ancienne || Math.random() > 0.8) continue;
-        [4, 0, -4].forEach(d => createCoin(voie, z + d, hauteur));
+        [4, 0, -4].forEach(d => piece(voie, z + d));
     }
     depuisPiece++;
     if (ancienne !== voieSure) {
-        createCoin(voieSure, z + 4, hauteur);
-        createCoin(ancienne, z - 4, hauteur);
+        piece(voieSure, z + 4);
+        piece(ancienne, z - 4);
         depuisPiece = 0;
     } else if (numeroRangee > 4 && resteRangees > saut && depuisPiece > saut + 1 && Math.random() < 0.5) {
-        createCoin(voieSure, z, hauteur);
+        piece(voieSure, z);
         depuisPiece = 0;
     }
 }
@@ -3398,6 +3403,26 @@ function spawnLavaSegment(z) {
         createLavaPlatform(voie, z, numeroRangee > 3 && tombe);
     }
     poserPieces(z, ancienne);
+}
+
+// au rebond, les wagons devant reviennent : on est sûr de pouvoir se reposer dessus
+function releverWagons() {
+    lavaPlatforms.forEach(item => {
+        const w = item.object, z = w.position.z;
+        if (z < -(speed * 170 + 20) || z > 15) return;
+        item.fragile = false;
+        item.temps = 0;
+        item.chute = 0;
+        w.position.set(lanePositions[item.lane], 0, z);
+        w.rotation.set(0, 0, 0);
+        w.visible = true;
+        if (item.alerte) item.alerte.visible = false;
+        item.pieces.forEach(c => {
+            const i = coinObjects.indexOf(c);
+            if (i >= 0) { c.parent.remove(c); coinObjects.splice(i, 1); }
+        });
+        item.pieces = [];
+    });
 }
 
 function remplirLave() {
@@ -3471,6 +3496,12 @@ function moveLavaPlatforms() {
                 w.rotation.z += (item.lane === 0 ? 1 : -1) * 0.012;
             }
         }
+
+        // les pièces tombent avec leur wagon
+        if (w.position.y < -0.5) item.pieces.forEach(c => {
+            c.position.y = LAVA_PLATFORM_TOP + 1.1 + w.position.y;
+            c.visible = w.position.y > -6;
+        });
 
         // un wagon tombé disparaît de l'écran, mais son trou reste jusqu'à ce qu'on l'ait dépassé
         if (w.position.y <= -9) w.visible = false;
@@ -6259,6 +6290,7 @@ if (jumpVelocity < 0) {
                 chuteLave = false;
                 jumping = true;
                 jumpVelocity = REBOND_LAVE;
+                releverWagons();
                 neonSfx("jump");
             }
         }
