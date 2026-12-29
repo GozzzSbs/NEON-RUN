@@ -2617,6 +2617,68 @@ function rampParts() {
     return _rampParts;
 }
 
+// RAMBARDES des rampes, au style de la map choisie
+let _rails = null;
+function neonRailsRampe(ramp, map) {
+    if (!_rails) {
+        const m = c => new THREE.MeshBasicMaterial({ color: c });
+        _rails = {
+            box: new THREE.BoxGeometry(1, 1, 1),
+            boule: new THREE.SphereGeometry(0.5, 10, 8),
+            subway: { poteau: m(0x3d3f8f), planche: m(0x5a6fc4), ombre: m(0x454fa0), dessus: m(0x8fa4e8), deco: m(0xf2621f) },
+            stpete: { poteau: m(0x141c3a), barre: m(0x26335e), or: m(0xf2c14e), neige: m(0xf2f7ff) },
+            sakura: { poteau: m(0xd9322e), ombre: m(0x8f1f24), noir: m(0x1c1420), or: m(0xffcf5c) }
+        };
+    }
+    function p(mat, sx, sy, sz, x, y, z, geo) {
+        const o = new THREE.Mesh(geo || _rails.box, mat);
+        o.scale.set(sx, sy, sz);
+        o.position.set(x, y, z);
+        ramp.add(o);
+    }
+    const theme = map === "stpete" || map === "sakura" ? map : "subway";
+    const c = _rails[theme];
+    for (const cote of [-1, 1]) {
+        const x = cote * 1.22;
+        if (theme === "subway") {
+            // palissade en planches bleues, avec des feuilles d'automne
+            p(c.ombre, 0.12, 0.34, 6.6, x, 0.6, 0);
+            p(c.planche, 0.16, 0.3, 6.7, x, 0.95, 0);
+            p(c.dessus, 0.24, 0.08, 6.78, x, 1.14, 0);
+            for (let i = 0; i < 5; i++) {
+                const z = -3.22 + i * 1.61;
+                p(c.poteau, 0.24, 1.05, 0.2, x, 0.83, z);
+                p(c.dessus, 0.3, 0.1, 0.27, x, 1.39, z);
+            }
+            for (let i = 0; i < 6; i++) p(c.deco, 0.18, 0.05, 0.22, x, 1.2, -2.7 + i * 1.05 + cote * 0.15);
+        } else if (theme === "stpete") {
+            // grille en fer forgé à pommeaux dorés, enneigée
+            p(c.barre, 0.1, 0.1, 6.7, x, 0.62, 0);
+            p(c.barre, 0.14, 0.12, 6.7, x, 1.2, 0);
+            p(c.neige, 0.18, 0.07, 6.7, x, 1.29, 0);
+            for (let i = 0; i < 17; i++) p(c.poteau, 0.07, 0.75, 0.07, x, 0.8, -3.2 + i * 0.4);
+            for (let i = 0; i < 4; i++) {
+                const z = -3.22 + i * 2.147;
+                p(c.poteau, 0.2, 1.15, 0.2, x, 0.93, z);
+                p(c.or, 0.28, 0.28, 0.28, x, 1.6, z, _rails.boule);
+                p(c.neige, 0.22, 0.08, 0.22, x, 1.74, z);
+            }
+        } else {
+            // garde-corps japonais rouge vermillon (comme un pont de temple)
+            p(c.ombre, 0.1, 0.12, 6.7, x, 0.62, 0);
+            p(c.poteau, 0.12, 0.14, 6.75, x, 0.93, 0);
+            p(c.poteau, 0.2, 0.16, 6.9, x, 1.27, 0);
+            p(c.noir, 0.23, 0.06, 6.95, x, 1.38, 0);
+            for (let i = 0; i < 4; i++) {
+                const z = -3.22 + i * 2.147;
+                p(c.poteau, 0.24, 1.2, 0.24, x, 0.96, z);
+                p(c.noir, 0.3, 0.14, 0.3, x, 1.6, z);
+                p(c.or, 0.26, 0.32, 0.26, x, 1.82, z, _rails.boule);
+            }
+        }
+    }
+}
+
 function buildSubwayRamp(ramp) {
     const p = rampParts();
     function part(material, sx, sy, sz, x, y, z, parent) {
@@ -2651,6 +2713,7 @@ function buildSubwayRamp(ramp) {
     }
     part(p.metal, 2.3, 0.35, 0.25, 0, 0.35, 0, support);
     part(p.metal, 2.4, 0.3, 0.5, 0, -1.05, 0, support);
+    neonRailsRampe(ramp, selectedMap);
 }
 
 // ======================================================
