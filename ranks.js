@@ -623,6 +623,7 @@
                 .filter(function (id) { return ownedCapes.indexOf(id) >= 0; }));
             if (list.length < 2) { tip.textContent = "Tu n'as pas encore de cape."; return; }
             equippedCape = list[(list.indexOf(equippedCape) + 1) % list.length];
+            retenirCape();
             saveShop();
             try { applyShopCape(); } catch (e) { console.warn("Changement de cape :", e); }
             caption();

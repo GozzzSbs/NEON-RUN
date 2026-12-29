@@ -228,6 +228,7 @@
     function equipCape(id) {
         if (typeof equippedCape === "undefined" || equippedCape === id) return;
         equippedCape = id;
+        retenirCape();
         if (typeof saveShop === "function") saveShop();
         else localStorage.setItem("neonEquippedCape", id);
         try { if (typeof applyShopCape === "function") applyShopCape(); }

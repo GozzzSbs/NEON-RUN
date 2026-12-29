@@ -6944,6 +6944,15 @@ if (!validSkins.includes(equippedSkin) || !ownedSkins.includes(equippedSkin)) {
 }
 localStorage.setItem("neonEquippedSkin", equippedSkin);
 
+// le choix de cape du joueur, gardé à part : la synchro en ligne ne peut pas l'écraser
+function cleChoixCape() { return "choixCape:" + (localStorage.getItem("neonOwner") || ""); }
+function retenirCape() { localStorage.setItem(cleChoixCape(), equippedCape); }
+function reprendreCape() {
+    const choix = localStorage.getItem(cleChoixCape());
+    if (choix !== null && (choix === "" || ownedCapes.includes(choix))) equippedCape = choix;
+}
+reprendreCape();
+
 // Vérification des capes achetées et équipées
 const validCapes = SHOP_CATALOG.capes.map(cape => cape.id);
 
@@ -8454,6 +8463,7 @@ function handleShopItem(item, category) {
         applyShopAccessory();
     } else if (isCape) {
         equippedCape = item.id;
+        retenirCape();
         applyShopCape();
     } else {
         equippedAccessory = item.id;
@@ -9639,6 +9649,8 @@ async function restorePlayerGiftItems() {
 
     await syncGrantedItems(player.id);
 
+    reprendreCape();
+    applyShopCape();
     saveShop();
 
     console.log("🎁 Cadeaux automatiquement synchronisés !");
