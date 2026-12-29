@@ -3405,26 +3405,6 @@ function spawnLavaSegment(z) {
     poserPieces(z, ancienne);
 }
 
-// au rebond, les wagons devant reviennent : on est sûr de pouvoir se reposer dessus
-function releverWagons() {
-    lavaPlatforms.forEach(item => {
-        const w = item.object, z = w.position.z;
-        if (z < -(speed * 170 + 20) || z > 15) return;
-        item.fragile = false;
-        item.temps = 0;
-        item.chute = 0;
-        w.position.set(lanePositions[item.lane], 0, z);
-        w.rotation.set(0, 0, 0);
-        w.visible = true;
-        if (item.alerte) item.alerte.visible = false;
-        item.pieces.forEach(c => {
-            const i = coinObjects.indexOf(c);
-            if (i >= 0) { c.parent.remove(c); coinObjects.splice(i, 1); }
-        });
-        item.pieces = [];
-    });
-}
-
 function remplirLave() {
     while (fondLave > -260) {
         fondLave -= WAGON_PAS;
@@ -6290,7 +6270,6 @@ if (jumpVelocity < 0) {
                 chuteLave = false;
                 jumping = true;
                 jumpVelocity = REBOND_LAVE;
-                releverWagons();
                 neonSfx("jump");
             }
         }
