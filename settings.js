@@ -12,7 +12,7 @@
             pause: ["escape", "p", ""]
         },
         music: true, sfx: true, musicVol: 0.8, sfxVol: 0.9,
-        potato: false, showFps: false, motionBlur: false
+        potato: false, showFps: false, motionBlur: false, stretch: 0
     };
     var ACTIONS = [
         { id: "left",  label: "Aller à gauche" },
@@ -273,6 +273,12 @@ if (result.warning) {
     }
 
     function renderGfx() {
+        var etire = slider("stretch", "Écran étiré : " + Math.round(cfg.stretch * 100) + " %", cfg.stretch);
+        var barre = etire.querySelector("input");
+        barre.step = 1;
+        barre.value = Math.round(cfg.stretch * 100);
+        barre.addEventListener("input", function () { etire.querySelector("strong").textContent = "Écran étiré : " + barre.value + " %"; });
+        body.appendChild(etire);
         body.appendChild(sw("potato", "Mode potato 🥔", "Pour les petits PC : retire le décor, les ombres, les effets et baisse la résolution pour gagner un maximum de FPS.", cfg.potato));
         body.appendChild(sw("motionBlur", "Flou de mouvement", "Une légère traînée pendant la course, pour accentuer la vitesse.", cfg.motionBlur));
         body.appendChild(sw("showFps", "Afficher les FPS", "Un petit compteur en haut à gauche pendant la partie.", cfg.showFps));

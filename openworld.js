@@ -258,7 +258,7 @@
         renderer.outputEncoding = THREE.sRGBEncoding;
         scene = new THREE.Scene();
         scene.background = new THREE.Color(HORIZON);
-        camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
+        camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600); etirerCamera(camera);
         scene.add(new THREE.HemisphereLight(0x6c7fd0, 0x2a2038, 0.7));
         sun = new THREE.DirectionalLight(0x9fb4ff, 0.55); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
