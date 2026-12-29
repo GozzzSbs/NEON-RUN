@@ -2681,11 +2681,14 @@ function neonRailsRampe(ramp, map) {
 
 function buildSubwayRamp(ramp) {
     const p = rampParts();
+    const corps = new THREE.Group();   // plancher et flancs, étirés pour une pente plus longue
+    corps.scale.z = 1.26;
+    ramp.add(corps);
     function part(material, sx, sy, sz, x, y, z, parent) {
         const m = new THREE.Mesh(p.unit, material);
         m.scale.set(sx, sy, sz);
         m.position.set(x, y, z);
-        (parent || ramp).add(m);
+        (parent || corps).add(m);
         return m;
     }
     part(p.floor, 2.1, 0.16, 6.65, 0, 0, 0);
@@ -2713,7 +2716,7 @@ function buildSubwayRamp(ramp) {
     }
     part(p.metal, 2.3, 0.35, 0.25, 0, 0.35, 0, support);
     part(p.metal, 2.4, 0.3, 0.5, 0, -1.05, 0, support);
-    neonRailsRampe(ramp, selectedMap);
+    neonRailsRampe(corps, selectedMap);
 }
 
 // ======================================================
@@ -2827,8 +2830,8 @@ if (hasRamp) {
 
     const ramp = new THREE.Group();
 
-    ramp.position.set(0, 1.88, 9.25);
-    ramp.rotation.x = 0.6;
+    ramp.position.set(0, 1.88, 10.25);
+    ramp.rotation.x = 0.465;
 
     buildSubwayRamp(ramp);
 
@@ -2966,7 +2969,7 @@ for (const side of [-1, 1]) {
     train.userData.hasRamp = hasRamp;
     train.userData.shake = Math.random() * Math.PI * 2;
     train.userData.style = style.name;
-    train.userData.front = hasRamp ? 13.3 : 6.8;   // jusqu'où le train avance vers le joueur
+    train.userData.front = hasRamp ? 15.3 : 6.8;   // jusqu'où le train avance vers le joueur
     train.userData.rear = 6.8;
     useSubwayTrain(train);
     if (long && longTrainPart) useLongTrain(train);
@@ -6361,13 +6364,13 @@ if (jumpVelocity < 0) {
     // MONTEE AUTOMATIQUE SUR LES RAMPES
 if (!ridingTrain && !rampClimbingTrain) {
     // hauteur de la pente sous le joueur, selon la distance du train
-    const rampHeight = z => THREE.MathUtils.clamp((z + 12) / 5.5, 0, 1) * TRAIN_ROOF_Y;
+    const rampHeight = z => THREE.MathUtils.clamp((z + 14) / 7.5, 0, 1) * TRAIN_ROOF_Y;
 
     const rampTrain = obstacles.find(obstacle =>
         obstacle.type === "train" &&
         obstacle.object.userData.hasRamp === true &&
         Math.abs(player.position.x - obstacle.object.position.x) < 1.25 &&
-        obstacle.object.position.z > -12 &&
+        obstacle.object.position.z > -14 &&
         obstacle.object.position.z < -6 &&
         // en plein saut : on se pose sur la pente dès qu'elle arrive sous les pieds
         (!jumping || player.position.y <= rampHeight(obstacle.object.position.z))
@@ -6387,7 +6390,7 @@ if (rampClimbingTrain) {
 
     if (trainExists) {
         const progress = THREE.MathUtils.clamp(
-            (rampClimbingTrain.position.z + 12) / 5.5,
+            (rampClimbingTrain.position.z + 14) / 7.5,
             0,
             1
         );
