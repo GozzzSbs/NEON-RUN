@@ -183,6 +183,27 @@
         document.body.appendChild(b);
     }
 
+    // fin de partie : envoi immédiat, avec un bandeau rouge tant que ce n'est pas enregistré
+    var essaiSuivant = null;
+    window.neonSauver = async function (essai) {
+        essai = essai || 0;
+        clearTimeout(essaiSuivant);
+        if (!localStorage.getItem("neonPlayerPseudo") || recharge) return;
+        try { await envoyer(); } catch (e) { console.warn("Sauvegarde en ligne :", e); }
+        var b = document.getElementById("neonPasSauve");
+        if (uid && enLigne && sansDate(photo()) === dernier) { if (b) b.remove(); return; }
+        if (!b) {
+            b = document.createElement("div");
+            b.id = "neonPasSauve";
+            b.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:100005;width:max-content;max-width:92vw;background:#c41f38;color:#fff;border-radius:12px;padding:10px 18px;font:17px 'Lilita One',system-ui;text-align:center;cursor:pointer";
+            b.onclick = function () { b.remove(); };
+            document.body.appendChild(b);
+        }
+        b.textContent = uid && enLigne ? "⚠️ Partie pas encore sauvegardée : ne ferme pas le jeu" :
+            "⚠️ Partie NON sauvegardée en ligne : reconnecte-toi avec ton pseudo";
+        if (essai < 10) essaiSuivant = setTimeout(function () { window.neonSauver(essai + 1); }, 3000);
+    };
+
     window.neonChangerCompte = changerCompte;
     window.neonCompteOk = function () { return pret && !recharge; };
 

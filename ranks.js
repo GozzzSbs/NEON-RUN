@@ -204,6 +204,7 @@
         var from0 = r === 0 ? (games() - 1) / PLACEMENT * 100 :
             r !== oldRank ? (diff < 0 ? 100 : 0) : next ? (before - from) / (next[1] - from) * 100 : 100;
         report(selectedMode === "nocoin" ? "nocoin" : "coins", diff);
+        setTimeout(function () { if (window.neonSauver) window.neonSauver(); }, 500);
         showEnd(reason, diff, r, oldRank, next, from0, pct);
         refresh();
     };
