@@ -4,7 +4,7 @@
     "use strict";
     // réglages de l'appareil : communs à tous les comptes
     var APPAREIL = ["neonSettings", "neonMuted", "neonPlayerPseudo", "neonPseudo", "neonOwner"];
-    var uid = null, pret = false, enLigne = false, dernier = "", recharge = false, envoiEnCours = false, envoye = "";
+    var uid = null, pret = false, enLigne = false, dernier = "", recharge = false, envoiEnCours = false, envoyes = []; // les derniers envois, même ceux dont la réponse s'est perdue
 
     function estDuCompte(k) {
         return (k.indexOf("neon") === 0 && k.indexOf("neonSave:") !== 0 && APPAREIL.indexOf(k) < 0) || k === "dailyChallengesData";
@@ -43,7 +43,7 @@
         }
 
         // même compte et même progression (ou celle qu'on vient d'envoyer) : pas besoin de recharger
-        if (ligne && ancien === id && (sansDate(ligne.data) === sansDate(photo()) || sansDate(ligne.data) === envoye)) {
+        if (ligne && ancien === id && (sansDate(ligne.data) === sansDate(photo()) || envoyes.indexOf(sansDate(ligne.data)) >= 0)) {
             localStorage.setItem("neonSaveStamp", ligne.updated_at);
             uid = id; enLigne = true; dernier = sansDate(ligne.data);
             return false;
@@ -78,7 +78,7 @@
         if (vide(data)) return;
         delete data.neonSaveStamp;
         envoiEnCours = true;
-        envoye = texte;
+        envoyes = envoyes.concat(texte).slice(-30);
         try {
             var stamp = localStorage.getItem("neonSaveStamp"), maintenant = new Date().toISOString();
             var table = supabaseClient.from("neon_saves");
@@ -97,7 +97,7 @@
         var res = await supabaseClient.from("neon_saves").select("data, updated_at").eq("user_id", uid).maybeSingle();
         if (res.error || !res.data) return;
         var enBase = sansDate(res.data.data);
-        if (enBase === sansDate(photo()) || enBase === envoye) {
+        if (enBase === sansDate(photo()) || envoyes.indexOf(enBase) >= 0) {
             // c'était notre propre envoi : on reprend juste sa date
             localStorage.setItem("neonSaveStamp", res.data.updated_at);
             dernier = enBase;
