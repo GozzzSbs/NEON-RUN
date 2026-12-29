@@ -13,7 +13,7 @@
         kareem: "kareem.glb",
         tricky: "tricky.glb",
         squelette: "squelette.glb",
-        skull: "skull.glb"
+        skull: "skull.glb", prince: "prince.glb"
     };
 
     var screen, body, tabsEl, opener = null, currentTab = "skins", thumbs = {}, queue = Promise.resolve(), rig = null;
@@ -102,7 +102,7 @@
             if (!rig) { resolve(null); return; }
             rig.loader.load(encodeURI(GLB[id] || GLB["default"]), function (g) {
                 var m;
-                if (id === "ninja" || id === "kareem" || id === "tricky" || id === "squelette" || id === "skull" || id === "jake") {
+                if (id === "ninja" || id === "kareem" || id === "tricky" || id === "squelette" || (id === "skull" || id === "prince") || id === "jake") {
                     var ninja = NinjaSkin.create(g, 2, id);
                     ninja.still();
                     m = ninja.model;
@@ -333,6 +333,7 @@
             });
         });
         body.appendChild(grid);
+        if (sec.id === "skins") (function(){var reste=tt.skins.filter(function(s){return!items.some(function(o){return o.id===s.id})});if(!reste.length)return;var titre=document.createElement("div");titre.className="inv-lock-title";titre.textContent="PERSONNAGES À DÉBLOQUER";var g=document.createElement("div");g.className="inv-grid brawl";reste.forEach(function(s){var pass=s.id==="skull";var b=document.createElement("button");b.type="button";b.className="inv-brawl locked";b.innerHTML="<span class='br-face'><img alt='' src='carte-"+s.id+".webp'><strong></strong></span><span class='br-lock'><span></span><i aria-hidden='true'>🔒</i></span>";b.querySelector("strong").textContent=s.name;b.querySelector(".br-lock span").textContent=pass?"Palier 30 du Retrac Pass":"Ouvre des boîtes pour débloquer";b.addEventListener("click",function(){close(true);var f=pass?window.openPass:window.openShop;if(f)f()});g.appendChild(b)});body.appendChild(titre);body.appendChild(g)})();
 
         if (count < 1 || (!sec.hasNone && count < 2)) {
             var hint = document.createElement("div");

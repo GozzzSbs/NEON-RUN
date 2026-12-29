@@ -84,3 +84,10 @@
 /* capes : modèle 3D du jeu */
 #inventory-screen .inv-thumb.cape{height:190px}
 #inventory-screen .inv-thumb.cape canvas{display:block;height:190px;width:auto;max-width:100%;object-fit:contain}
+
+/* personnages pas encore débloqués */
+#inventory-screen .inv-lock-title{margin:26px 0 16px;padding-top:14px;border-top:4px solid #05040c;text-align:center;font:400 18px 'Lilita One',system-ui,sans-serif;letter-spacing:1px;color:#fff;text-shadow:0 2px 0 #000}
+#inventory-screen .inv-brawl.locked .br-face img{filter:brightness(.32) saturate(.7)}
+#inventory-screen .br-lock{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 10px;font-size:14px;line-height:1.2;color:#cfcbe8}
+#inventory-screen .br-lock span{flex:1}
+#inventory-screen .br-lock i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#8d86a8;border:3px solid #05040c;font-style:normal;font-size:17px}
