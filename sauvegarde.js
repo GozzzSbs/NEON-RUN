@@ -28,6 +28,27 @@
     }
     // une progression vide ne doit jamais écraser une vraie
     function vide(d) { return !d || ["neonTrophies", "neonWallet", "neonCoins", "neonDiamonds", "neonRankedGames"].every(function (k) { return !(Number(d[k]) > 0); }); }
+    // les compteurs de parties ne font que monter : ils disent quel côté a la progression la plus récente
+    function lire(t) { try { return JSON.parse(t) || {}; } catch (e) { return {}; } }
+    function enAvance(a, b) {
+        var ga = lire(a.neonSkinGames), gb = lire(b.neonSkinGames);
+        return {
+            rang: Number(a.neonRankedGames || 0) > Number(b.neonRankedGames || 0),
+            persos: Object.keys(ga).filter(function (id) { return ga[id] > (gb[id] || 0); })
+        };
+    }
+    // progression en ligne, sans perdre les rangs gagnés ici mais jamais arrivés en ligne
+    function fusionner(local, distant) {
+        var d = Object.assign({}, distant), a = enAvance(local, distant);
+        if (a.rang) { d.neonTrophies = local.neonTrophies; d.neonRankedGames = local.neonRankedGames; }
+        if (a.persos.length) {
+            var t = lire(d.neonSkinTrophies), g = lire(d.neonSkinGames);
+            var tl = lire(local.neonSkinTrophies), gl = lire(local.neonSkinGames);
+            a.persos.forEach(function (id) { t[id] = tl[id] || 0; g[id] = gl[id]; });
+            d.neonSkinTrophies = JSON.stringify(t); d.neonSkinGames = JSON.stringify(g);
+        }
+        return d;
+    }
     function relancer() { recharge = true; location.reload(); }
 
     // appelée au démarrage, à la connexion et à l'inscription ; renvoie true si la page se recharge
@@ -57,11 +78,13 @@
             var rangee = {};
             try { rangee = JSON.parse(localStorage.getItem("neonSave:" + id)) || {}; } catch (e) {}
             if (ligne && rangee.neonSaveStamp !== ligne.updated_at)
-                rangee = Object.assign({}, ligne.data, { neonSaveStamp: ligne.updated_at });
+                rangee = Object.assign(fusionner(rangee, ligne.data), { neonSaveStamp: ligne.updated_at });
             remplacer(rangee);
         } else if (ligne && localStorage.getItem("neonSaveStamp") !== ligne.updated_at) {
             // le compte a avancé sur un autre appareil
-            remplacer(Object.assign({}, ligne.data, { neonSaveStamp: ligne.updated_at }));
+            var recue = ancien === id ? fusionner(photo(), ligne.data) : Object.assign({}, ligne.data);
+            recue.neonSaveStamp = ligne.updated_at;
+            remplacer(recue);
         } else {
             localStorage.setItem("neonOwner", id);
             uid = id; enLigne = !res.error; dernier = ligne ? sansDate(ligne.data) : "";
@@ -102,6 +125,13 @@
         var enBase = sansDate(res.data.data);
         if (enBase === sansDate(photo()) || envoyes.indexOf(enBase) >= 0) {
             // c'était notre propre envoi : on reprend juste sa date
+            localStorage.setItem("neonSaveStamp", res.data.updated_at);
+            dernier = enBase;
+            return;
+        }
+        // ce navigateur a joué plus de parties que la base : on garde sa progression et on la renvoie
+        var ici = photo();
+        if (enAvance(ici, res.data.data).rang && !enAvance(res.data.data, ici).persos.length) {
             localStorage.setItem("neonSaveStamp", res.data.updated_at);
             dernier = enBase;
             return;
