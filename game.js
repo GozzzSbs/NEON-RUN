@@ -6803,7 +6803,7 @@ const SHOP_CATALOG = {
     },
     {
         id: "krp",
-        name: "KRP",
+        name: "KRIPTIXX CAPE",
         price: 700,
         currency: "diamonds",
         color: 0xffffff,
