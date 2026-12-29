@@ -595,11 +595,83 @@
         // LOBBY DE PRINCE K (boucle de 12 s) : montre, bâillement, pied qui tape
         function lobbyPrince(O){var w=fade(O,1,4.6),y=fade(O,5,8.2),h=fade(O,8.6,11.6),b=Math.sin(O*Math.PI),tap=h*Math.max(0,Math.sin(O*Math.PI*4));at(STAND);rot(bones.LowerSpine,X,.02+.02*b+.08*w-.16*y);rot(bones.LowerSpine,Z,.04*Math.sin(O*Math.PI*.5)*(1-w)*(1-y));rot(bones.Head,Y,.42*w-.12*y+.25*Math.sin(O*Math.PI*.5)*h);rot(bones.Head,X,.3*w-.32*y+.04*b);rot(bones.Head,Z,.1*y);[["L",1],["R",-1]].forEach(function(S){var n=S[0],s=S[1];var t=n==="L"?tap:0;leg(n,s,.3*t,-.1*t,.09);var U=[s*.28,-1,.03],F=[s*.1,-1,.22];function go(k,u,f){U=U.map(function(v,i){return mix(v,u[i],k)});F=F.map(function(v,i){return mix(v,f[i],k)})}if(n==="L"){go(w,[.35,-.85,.38],[-.8,.38,.55]);go(y,[.9,.15,-.1],[.35,.95,0])}else{go(y,[-.3,-.6,.72],[.72,.66,.2])}go(h,[s*.75,-.65,-.12],[-s*.75,-.62,.2]);aim(bones[n+"_Shoulder"],bones[n+"_Elbow"],U[0],U[1],U[2]);aim(bones[n+"_Elbow"],bones[n+"_Hand"],F[0],F[1],F[2]);aim(bones[n+"_Hand"],bones[n+"_HandTip"],F[0],F[1],F[2])});place(null);placeCape(.18)}
 
+        // LOBBY SQUELETTE et SKULL : chorégraphies propres à chacun (boucles de 12 s)
+        var lobbyOs=(function(rot,X,Y,Z,aim,leg,place,cape,fade,mix,smooth,bones,pose,inner,height){
+            function bras(n,u,f){
+                aim(bones[n+"_Shoulder"],bones[n+"_Elbow"],u[0],u[1],u[2]);
+                aim(bones[n+"_Elbow"],bones[n+"_Hand"],f[0],f[1],f[2]);
+                aim(bones[n+"_Hand"],bones[n+"_HandTip"],f[0],f[1],f[2]);
+            }
+            function vers(a,b,k){return a.map(function(v,i){return mix(v,b[i],k);});}
+            function cote(fn){fn("L",1);fn("R",-1);}
+            function fin(dy){
+                place(null);
+                if(dy){inner.position.y+=dy*height/3;inner.updateMatrixWorld(true);}
+                cape(.18);
+            }
+            return {
+                // bras qui ballottent, marche de zombie, tête qui fait un tour, effondrement puis remise en place
+                squelette:function(t){
+                    var zombie=fade(t,2,5),tour=fade(t,5.1,7.3),chute=fade(t,7.6,10);
+                    var secoue=fade(t,10,11.7),bal=Math.sin(t*Math.PI),pas=Math.sin(t*Math.PI*2);
+                    var clac=secoue*Math.sin(t*38);
+                    pose();
+                    rot(bones.LowerSpine,X,.08+.12*zombie+.85*chute);
+                    rot(bones.LowerSpine,Z,.06*bal*(1-chute)+.1*zombie*pas+.12*clac);
+                    rot(bones.Head,Y,Math.PI*2*smooth(Math.max(0,Math.min(1,(t-5.3)/1.8))));
+                    rot(bones.Head,X,.5*chute);
+                    rot(bones.Head,Z,.16*bal*(1-tour)*(1-chute)+.3*zombie*Math.sin(t*5)-.2*clac);
+                    cote(function(n,s){
+                        var marche=zombie*Math.max(0,s*pas);
+                        leg(n,s,.5*marche+.75*chute,.5*marche-.8*marche-.75*chute,.1);
+                        var u=[s*.25,-1,.14*s*bal],f=[s*.12,-1,.25*s*bal];
+                        u=vers(u,[s*.2,-.05+.3*s*pas,1],zombie);
+                        f=vers(f,[0,-.35+.3*s*pas,1],zombie);
+                        u=vers(u,[s*.85,-.5,.1],tour);
+                        f=vers(f,[s*.3,.95,.2],tour);
+                        u=vers(u,[s*.15,-1,.55],chute);
+                        f=vers(f,[s*.05,-1,.6],chute);
+                        u=vers(u,[s,.15+.4*clac,.1],secoue);
+                        f=vers(f,[s*.6,.2-.8*clac,.3],secoue);
+                        bras(n,u,f);
+                    });
+                    fin(.08*secoue*Math.abs(Math.sin(t*19)));
+                },
+                // bras croisés en hochant la tête, dab, air guitar, puis te montre du doigt
+                skull:function(t){
+                    var dab=fade(t,3.2,5.4),gui=fade(t,5.7,9),vise=fade(t,9.3,11.7);
+                    var calme=1-Math.max(dab,gui,vise),rythme=Math.abs(Math.sin(t*Math.PI*2));
+                    var gratte=Math.sin(t*22);
+                    pose();
+                    rot(bones.LowerSpine,X,-.05*calme+.3*dab-.18*gui+.08*vise);
+                    rot(bones.LowerSpine,Z,.05*Math.sin(t*Math.PI*.5)*calme-.15*dab);
+                    rot(bones.LowerSpine,Y,.3*gui-.25*vise);
+                    rot(bones.Head,X,.14*calme*rythme+.35*dab+.3*gui*rythme);
+                    rot(bones.Head,Y,-.35*dab+.18*vise);
+                    rot(bones.Head,Z,.14*vise);
+                    cote(function(n,s){
+                        var tape=s<0?calme*Math.max(0,Math.sin(t*Math.PI*4)):0;
+                        leg(n,s,.22*tape+.15*gui*rythme,-.1*tape-.15*gui*rythme,.08+.14*gui+.08*dab);
+                        var u=[s*.6,-.75,.4],f=[-s,s>0?.35:.1,s>0?.42:.25];
+                        u=vers(u,s>0?[.85,.5,.1]:[.25,.1,1],dab);
+                        f=vers(f,s>0?[.85,.55,.05]:[.9,.4,.3],dab);
+                        u=vers(u,s>0?[.75,-.5,.35]:[-.45,-.8,.3],gui);
+                        f=vers(f,s>0?[.7,.3,.45]:[.8,-.1+.4*gratte,.6],gui);
+                        u=vers(u,s>0?[.75,-.65,-.1]:[-.2,-.05,1],vise);
+                        f=vers(f,s>0?[-.75,-.55,.1]:[0,.08,1],vise);
+                        bras(n,u,f);
+                    });
+                    fin(0);
+                }
+            };
+        })(rot, X, Y, Z, aim, leg, place, placeCape, fade, mix, smooth, bones, function () { at(STAND); }, inner, height);
+
         // toute la chorégraphie, en boucle (menu, boutique)
         var time = 0;
         function show(dt) {
             time = (time + dt) % clip.duration;
             if (kareem) { lobby(time); return; }
+            if (lobbyOs[kind]) { lobbyOs[kind](time); return; }
             if (tricky) { lobbyTricky(time); return; }
             if (kind === "prince") { lobbyPrince(time); return; } if (jake) { lobbyJake(time); return; }
             at(time);
@@ -609,7 +681,7 @@
 
         show(0);
         return { model: root, head: head, capeAnchor: capeAnchor, run: run, jump: jump, float: float, slide: slide, show: show,
-                 still: function () { if (kareem) { lobby(0); return; } if (tricky) { lobbyTricky(0); return; } if (kind === "prince") { lobbyPrince(0); return; } if (jake) { lobbyJake(0); return; } at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
+                 still: function () { if (kareem) { lobby(0); return; } if (lobbyOs[kind]) { lobbyOs[kind](0); return; } if (tricky) { lobbyTricky(0); return; } if (kind === "prince") { lobbyPrince(0); return; } if (jake) { lobbyJake(0); return; } at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
     }
 
     window.NinjaSkin = { file: "ninja.glb", create: create };
