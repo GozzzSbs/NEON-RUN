@@ -19,3 +19,5 @@ Musique japonaise (japon-music.mp3) : "Shizuka" par AERØHEAD (https://soundclou
 
 
 Torii de l'open world : "Torii Gate" par keatura (https://sketchfab.com/3d-models/torii-gate-a0e0c834e2df4687b30faab1c75f8d9f), licence CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/), placé deux fois et redimensionné.
+
+"Prince K (Old Look)" (https://sketchfab.com/3d-models/prince-k-old-look-4a4eefb840154581b333a98fb21e96ca) par Miriam "Mir" Mendelsohn (https://sketchfab.com/kmorganc1), licence CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Squelette et animations ajoutés.

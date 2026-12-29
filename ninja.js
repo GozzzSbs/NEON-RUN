@@ -17,7 +17,7 @@
                   legCut: 0.36, lx: 0.055, ly: 0.38, kx: 0.061, ky: 0.222, fx: 0.063, fy: 0.042, ty: 0.02, boot: 0.06 },
         skull:  { hips: 0.43, head: 0.710, headCut: 0.695, armY: 0.601, armCut: 0.545, sh: 0.09, el: 0.178, ha: 0.280, tip: 0.368,
                   legCut: 0.44, lx: 0.045, ly: 0.41, kx: 0.071, ky: 0.265, fx: 0.090, fy: 0.085, ty: 0.03, boot: 0.115 },
-        jake:   { hips: 0.43, head: 0.71, headCut: 0.695, armY: 0.66, armCut: 0.58, sh: 0.095, el: 0.225, ha: 0.352, tip: 0.47,
+        prince:{headW:.2,hips:.41,head:.70,headCut:.69,armY:.653,armCut:.57,sh:.10,el:.23,ha:.365,tip:.49,legCut:.40,lx:.065,ly:.39,kx:.075,ky:.245,fx:.082,fy:.085,ty:.03,boot:.07},jake:   { hips: 0.43, head: 0.71, headCut: 0.695, armY: 0.66, armCut: 0.58, sh: 0.095, el: 0.225, ha: 0.352, tip: 0.47,
                   legCut: 0.43, lx: 0.07, ly: 0.41, kx: 0.078, ky: 0.26, fx: 0.087, fy: 0.11, ty: 0.035, boot: 0.155 }
     };
 
@@ -69,7 +69,7 @@
         for (var i = 0; i < pos.count; i++) {
             var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ax = Math.abs(x);
             var n = x > 0 ? "L_" : "R_", a = "Root", b = "Root", t = 0;
-            if (y > m.headCut) { a = b = "Head"; }
+            if (y > m.headCut && Math.abs(x) < (m.headW || 9)) { a = b = "Head"; }
             else if (y > m.armCut && ax > m.sh - 0.016) {            // bras
                 if (ax < (m.sh + m.el) / 2) { a = "LowerSpine"; b = n + "Shoulder"; t = ramp(m.sh - 0.016, m.sh + 0.029, ax); }
                 else if (ax < (m.el + m.ha) / 2) { a = n + "Shoulder"; b = n + "Elbow"; t = ramp(m.el - 0.02, m.el + 0.02, ax); }
@@ -106,7 +106,7 @@
     function create(gltf, height, kind) {
         var kareem = kind === "kareem"; // même squelette logique, mêmes animations de jeu
         var tricky = kind === "tricky" || kind === "squelette" || kind === "skull", jake = kind === "jake";
-        var built = tricky || jake; // squelette fabriqué ici
+        var built = tricky || jake || kind === "prince"; // squelette fabriqué ici
         var scene = built ? rigStatic(gltf.scene, RIGS[kind]) : gltf.scene, root = new THREE.Group(), inner = new THREE.Group();
         var k = height / TALL;
         inner.scale.setScalar(k);
@@ -592,13 +592,16 @@
             placeCape(0.18);
         }
 
+        // LOBBY DE PRINCE K (boucle de 12 s) : montre, bâillement, pied qui tape
+        function lobbyPrince(O){var w=fade(O,1,4.6),y=fade(O,5,8.2),h=fade(O,8.6,11.6),b=Math.sin(O*Math.PI),tap=h*Math.max(0,Math.sin(O*Math.PI*4));at(STAND);rot(bones.LowerSpine,X,.02+.02*b+.08*w-.16*y);rot(bones.LowerSpine,Z,.04*Math.sin(O*Math.PI*.5)*(1-w)*(1-y));rot(bones.Head,Y,.42*w-.12*y+.25*Math.sin(O*Math.PI*.5)*h);rot(bones.Head,X,.3*w-.32*y+.04*b);rot(bones.Head,Z,.1*y);[["L",1],["R",-1]].forEach(function(S){var n=S[0],s=S[1];var t=n==="L"?tap:0;leg(n,s,.3*t,-.1*t,.09);var U=[s*.28,-1,.03],F=[s*.1,-1,.22];function go(k,u,f){U=U.map(function(v,i){return mix(v,u[i],k)});F=F.map(function(v,i){return mix(v,f[i],k)})}if(n==="L"){go(w,[.35,-.85,.38],[-.8,.38,.55]);go(y,[.9,.15,-.1],[.35,.95,0])}else{go(y,[-.3,-.6,.72],[.72,.66,.2])}go(h,[s*.75,-.65,-.12],[-s*.75,-.62,.2]);aim(bones[n+"_Shoulder"],bones[n+"_Elbow"],U[0],U[1],U[2]);aim(bones[n+"_Elbow"],bones[n+"_Hand"],F[0],F[1],F[2]);aim(bones[n+"_Hand"],bones[n+"_HandTip"],F[0],F[1],F[2])});place(null);placeCape(.18)}
+
         // toute la chorégraphie, en boucle (menu, boutique)
         var time = 0;
         function show(dt) {
             time = (time + dt) % clip.duration;
             if (kareem) { lobby(time); return; }
             if (tricky) { lobbyTricky(time); return; }
-            if (jake) { lobbyJake(time); return; }
+            if (kind === "prince") { lobbyPrince(time); return; } if (jake) { lobbyJake(time); return; }
             at(time);
             inner.position.set(-CX * k, -GROUND * k, -CZ * k);
             placeCape(0.18);
@@ -606,7 +609,7 @@
 
         show(0);
         return { model: root, head: head, capeAnchor: capeAnchor, run: run, jump: jump, float: float, slide: slide, show: show,
-                 still: function () { if (kareem) { lobby(0); return; } if (tricky) { lobbyTricky(0); return; } if (jake) { lobbyJake(0); return; } at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
+                 still: function () { if (kareem) { lobby(0); return; } if (tricky) { lobbyTricky(0); return; } if (kind === "prince") { lobbyPrince(0); return; } if (jake) { lobbyJake(0); return; } at(STAND); inner.position.set(-CX * k, -GROUND * k, -CZ * k); placeCape(0.18); } };
     }
 
     window.NinjaSkin = { file: "ninja.glb", create: create };
