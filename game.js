@@ -5537,6 +5537,7 @@ paused = false;
 stopNoCoinTimer();
 // XP gagnée à la fin de la partie
 addPassXP(10 + Math.floor(score / 100));
+saveDistanceRecord().catch(console.error);
 saveScoreToSupabase().catch(error => {
     console.error("Erreur lors de la sauvegarde :", error);
 });
@@ -5564,6 +5565,24 @@ saveScoreToSupabase().catch(error => {
 // ======================================================
 // SAUVEGARDE DU SCORE DANS SUPABASE
 // ======================================================
+
+// record de mètres, un par mode : Blitz, Normal (sans pièces) et Lave
+async function saveDistanceRecord() {
+    const pseudo = localStorage.getItem("neonPlayerPseudo");
+    if (!supabaseClient || !pseudo || pseudo.trim() === "" || pseudo === "TON_PSEUDO") return;
+    if (window.neonDuel || (selectedMode !== "nocoin" && selectedMode !== "lava")) return;
+    const mode = window.neonBlitz ? "m_blitz" : selectedMode === "lava" ? "m_lave" : "m_normal";
+    const meters = Math.floor(distanceRun);
+    const level = window.difficulty || difficulty;
+    const old = await supabaseClient.from("neon_scores").select("score")
+        .eq("player_pseudo", pseudo).eq("game_mode", mode);
+    if (old.error) return console.error("Record de mètres :", old.error);
+    if (old.data.some(s => Number(s.score) >= meters)) return;
+    const res = await supabaseClient.from("neon_scores").insert([{
+        player_pseudo: pseudo, score: meters, coins: 0, game_mode: mode, difficulty: level, time_seconds: null
+    }]);
+    if (res.error) console.error("Record de mètres :", res.error);
+}
 
 async function saveScoreToSupabase() {
 

@@ -476,8 +476,9 @@
         }
         stat("Trophées", "🏆 " + trophees);
         stat("Parties jouées", parties);
-        stat("Record classique", res[3].error ? "—" : best("classic", "score"));
-        stat("Record no coin", res[3].error ? "—" : best("nocoin", "time_seconds").toFixed(2) + " s");
+        [["Blitz", "m_blitz"], ["Normal", "m_normal"], ["Lave", "m_lave"]].forEach(function (m) {
+            stat("Record " + m[0], res[3].error ? "—" : best(m[1], "score") + " m");
+        });
         stat("Diamants", look ? "💎 " + look.diamonds : "—");
 
         var road = el("div", undefined, "rk-road");
@@ -678,8 +679,10 @@
         }
         stat("Trophées", "🏆 " + playerTrophies);
         stat("Parties jouées", games());
-        var classic = stat("Record classique", "…");
-        var noCoin = stat("Record no coin", "…");
+        var records = [["Blitz", "m_blitz"], ["Normal", "m_normal"], ["Lave", "m_lave"]].map(function (m) {
+            return { mode: m[1], box: stat("Record " + m[0], "…") };
+        });
+        function sansRecords() { records.forEach(function (x) { x.box.textContent = "—"; }); }
         stat("Diamants", "💎 " + Number(localStorage.getItem("neonDiamonds") || 0));
 
         // photo de profil : un clic passe de Kareem à Ninja, sans toucher au skin joué
@@ -719,15 +722,14 @@
         screen.append(left, right, back);
         document.body.appendChild(screen);
 
-        if (!supabaseClient) { classic.textContent = noCoin.textContent = "—"; return; }
+        if (!supabaseClient) { sansRecords(); return; }
         supabaseClient.from("neon_scores").select("score, time_seconds, game_mode").eq("player_pseudo", pseudo).then(function (res) {
-            if (res.error) { classic.textContent = noCoin.textContent = "—"; return; }
+            if (res.error) { sansRecords(); return; }
             function best(mode, key) {
                 return Math.max.apply(null, [0].concat(res.data.filter(function (x) { return x.game_mode === mode; })
                     .map(function (x) { return Number(x[key]) || 0; })));
             }
-            classic.textContent = best("classic", "score");
-            noCoin.textContent = best("nocoin", "time_seconds").toFixed(2) + " s";
+            records.forEach(function (x) { x.box.textContent = best(x.mode, "score") + " m"; });
         });
     }
     window.openAccount = openProfile;
