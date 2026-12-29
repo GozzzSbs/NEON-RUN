@@ -637,30 +637,31 @@
                     });
                     fin(.08*secoue*Math.abs(Math.sin(t*19)));
                 },
-                // bras croisés en hochant la tête, dab, lève les bras en V, puis te montre du doigt
+                // pas de danse, tour sur lui-même, accroupi, puis haussement d'épaules (bras toujours bas)
                 skull:function(t){
-                    var dab=fade(t,3.2,5.4),muscle=fade(t,5.7,9),vise=fade(t,9.3,11.7);
-                    var calme=1-Math.max(dab,muscle,vise),rythme=Math.abs(Math.sin(t*Math.PI*2));
+                    var pas=fade(t,1.4,4.6),tour=fade(t,4.8,6.8),bas=fade(t,7,9.4),bof=fade(t,9.7,11.6);
+                    var temps=t*Math.PI*2.5,balance=Math.sin(temps),rebond=Math.abs(balance);
                     pose();
-                    rot(bones.LowerSpine,X,-.05*calme+.3*dab-.1*muscle+.08*vise);
-                    rot(bones.LowerSpine,Z,.05*Math.sin(t*Math.PI*.5)*calme-.15*dab);
-                    rot(bones.LowerSpine,Y,.3*muscle*Math.sin(t*Math.PI)-.25*vise);
-                    rot(bones.Head,X,.14*calme*rythme+.35*dab-.1*muscle);
-                    rot(bones.Head,Y,-.35*dab+.18*vise);
-                    rot(bones.Head,Z,.14*vise);
+                    rot(bones.LowerSpine,X,.03+.08*pas*rebond+.4*bas);
+                    rot(bones.LowerSpine,Y,.3*pas*balance);
+                    rot(bones.LowerSpine,Z,.04*Math.sin(t*Math.PI*.5)+.1*pas*balance);
+                    rot(bones.Head,X,-.25*bas+.12*bas*Math.sin(t*Math.PI*3));
+                    rot(bones.Head,Y,.4*Math.sin(t*Math.PI*.5)*(1-pas)*(1-bas)*(1-bof));
+                    rot(bones.Head,Z,-.12*pas*balance+.25*bof);
                     cote(function(n,s){
-                        var tape=s<0?calme*Math.max(0,Math.sin(t*Math.PI*4)):0;
-                        leg(n,s,.22*tape,-.1*tape,.08+.12*muscle+.08*dab);
-                        var u=[s*.6,-.75,.4],f=[-s,s>0?.35:.1,s>0?.42:.25];
-                        u=vers(u,s>0?[.85,.5,.1]:[.25,.1,1],dab);
-                        f=vers(f,s>0?[.85,.55,.05]:[.9,.4,.3],dab);
-                        u=vers(u,[s,.3,.2],muscle);
-                        f=vers(f,[s*.8,.65,.25],muscle);
-                        u=vers(u,s>0?[.75,-.65,-.1]:[-.2,-.05,1],vise);
-                        f=vers(f,s>0?[-.75,-.55,.1]:[0,.08,1],vise);
+                        var leve=pas*Math.max(0,s*balance);
+                        leg(n,s,.8*leve+1.15*bas,-.4*leve-.55*bas,.08+.1*bas);
+                        var u=[s*.25,-1,.03],f=[s*.1,-1,.2];
+                        u=vers(u,[s*.35,-1,.1-.3*s*balance],pas);
+                        f=vers(f,[s*.2,-.5,.7-.4*s*balance],pas);
+                        u=vers(u,[s*.3,-.7,.65],bas);
+                        f=vers(f,[-s*.1,-.35,1],bas);
+                        u=vers(u,[s*.5,-.85,.05],bof);
+                        f=vers(f,[s*.9,-.2,.45],bof);
                         bras(n,u,f);
                     });
-                    fin(0);
+                    rot(bones.Root,Y,Math.PI*2*smooth(Math.max(0,Math.min(1,(t-5)/1.6))));
+                    fin(.05*pas*rebond+.02*bof);
                 }
             };
         })(rot, X, Y, Z, aim, leg, place, placeCape, fade, mix, smooth, bones, function () { at(STAND); }, inner, height);
