@@ -72,19 +72,6 @@ const camera = new THREE.PerspectiveCamera(
     0.1,
     400
 );
-// écran étiré (Réglages) : élargit l'image 3D, jusqu'à 1,5 fois à 100 %
-function etirerCamera(cam) {
-    const calculer = cam.updateProjectionMatrix.bind(cam);
-    cam.updateProjectionMatrix = function () {
-        calculer();
-        const e = window.NeonSettings ? window.NeonSettings.get().stretch : 0;
-        this.projectionMatrix.elements[0] *= 1 + 0.5 * e;
-        this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
-    };
-    cam.updateProjectionMatrix();
-    window.addEventListener("neon-settings", function () { cam.updateProjectionMatrix(); });
-}
-etirerCamera(camera);
 
 camera.position.set(0, 5, 9);
 camera.lookAt(0, 1.5, -20);

@@ -46,6 +46,15 @@
         return k ? keyLabel(k) : "—";
     }
 
+    // écran étiré : on élargit directement l'image (lobby, partie, open world), les boutons ne bougent pas
+    var styleEtire = document.createElement("style");
+    styleEtire.textContent = "#nr2Stage,#nr2Bg,#game,.neon-etire{scale:var(--etire,1) 1}" +
+        "#menu.nr2.inv-open #nr2Stage{transform:translateX(calc(-22vw / var(--etire,1)))}" +
+        "html,body{overflow-x:hidden}";
+    document.head.appendChild(styleEtire);
+    function etirer() { document.documentElement.style.setProperty("--etire", 1 + 3 * cfg.stretch); }
+    etirer();
+
     function updateHints() {
         var hint = document.getElementById("keysHint");
         if (hint) hint.textContent = firstKey("left") + "/" + firstKey("right") + " : VOIES · " + firstKey("jump") + " : SAUTER · " + firstKey("slide") + " : GLISSER";
@@ -63,6 +72,7 @@
 
     function save(what) {
         try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {}
+        etirer();
         updateHints();
         window.dispatchEvent(new CustomEvent("neon-settings", { detail: { what: what || "all" } }));
     }

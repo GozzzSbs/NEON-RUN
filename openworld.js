@@ -244,7 +244,7 @@
     function build() {
         ui = document.createElement("div");
         ui.style.cssText = "position:fixed;inset:0;z-index:9000;background:#1b2350;display:none;touch-action:none;user-select:none;font-family:'Lilita One',sans-serif;color:#fff";
-        ui.innerHTML = '<canvas style="width:100%;height:100%;display:block"></canvas>' +
+        ui.innerHTML = '<canvas class="neon-etire" style="width:100%;height:100%;display:block"></canvas>' +
             '<button data-x style="position:absolute;top:14px;left:14px;padding:10px 18px;border:0;border-radius:99px;background:#c41f38;color:#fff;font:inherit;font-size:18px">← LOBBY</button>' +
             '<div style="position:absolute;top:16px;left:0;right:0;text-align:center;font-size:22px;text-shadow:0 2px 3px #000;pointer-events:none">⛩️ JAPON 🌙</div>' +
             '<div data-online style="position:absolute;top:62px;left:16px;text-shadow:0 2px 3px #000"></div>' +
@@ -258,7 +258,7 @@
         renderer.outputEncoding = THREE.sRGBEncoding;
         scene = new THREE.Scene();
         scene.background = new THREE.Color(HORIZON);
-        camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600); etirerCamera(camera);
+        camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
         scene.add(new THREE.HemisphereLight(0x6c7fd0, 0x2a2038, 0.7));
         sun = new THREE.DirectionalLight(0x9fb4ff, 0.55); sun.position.copy(SUN); scene.add(sun); scene.add(sun.target);
         renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
