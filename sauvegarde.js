@@ -88,21 +88,28 @@
                 : await table.insert({ user_id: uid, data: data, updated_at: maintenant }).select("updated_at");
             if (res.error) console.warn("Sauvegarde en ligne :", res.error.message);
             else if (res.data.length) { localStorage.setItem("neonSaveStamp", res.data[0].updated_at); dernier = texte; }
-            else if (!(typeof running !== "undefined" && running)) await changerCompte(uid, localStorage.getItem("neonPlayerPseudo"));
+            else await rattraper();
         } finally { envoiEnCours = false; }
     }
 
-    // un autre navigateur a-t-il enregistré depuis ? si oui, on reprend sa version
-    async function verifier() {
-        if (!uid || !enLigne || recharge || envoiEnCours || document.hidden || (typeof running !== "undefined" && running)) return;
-        envoiEnCours = true;
-        try {
-            var res = await supabaseClient.from("neon_saves").select("updated_at").eq("user_id", uid).maybeSingle();
-            var stamp = localStorage.getItem("neonSaveStamp");
-            if (!res.error && res.data && res.data.updated_at !== stamp && !(typeof running !== "undefined" && running))
-                await changerCompte(uid, localStorage.getItem("neonPlayerPseudo"));
-        } catch (e) { console.warn("Sauvegarde :", e); }
-        finally { envoiEnCours = false; }
+    // l'enregistrement en ligne a changé : on ne recharge jamais la page en cours de jeu
+    async function rattraper() {
+        var res = await supabaseClient.from("neon_saves").select("data, updated_at").eq("user_id", uid).maybeSingle();
+        if (res.error || !res.data) return;
+        var enBase = sansDate(res.data.data);
+        if (enBase === sansDate(photo()) || enBase === envoye) {
+            // c'était notre propre envoi : on reprend juste sa date
+            localStorage.setItem("neonSaveStamp", res.data.updated_at);
+            dernier = enBase;
+            return;
+        }
+        // un autre appareil a joué : on n'écrase rien, sa progression sera chargée au prochain lancement
+        enLigne = false;
+        var b = document.createElement("div");
+        b.textContent = "Tu as joué sur un autre appareil : relance le jeu quand tu veux pour récupérer ta progression (clique pour fermer)";
+        b.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:100003;width:max-content;max-width:92vw;background:#c41f38;color:#fff;border-radius:12px;padding:10px 18px;font:17px 'Lilita One',system-ui;text-align:center;cursor:pointer";
+        b.onclick = function () { b.remove(); };
+        document.body.appendChild(b);
     }
 
     // prévient quand ce navigateur n'est pas connecté au compte du joueur : rien n'est alors envoyé
@@ -134,8 +141,5 @@
     }
     demarrer();
     setInterval(envoyer, 5000);
-    setInterval(verifier, 15000);
-    window.addEventListener("focus", verifier);
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) verifier(); });
     document.addEventListener("visibilitychange", function () { if (document.hidden) envoyer(); });
 })();
