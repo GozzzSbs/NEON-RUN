@@ -3,7 +3,7 @@
 (function () {
     "use strict";
     // réglages de l'appareil : communs à tous les comptes
-    var APPAREIL = ["neonSettings", "neonMuted", "neonPlayerPseudo", "neonPseudo", "neonOwner", "neonSaveEnvois"];
+    var APPAREIL = ["neonSettings", "neonMuted", "neonPlayerPseudo", "neonPseudo", "neonOwner", "neonSaveEnvois", "neonSaveBase"];
     var lus = [];
     try { lus = JSON.parse(localStorage.getItem("neonSaveEnvois")) || []; } catch (e) {}
     var uid = null, pret = false, enLigne = false, dernier = "", recharge = false, envoiEnCours = false, envoyes = lus; // les derniers envois, gardés même si le jeu est fermé avant la réponse
@@ -49,6 +49,22 @@
         }
         return d;
     }
+    // dernière version commune à ce navigateur et à la base
+    function noter(id, texte) {
+        dernier = texte;
+        try { localStorage.setItem("neonSaveBase", JSON.stringify({ u: id, d: texte })); } catch (e) {}
+    }
+    // ce qui a été changé ici (cape, traînée...) est gardé, le reste vient de la base
+    function melanger(id, local, distant) {
+        var note = lire(localStorage.getItem("neonSaveBase"));
+        if (note.u !== id || !note.d) return Object.assign({}, distant);
+        var base = lire(note.d), d = Object.assign({}, distant);
+        Object.keys(Object.assign({}, base, local)).forEach(function (k) {
+            if (k === "neonSaveStamp" || local[k] === base[k]) return;
+            if (local[k] === undefined) delete d[k]; else d[k] = local[k];
+        });
+        return d;
+    }
     function relancer() { recharge = true; location.reload(); }
 
     // appelée au démarrage, à la connexion et à l'inscription ; renvoie true si la page se recharge
@@ -68,7 +84,7 @@
         // même compte et même progression (ou celle qu'on vient d'envoyer) : pas besoin de recharger
         if (ligne && ancien === id && (sansDate(ligne.data) === sansDate(photo()) || envoyes.indexOf(sansDate(ligne.data)) >= 0)) {
             localStorage.setItem("neonSaveStamp", ligne.updated_at);
-            uid = id; enLigne = true; dernier = sansDate(ligne.data);
+            uid = id; enLigne = true; noter(id, sansDate(ligne.data));
             return false;
         }
 
@@ -82,12 +98,14 @@
             remplacer(rangee);
         } else if (ligne && localStorage.getItem("neonSaveStamp") !== ligne.updated_at) {
             // le compte a avancé sur un autre appareil
-            var recue = ancien === id ? fusionner(photo(), ligne.data) : Object.assign({}, ligne.data);
+            var recue = ancien === id ? fusionner(photo(), melanger(id, photo(), ligne.data)) : Object.assign({}, ligne.data);
             recue.neonSaveStamp = ligne.updated_at;
             remplacer(recue);
+            noter(id, sansDate(ligne.data));
         } else {
             localStorage.setItem("neonOwner", id);
-            uid = id; enLigne = !res.error; dernier = ligne ? sansDate(ligne.data) : "";
+            uid = id; enLigne = !res.error; dernier = "";
+            if (ligne) noter(id, sansDate(ligne.data));
             return false;
         }
         localStorage.setItem("neonOwner", id);
@@ -113,7 +131,7 @@
                 ? await table.update({ data: data, updated_at: maintenant }).eq("user_id", uid).eq("updated_at", stamp).select("updated_at")
                 : await table.insert({ user_id: uid, data: data, updated_at: maintenant }).select("updated_at");
             if (res.error) console.warn("Sauvegarde en ligne :", res.error.message);
-            else if (res.data.length) { localStorage.setItem("neonSaveStamp", res.data[0].updated_at); dernier = texte; }
+            else if (res.data.length) { localStorage.setItem("neonSaveStamp", res.data[0].updated_at); noter(uid, texte); }
             else await rattraper();
         } finally { envoiEnCours = false; }
     }
@@ -126,14 +144,23 @@
         if (enBase === sansDate(photo()) || envoyes.indexOf(enBase) >= 0) {
             // c'était notre propre envoi : on reprend juste sa date
             localStorage.setItem("neonSaveStamp", res.data.updated_at);
-            dernier = enBase;
+            noter(uid, enBase);
+            return;
+        }
+        // personne n'a joué ailleurs (le serveur a juste retouché la ligne) : on garde nos changements
+        var note = lire(localStorage.getItem("neonSaveBase"));
+        if (note.u === uid && note.d && (lire(note.d).neonRankedGames || "0") === (res.data.data.neonRankedGames || "0")) {
+            var mix = melanger(uid, photo(), res.data.data);
+            mix.neonSaveStamp = res.data.updated_at;
+            remplacer(mix);
+            noter(uid, enBase);
             return;
         }
         // ce navigateur a joué plus de parties que la base : on garde sa progression et on la renvoie
         var ici = photo();
         if (enAvance(ici, res.data.data).rang && !enAvance(res.data.data, ici).persos.length) {
             localStorage.setItem("neonSaveStamp", res.data.updated_at);
-            dernier = enBase;
+            noter(uid, enBase);
             return;
         }
         // un autre appareil a joué : on n'écrase rien, sa progression sera chargée au prochain lancement
