@@ -52,7 +52,7 @@
         "#menu.nr2.inv-open #nr2Stage{transform:translateX(calc(-22vw / var(--etire,1)))}" +
         "html,body{overflow-x:hidden}";
     document.head.appendChild(styleEtire);
-    function etirer() { document.documentElement.style.setProperty("--etire", 1 + 3 * cfg.stretch); }
+    function etirer() { document.documentElement.style.setProperty("--etire", 1 + cfg.stretch); }
     etirer();
 
     function updateHints() {
