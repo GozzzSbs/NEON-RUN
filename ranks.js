@@ -309,6 +309,8 @@
             row(["#", "Joueur", "Rang", "Trophées", "Parties"], "rk-head");
             var me = localStorage.getItem("neonPlayerPseudo");
             var defs = typeof GIFT_EXTRA_ITEMS !== "undefined" ? GIFT_EXTRA_ITEMS.badge : [];
+            // mêmes totaux que sur le profil (tous les modes), classés par trophées
+            res.data.sort(function (a, b) { return b.total - a.total; });
             res.data.forEach(function (p, i) {
                 var name = el("b", p.pseudo);
                 (p.badges || []).forEach(function (id) {
@@ -325,7 +327,7 @@
                 img.src = "rank-" + r + ".webp";
                 img.alt = "";
                 rank.append(img, RANKS[r][0]);
-                row([String(i + 1), name, rank, p.trophies + " 🏆", String(p.games)], p.pseudo === me ? "me" : "");
+                row([String(i + 1), name, rank, p.total + " 🏆", String(p.total_games)], p.pseudo === me ? "me" : "");
                 voirAuClic(p.pseudo);
             });
             if (!res.data.length) list.appendChild(el("p", "Personne ici pour l'instant. Joue une partie pour être le premier."));
