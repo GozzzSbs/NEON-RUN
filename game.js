@@ -6254,7 +6254,8 @@ if (jumpVelocity < 0) {
             landingHeight = chuteLave ? NIVEAU_LAVE : hauteurLave();
         }
 
-        if (player.position.y <= landingHeight) {
+        // pendant le rebond on MONTE depuis la lave : pas d'atterrissage avant la redescente
+        if (player.position.y <= landingHeight && !(enRebond && jumpVelocity > 0)) {
             player.position.y = landingHeight;
             jumping = false;
             jumpVelocity = 0;
