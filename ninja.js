@@ -637,26 +637,25 @@
                     });
                     fin(.08*secoue*Math.abs(Math.sin(t*19)));
                 },
-                // bras croisés en hochant la tête, dab, air guitar, puis te montre du doigt
+                // bras croisés en hochant la tête, dab, lève les bras en V, puis te montre du doigt
                 skull:function(t){
-                    var dab=fade(t,3.2,5.4),gui=fade(t,5.7,9),vise=fade(t,9.3,11.7);
-                    var calme=1-Math.max(dab,gui,vise),rythme=Math.abs(Math.sin(t*Math.PI*2));
-                    var gratte=Math.sin(t*22);
+                    var dab=fade(t,3.2,5.4),muscle=fade(t,5.7,9),vise=fade(t,9.3,11.7);
+                    var calme=1-Math.max(dab,muscle,vise),rythme=Math.abs(Math.sin(t*Math.PI*2));
                     pose();
-                    rot(bones.LowerSpine,X,-.05*calme+.3*dab-.18*gui+.08*vise);
+                    rot(bones.LowerSpine,X,-.05*calme+.3*dab-.1*muscle+.08*vise);
                     rot(bones.LowerSpine,Z,.05*Math.sin(t*Math.PI*.5)*calme-.15*dab);
-                    rot(bones.LowerSpine,Y,.3*gui-.25*vise);
-                    rot(bones.Head,X,.14*calme*rythme+.35*dab+.3*gui*rythme);
+                    rot(bones.LowerSpine,Y,.3*muscle*Math.sin(t*Math.PI)-.25*vise);
+                    rot(bones.Head,X,.14*calme*rythme+.35*dab-.1*muscle);
                     rot(bones.Head,Y,-.35*dab+.18*vise);
                     rot(bones.Head,Z,.14*vise);
                     cote(function(n,s){
                         var tape=s<0?calme*Math.max(0,Math.sin(t*Math.PI*4)):0;
-                        leg(n,s,.22*tape+.15*gui*rythme,-.1*tape-.15*gui*rythme,.08+.14*gui+.08*dab);
+                        leg(n,s,.22*tape,-.1*tape,.08+.12*muscle+.08*dab);
                         var u=[s*.6,-.75,.4],f=[-s,s>0?.35:.1,s>0?.42:.25];
                         u=vers(u,s>0?[.85,.5,.1]:[.25,.1,1],dab);
                         f=vers(f,s>0?[.85,.55,.05]:[.9,.4,.3],dab);
-                        u=vers(u,s>0?[.75,-.5,.35]:[-.45,-.8,.3],gui);
-                        f=vers(f,s>0?[.7,.3,.45]:[.8,-.1+.4*gratte,.6],gui);
+                        u=vers(u,[s,.3,.2],muscle);
+                        f=vers(f,[s*.8,.65,.25],muscle);
                         u=vers(u,s>0?[.75,-.65,-.1]:[-.2,-.05,1],vise);
                         f=vers(f,s>0?[-.75,-.55,.1]:[0,.08,1],vise);
                         bras(n,u,f);
