@@ -3268,6 +3268,9 @@ let fondLave = 0;                // z du dernier wagon généré
 let prochainePiece = 0;
 let numeroRangee = 0;
 let numeroPiece = 0;
+let resteRangees = 3;            // rangées avant que le chemin change de voie
+let coteSuivant = 0;             // côté visé après la traversée du milieu
+let enSautAvant = false;         // pour repérer l'instant de l'atterrissage
 
 // ----- départ au sol + rampe vers les toits -----
 const RAMPE_BAS = 46, RAMPE_HAUT = 69;   // distance jusqu'au bas et au haut de la rampe
@@ -3376,13 +3379,20 @@ function poserPieces(z, ancienne) {
 function spawnLavaSegment(z) {
     numeroRangee++;
     const ancienne = voieSure;
-    if (numeroRangee > 3 && numeroRangee % 2 === 0) {
-        const choix = [voieSure - 1, voieSure + 1].filter(v => v >= 0 && v <= 2);
-        voieSure = choix[Math.floor(Math.random() * choix.length)];
+    // le chemin reste longtemps sur un côté (plus long qu'un saut), puis traverse vite vers l'autre
+    if (--resteRangees <= 0) {
+        if (voieSure === 1) {
+            voieSure = coteSuivant;
+            coteSuivant = 2 - coteSuivant;
+            resteRangees = Math.ceil(speed * 64 / WAGON_PAS) + 3; // 64 = durée d'un saut
+        } else {
+            voieSure = 1;
+            resteRangees = 1;
+        }
     }
     for (let voie = 0; voie < 3; voie++) {
         const protege = voie === voieSure || voie === ancienne;
-        createLavaPlatform(voie, z, numeroRangee > 3 && !protege && Math.random() < 0.85);
+        createLavaPlatform(voie, z, numeroRangee > 3 && !protege);
     }
     poserPieces(z, ancienne);
 }
@@ -3407,6 +3417,9 @@ function resetLavaPlatforms() {
     voieSure = 1;
     numeroRangee = 0;
     numeroPiece = 0;
+    resteRangees = 4;
+    coteSuivant = Math.random() < 0.5 ? 0 : 2;
+    enSautAvant = false;
     fondLave = -RAMPE_HAUT + WAGON_PAS / 2;
     prochainePiece = -18; // premières pièces au sol
     // au sol, avant la rampe : des pièces sur les côtés
@@ -3463,7 +3476,10 @@ function moveLavaPlatforms() {
     });
 
     remplirLave();
-    tempsDansLeVide = (jumping || toitSousLeJoueur()) ? 0 : tempsDansLeVide + 1;
+    // atterrir dans un trou = chute directe, sans pouvoir ressauter
+    if (jumping || toitSousLeJoueur()) tempsDansLeVide = 0;
+    else tempsDansLeVide = enSautAvant ? TOLERANCE_VIDE : tempsDansLeVide + 1;
+    enSautAvant = jumping;
 }
 
 const TOLERANCE_VIDE = 5;   // pas de jeu pendant lesquels on peut encore sauter
@@ -4874,6 +4890,8 @@ function jump() {
         if (sliding) sautEnAttente = true;
         return;
     }
+    // en lave : pas de rebond si on vient d'atterrir au-dessus d'un trou
+    if (selectedMode === "lava" && !jumping && enSautAvant && !toitSousLeJoueur()) return;
     sautEnAttente = false;
     graceToit = 0;
 
