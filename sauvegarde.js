@@ -3,8 +3,10 @@
 (function () {
     "use strict";
     // réglages de l'appareil : communs à tous les comptes
-    var APPAREIL = ["neonSettings", "neonMuted", "neonPlayerPseudo", "neonPseudo", "neonOwner"];
-    var uid = null, pret = false, enLigne = false, dernier = "", recharge = false, envoiEnCours = false, envoyes = []; // les derniers envois, même ceux dont la réponse s'est perdue
+    var APPAREIL = ["neonSettings", "neonMuted", "neonPlayerPseudo", "neonPseudo", "neonOwner", "neonSaveEnvois"];
+    var lus = [];
+    try { lus = JSON.parse(localStorage.getItem("neonSaveEnvois")) || []; } catch (e) {}
+    var uid = null, pret = false, enLigne = false, dernier = "", recharge = false, envoiEnCours = false, envoyes = lus; // les derniers envois, gardés même si le jeu est fermé avant la réponse
 
     function estDuCompte(k) {
         return (k.indexOf("neon") === 0 && k.indexOf("neonSave:") !== 0 && APPAREIL.indexOf(k) < 0) || k === "dailyChallengesData";
@@ -78,7 +80,8 @@
         if (vide(data)) return;
         delete data.neonSaveStamp;
         envoiEnCours = true;
-        envoyes = envoyes.concat(texte).slice(-30);
+        envoyes = envoyes.concat(texte).slice(-5);
+        try { localStorage.setItem("neonSaveEnvois", JSON.stringify(envoyes)); } catch (e) {}
         try {
             var stamp = localStorage.getItem("neonSaveStamp"), maintenant = new Date().toISOString();
             var table = supabaseClient.from("neon_saves");
