@@ -2925,14 +2925,6 @@ for (const side of [-1, 1]) {
 // ======================================================
 
 function checkCollisions() {
-    if (
-        selectedMode === "lava" &&
-        !jumping &&
-        !isPlayerAboveLavaPlatform()
-    ) {
-        endGame("Tu es tombé dans la lave !");
-        return;
-    }
 
     for (const obstacle of obstacles) {
         const distance = obstacle.object.position.z;
@@ -3269,7 +3261,12 @@ let prochainePiece = 0;
 let numeroRangee = 0;
 let numeroPiece = 0;
 let resteRangees = 3;            // rangées avant que le chemin change de voie
-let coteSuivant = 0;             // côté visé après la traversée du milieu
+let depuisPiece = 0;             // rangées depuis la dernière pièce à sauter
+let chuteLave = false;           // en train de tomber vers la lave
+let enRebond = false;            // en l'air après le rebond : les pièces ne tuent pas
+let rebondUtilise = false;       // un seul rebond sur la lave par partie
+const NIVEAU_LAVE = -0.45;
+const REBOND_LAVE = 0.32;        // assez haut pour remonter sur les toits
 let enSautAvant = false;         // pour repérer l'instant de l'atterrissage
 
 // ----- départ au sol + rampe vers les toits -----
@@ -3358,41 +3355,47 @@ function createLavaPlatform(voie, z, fragile) {
     scene.add(wagon);
     const alerte = fragile ? creerAlerte() : null;
     if (alerte) wagon.add(alerte);
-    lavaPlatforms.push({ object: wagon, lane: voie, fragile: fragile, temps: 0, chute: 0, alerte: alerte });
+    lavaPlatforms.push({ object: wagon, lane: voie, delai: 70 + Math.random() * 40, fragile: fragile, temps: 0, chute: 0, alerte: alerte });
 }
 
-// les pièces sont des pièges : on en met partout sauf sur le chemin à suivre
+// les pièces sont des pièges : beaucoup hors du chemin, parfois une à sauter dessus
 function poserPieces(z, ancienne) {
     const hauteur = LAVA_PLATFORM_TOP + 1.1;
-    lavaPlatforms.slice(-3).forEach(w => {
-        if (w.fragile || w.lane === voieSure || w.lane === ancienne) return;
-        [3, -3].forEach(d => createCoin(w.lane, z + d, hauteur));
-    });
-    // quand le chemin change de voie, deux pièces obligent à slalomer
+    const saut = Math.ceil(speed * 64 / WAGON_PAS);
+    for (let voie = 0; voie < 3; voie++) {
+        if (numeroRangee <= 2 || voie === voieSure || voie === ancienne || Math.random() > 0.8) continue;
+        [4, 0, -4].forEach(d => createCoin(voie, z + d, hauteur));
+    }
+    depuisPiece++;
     if (ancienne !== voieSure) {
         createCoin(voieSure, z + 4, hauteur);
         createCoin(ancienne, z - 4, hauteur);
+        depuisPiece = 0;
+    } else if (numeroRangee > 4 && resteRangees > saut && depuisPiece > saut + 1 && Math.random() < 0.5) {
+        createCoin(voieSure, z, hauteur);
+        depuisPiece = 0;
     }
 }
 
-// une rangée = 3 wagons ; on garde toujours un chemin solide
+// une rangée = 3 wagons ; le chemin solide change au hasard
 function spawnLavaSegment(z) {
     numeroRangee++;
     const ancienne = voieSure;
-    // le chemin reste longtemps sur un côté (plus long qu'un saut), puis traverse vite vers l'autre
     if (--resteRangees <= 0) {
         if (voieSure === 1) {
-            voieSure = coteSuivant;
-            coteSuivant = 2 - coteSuivant;
-            resteRangees = Math.ceil(speed * 64 / WAGON_PAS) + 3; // 64 = durée d'un saut
+            voieSure = Math.random() < 0.5 ? 0 : 2;
+            // toujours plus long qu'un saut (64 images), pour ne pas sauter les trous du milieu
+            resteRangees = Math.ceil(speed * 64 / WAGON_PAS) + 3 + Math.floor(Math.random() * 5);
         } else {
             voieSure = 1;
-            resteRangees = 1;
+            resteRangees = 1 + Math.floor(Math.random() * 3);
         }
     }
     for (let voie = 0; voie < 3; voie++) {
         const protege = voie === voieSure || voie === ancienne;
-        createLavaPlatform(voie, z, numeroRangee > 3 && !protege);
+        // le milieu tombe toujours hors chemin ; les côtés laissent parfois un faux refuge
+        const tombe = !protege && (voie === 1 || Math.random() < 0.75);
+        createLavaPlatform(voie, z, numeroRangee > 3 && tombe);
     }
     poserPieces(z, ancienne);
 }
@@ -3417,8 +3420,11 @@ function resetLavaPlatforms() {
     voieSure = 1;
     numeroRangee = 0;
     numeroPiece = 0;
-    resteRangees = 4;
-    coteSuivant = Math.random() < 0.5 ? 0 : 2;
+    resteRangees = 4 + Math.floor(Math.random() * 3);
+    depuisPiece = 0;
+    chuteLave = false;
+    enRebond = false;
+    rebondUtilise = false;
     enSautAvant = false;
     fondLave = -RAMPE_HAUT + WAGON_PAS / 2;
     prochainePiece = -18; // premières pièces au sol
@@ -3449,7 +3455,7 @@ function moveLavaPlatforms() {
         w.position.z += speed;
 
         // il prévient environ 1,8 s avant d'arriver sur toi
-        if (item.fragile && (item.temps > 0 || w.position.z + WAGON_LONG / 2 > -speed * 80)) {
+        if (item.fragile && (item.temps > 0 || w.position.z + WAGON_LONG / 2 > -speed * item.delai)) {
             item.temps++;
             const x = lanePositions[item.lane];
             // clignote pendant le tremblement, reste allumé pendant la chute
@@ -3480,6 +3486,13 @@ function moveLavaPlatforms() {
     if (jumping || toitSousLeJoueur()) tempsDansLeVide = 0;
     else tempsDansLeVide = enSautAvant ? TOLERANCE_VIDE : tempsDansLeVide + 1;
     enSautAvant = jumping;
+
+    // plus de toit sous les pieds : on tombe pour de vrai
+    if (!jumping && tempsDansLeVide >= TOLERANCE_VIDE) {
+        jumping = true;
+        jumpVelocity = 0;
+        chuteLave = true;
+    }
 }
 
 const TOLERANCE_VIDE = 5;   // pas de jeu pendant lesquels on peut encore sauter
@@ -4947,14 +4960,6 @@ window.addEventListener("keydown", e => {
 // ======================================================
 
 function checkCollisions() {
-    if (
-        selectedMode === "lava" &&
-        !jumping &&
-        !isPlayerAboveLavaPlatform()
-    ) {
-        endGame("Tu es tombé dans la lave !");
-        return;
-    }
 
     for (const obstacle of obstacles) {
         const distance = obstacle.object.position.z;
@@ -5092,7 +5097,8 @@ function checkCollisions() {
             coin.parent.remove(coin);
             coinObjects.splice(i, 1);
 
-            if (selectedMode === "nocoin" || selectedMode === "lava" || window.neonDuel) {
+            if ((selectedMode === "nocoin" || selectedMode === "lava" || window.neonDuel) &&
+                !(selectedMode === "lava" && (chuteLave || enRebond))) {
                 endGame("Tu as ramassé une pièce !");
                 return;
             }
@@ -6228,20 +6234,32 @@ if (jumpVelocity < 0) {
         }
     }
 }
-        const landingHeight =
-            selectedMode === "lava" ? hauteurLave() : 0;
+        let landingHeight = 0;
+        if (selectedMode === "lava") {
+            // après le départ : passé sous les toits au-dessus d'un trou, on va jusqu'à la lave
+            if (distanceDepart >= RAMPE_HAUT + 0.5 && jumpVelocity < 0 &&
+                (player.position.y < LAVA_PLATFORM_TOP - 0.6 ||
+                    (player.position.y <= LAVA_PLATFORM_TOP && !toitSousLeJoueur()))) chuteLave = true;
+            landingHeight = chuteLave ? NIVEAU_LAVE : hauteurLave();
+        }
 
         if (player.position.y <= landingHeight) {
             player.position.y = landingHeight;
             jumping = false;
             jumpVelocity = 0;
-
-            if (
-                selectedMode === "lava" &&
-                !isPlayerAboveLavaPlatform()
-            ) {
-                endGame("Tu es tombé dans la lave !");
-                return;
+            enRebond = false;
+            // on a touché la lave : un rebond, la deuxième fois on meurt
+            if (chuteLave) {
+                if (rebondUtilise) {
+                    endGame("Tu es tombé dans la lave !");
+                    return;
+                }
+                rebondUtilise = true;
+                enRebond = true;
+                chuteLave = false;
+                jumping = true;
+                jumpVelocity = REBOND_LAVE;
+                neonSfx("jump");
             }
         }
     }
