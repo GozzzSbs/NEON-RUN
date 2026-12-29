@@ -260,6 +260,57 @@
         };
     }, 1000);
 
+    // ---------- trophées offerts à un personnage précis ----------
+    function claimSkinGifts() {
+        if (!supabaseClient) return;
+        if (window.neonCompteOk && !neonCompteOk()) return setTimeout(claimSkinGifts, 700);
+        supabaseClient.rpc("claim_skin_gifts", { p_pseudo: localStorage.getItem("neonPlayerPseudo") }).then(function (res) {
+            if (res.error || !res.data || !res.data.length) return;
+            var t = {};
+            try { t = JSON.parse(localStorage.getItem("neonSkinTrophies")) || {}; } catch (e) {}
+            res.data.forEach(function (g) { t[g.skin] = Math.max(0, (t[g.skin] || 0) + g.amount); });
+            localStorage.setItem("neonSkinTrophies", JSON.stringify(t));
+            if (window.SkinRank) SkinRank.sync();
+            if (window.neonSauver) window.neonSauver();
+            var note = document.createElement("div");
+            note.textContent = "🎁 " + res.data.map(function (g) { return (g.amount > 0 ? "+" : "") + g.amount + " 🏆 sur " + g.skin.toUpperCase(); }).join(", ");
+            note.style.cssText = "position:fixed;top:150px;left:50%;transform:translateX(-50%);z-index:100001;background:#14244d;color:#fff;border:3px solid #ffd36b;border-radius:16px;padding:14px 24px;font:22px 'Lilita One',system-ui";
+            document.body.appendChild(note);
+            setTimeout(function () { note.remove(); }, 5000);
+        });
+    }
+    setTimeout(claimSkinGifts, 2000);
+    if (supabaseClient) supabaseClient.auth.onAuthStateChange(function (event) {
+        if (event === "SIGNED_IN") setTimeout(claimSkinGifts, 800);
+    });
+    setInterval(function () {
+        var total = document.getElementById("devTrGive");
+        if (!total || document.getElementById("devSkinGive")) return;
+        var wrap = document.createElement("div");
+        wrap.innerHTML = "<label for='devSkinName'>Perso (même montant que ci-dessus)</label><select id='devSkinName'></select>" +
+            "<button class='neon-dev-button' id='devSkinGive' type='button'>🏆 DONNER AU PERSO</button>";
+        total.after(wrap);
+        var list = wrap.querySelector("select"), button = wrap.querySelector("button");
+        SHOP_CATALOG.skins.forEach(function (s) { list.add(new Option(s.name, s.id)); });
+        button.onclick = async function () {
+            var out = document.getElementById("devGiftResult");
+            function say(text, ok) { out.textContent = text; out.className = "neon-dev-msg " + (ok ? "ok" : "err"); }
+            var pseudo = document.getElementById("devGiftPseudo").value.trim();
+            var amount = Number(document.getElementById("devTrAmount").value);
+            if (!pseudo) return say("Entre le pseudo du joueur.", false);
+            if (!Number.isInteger(amount) || !amount || Math.abs(amount) > 10000) return say("Entre un nombre entre -10000 et 10000.", false);
+            button.disabled = true;
+            var found = await supabaseClient.from("neon_players").select("pseudo").eq("pseudo", pseudo).maybeSingle();
+            if (found.error || !found.data) say("❌ Joueur introuvable : " + pseudo, false);
+            else {
+                var res = await supabaseClient.from("neon_skin_gifts").insert({ pseudo: found.data.pseudo, skin: list.value, amount: amount });
+                if (res.error) say("❌ Erreur : " + res.error.message, false);
+                else say("🏆 " + amount + " trophées envoyés à " + found.data.pseudo + " sur " + list.options[list.selectedIndex].text + ". Il les aura en relançant sa page.", true);
+            }
+            button.disabled = false;
+        };
+    }, 1000);
+
     // ---------- classement ----------
     var boardError = "";
     function report(mode, delta) {
