@@ -4,7 +4,7 @@
     "use strict";
     // réglages de l'appareil : communs à tous les comptes
     var APPAREIL = ["neonSettings", "neonMuted", "neonPlayerPseudo", "neonPseudo", "neonOwner"];
-    var uid = null, pret = false, enLigne = false, dernier = "", recharge = false, envoiEnCours = false;
+    var uid = null, pret = false, enLigne = false, dernier = "", recharge = false, envoiEnCours = false, envoye = "";
 
     function estDuCompte(k) {
         return (k.indexOf("neon") === 0 && k.indexOf("neonSave:") !== 0 && APPAREIL.indexOf(k) < 0) || k === "dailyChallengesData";
@@ -18,7 +18,12 @@
         Object.keys(localStorage).filter(estDuCompte).forEach(function (k) { localStorage.removeItem(k); });
         Object.keys(d).forEach(function (k) { if (estDuCompte(k)) localStorage.setItem(k, d[k]); });
     }
-    function sansDate(d) { var c = Object.assign({}, d); delete c.neonSaveStamp; return JSON.stringify(c); }
+    // clés triées : Supabase ne les rend pas dans le même ordre que le navigateur
+    function sansDate(d) {
+        var c = {};
+        Object.keys(d || {}).sort().forEach(function (k) { if (k !== "neonSaveStamp") c[k] = d[k]; });
+        return JSON.stringify(c);
+    }
     // une progression vide ne doit jamais écraser une vraie
     function vide(d) { return !d || ["neonTrophies", "neonWallet", "neonCoins", "neonDiamonds", "neonRankedGames"].every(function (k) { return !(Number(d[k]) > 0); }); }
     function relancer() { recharge = true; location.reload(); }
@@ -34,6 +39,13 @@
             localStorage.setItem("neonOwner", id);
             localStorage.setItem("neonSaveStamp", ligne.updated_at);
             uid = id; enLigne = true; dernier = "";
+            return false;
+        }
+
+        // même compte et même progression (ou celle qu'on vient d'envoyer) : pas besoin de recharger
+        if (ligne && ancien === id && (sansDate(ligne.data) === sansDate(photo()) || sansDate(ligne.data) === envoye)) {
+            localStorage.setItem("neonSaveStamp", ligne.updated_at);
+            uid = id; enLigne = true; dernier = sansDate(ligne.data);
             return false;
         }
 
@@ -66,6 +78,7 @@
         if (vide(data)) return;
         delete data.neonSaveStamp;
         envoiEnCours = true;
+        envoye = texte;
         try {
             var stamp = localStorage.getItem("neonSaveStamp"), maintenant = new Date().toISOString();
             var table = supabaseClient.from("neon_saves");

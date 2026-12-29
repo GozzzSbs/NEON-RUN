@@ -268,6 +268,7 @@ let ridingTrain = null;
 let rampClimbingTrain = null;
 let sliding = false;
 let jumpVelocity = 0;
+let graceToit = 0; // images pendant lesquelles on peut encore sauter après avoir quitté un toit
 let sautEnAttente = false; // saut demandé pendant une descente rapide
 let slideTimer = 0;
 
@@ -4868,12 +4869,13 @@ function moveRight() {
 function jump() {
     if (!running || paused) return;
 
-    if (jumping && !ridingTrain) {
+    if (jumping && !ridingTrain && graceToit <= 0) {
         // pas de saut en l’air, mais après une glissade on le garde pour l’atterrissage
         if (sliding) sautEnAttente = true;
         return;
     }
     sautEnAttente = false;
+    graceToit = 0;
 
     ridingTrain = null;
     rampClimbingTrain = null;
@@ -6274,6 +6276,7 @@ if (rampClimbingTrain) {
         player.position.y = 0;
     }
 }
+    if (graceToit > 0) graceToit--;
    // JACKO RESTE SUR LE TRAIN TEMPORAIREMENT
 if (ridingTrain) {
     // changement de voie sur les toits : on suit le wagon qui est sous les pieds
@@ -6326,6 +6329,7 @@ if (ridingTrain) {
         ridingTrain = null;
         jumping = true;
         jumpVelocity = next ? 0.05 : 0;
+        graceToit = 12; // environ 0,2 s pour faire "haut" juste après "gauche" ou "droite"
     }
 }
     // MARCHES : on monte dessus, on en redescend, on atterrit dessus
