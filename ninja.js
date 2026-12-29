@@ -193,6 +193,8 @@
             return { value: track.createInterpolant(), bone: THREE.PropertyBinding.create(scene, track.name) };
         });
 
+        if (kind === "squelette" && window.neonCouronne && bones.Head) window.neonCouronne(bones.Head);
+
         var head = new THREE.Object3D();
         root.add(head);
 
