@@ -4,7 +4,7 @@
     // soon = case en attente : remplace-la plus tard par la vraie récompense
     var ROUTE = [
         { t: 50, gems: 10 }, { t: 100, box: "big" }, { t: 150, gems: 15 }, { t: 200, gems: 20 },
-        { t: 250, box: "mega" }, { t: 350, gems: 25 }, { t: 400, box: "big" }, { t: 500, soon: "Skin" },
+        { t: 250, box: "mega" }, { t: 350, gems: 25 }, { t: 400, box: "big" }, { t: 500, skin: "prince" },
         { t: 600, gems: 30 }, { t: 700, box: "mega" }, { t: 800, gems: 40 }, { t: 900, box: "mega" },
         { t: 1000, soon: "Cape" }
     ];
@@ -29,7 +29,7 @@
         ROUTE.forEach(function (r) {
             var col = document.createElement("div"), prise = prises().includes(r.t);
             var pct = Math.max(0, Math.min(1, (playerTrophies - avant) / (r.t - avant))) * 100;
-            var art = r.soon ? "<i>?</i><b>" + r.soon + "</b>" :
+            var art = r.skin ? "<img src='carte-prince.webp' alt=''><b>Prince K</b>" : r.soon ? "<i>?</i><b>" + r.soon + "</b>" :
                 r.box ? "<img src='coffre-" + r.box + ".webp' alt=''><b>" + NOMS[r.box] + "</b>" :
                 "<i>💎</i><b>" + r.gems + " gemmes</b>";
             col.className = "rt-col" + (dispo(r) ? " dispo" : "") + (prise ? " prise" : "") + (r.soon ? " bientot" : "");
@@ -48,7 +48,10 @@
     function prendre(r) {
         if (!dispo(r) || (r.box && !window.neonFreeBox)) return;
         localStorage.setItem("neonRoad2", JSON.stringify(prises().concat(r.t)));
-        if (r.gems) {
+        if (r.skin) {
+            if (ownedSkins.indexOf(r.skin) < 0) { ownedSkins.push(r.skin); saveShop(); }
+            if (window.revealSkin) window.revealSkin(r.skin);
+        } else if (r.gems) {
             updateShopWallet();
             shopDiamonds += r.gems;
             window.neonDiamants.gagner("route", r.t, r.gems);
