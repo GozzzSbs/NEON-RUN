@@ -7176,6 +7176,7 @@ const GIFT_EXTRA_ITEMS = {
     trail: [],   // ex : { id: "flame", name: "Traînée de feu" }
     aura: [],    // ex : { id: "gold", name: "Aura dorée" }
     badge: [
+        {id:"crown",name:"Couronne",color:"transparent",svg:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5 6.5 10 10 3.5 13.5 10l4-3.5-1.6 9H4.1Z" fill="#f6b73c" stroke="#d98d10" stroke-width="1" stroke-linejoin="round"/><path d="M4.4 14h11.2" stroke="#ffe29a" stroke-width="1.2"/><circle cx="10" cy="3.4" r="1.2" fill="#ffe29a"/></svg>'},
         { id: "certified", name: "Certifié ✔", icon: "✔", color: "transparent", svg: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.2 1.6 2.7-.2.9 2.5 2.3 1.4-.6 2.7 1 2.5-2 1.8-.3 2.7-2.7.6-1.5 2.3-2.5-1-2.5 1-1.5-2.3-2.7-.6-.3-2.7-2-1.8 1-2.5L1.9 6.3l2.3-1.4.9-2.5 2.7.2Z" fill="#3b8cf5"/><path d="m6.3 10.2 2.5 2.4 5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
         { id: "topTen", name: "Top 10", color: "transparent",
           svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4a5 5 0 0 1-10 0Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.2"/><path d="M7 4H3.5v1.5A3.5 3.5 0 0 0 7 9M17 4h3.5v1.5A3.5 3.5 0 0 1 17 9" fill="none" stroke="#b45309" stroke-width="1.4"/><path d="M10.5 12h3v4h-3zM8 17h8v3H8z" fill="#d97706"/></svg>' },
