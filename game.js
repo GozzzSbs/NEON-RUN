@@ -8015,7 +8015,8 @@ function createShop() {
     shopElement.id = "neonShop";
 
     const sections = [["skins", "🧑 SKINS"], ["capes", "🦸 CAPES"],
-                      ["trails", "✨ TRAÎNÉES"], ["accessories", "🫥 ACCESSOIRES"], ["boxes", "📦 BOÎTES"]];
+                      ["trails", "✨ TRAÎNÉES"], ["accessories", "🫥 ACCESSOIRES"]];
+    sections.unshift(["boxes", "📦 BOÎTES"]);
     const gridId = key => "shopGrid_" + key;
 
     shopElement.innerHTML = `
@@ -8495,7 +8496,7 @@ const equipped = equippedId === item.id;
         const locked = !owned && !unavailable && !item.buyable;
         if (owned) priceText = "DÉBLOQUÉ";
         else if (item.buyable) priceText = item.price + " 💎";
-        else if (locked) priceText = item.pass ? "🌈 CHROMATIQUE · PALIER 30 DU RETRAC PASS" : "🎁 DÉBLOQUER DANS LES NEON BOX";
+        else if (locked) priceText = item.id === "prince" ? "🏆 DÉBLOQUABLE À 500 TROPHÉES" : item.pass ? "🌈 CHROMATIQUE · PALIER 30 DU RETRAC PASS" : "🎁 DÉBLOQUER DANS LES NEON BOX";
 
         card.innerHTML = `
             <div class="neon-shop-preview"
