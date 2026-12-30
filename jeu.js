@@ -63,7 +63,7 @@ function Vmsg(t){V.msg.textContent=t;V.msgT=2.5}
 function Vadd(type,m,lane,extra){V.o.push(Object.assign({type:type,m:m,lane:lane},extra))}
 function Vrow(z,holes){V.n++;const old=V.safe;if(holes&&--V.keep<=0){V.safe=old===1?(Math.random()<.5?0:2):1;V.keep=7+Math.floor(Math.random()*5)}
 for(let l=0;l<3;l++){const free=!holes||l===V.safe||l===old;if(!free&&Math.random()<.35)continue;const m=Vmesh(V.plank,V.n%2?9067060:7422500,Ht[l],.02,z);const q=new THREE.Mesh(V.post,V.wood);q.position.y=-1.85;m.add(q);Vadd("plank",m,l,{crack:!free&&Math.random()<.4})}
-if(holes&&Math.random()<.4){const c=(V.safe+1+Math.floor(Math.random()*2))%3;if(V.o.some(o=>o.type==="plank"&&o.lane===c&&o.m.position.z===z))Vadd("coin",Vcoin(c,z),c)}}
+if(holes){for(let c=0;c<3;c++)if(c!==V.safe&&c!==old&&Math.random()<.7)Vadd("coin",Vcoin(c,z),c);if(V.safe===old&&V.n%14===0)Vadd("coin",Vcoin(V.safe,z),V.safe)}}
 function Vclear(){V.o.forEach(o=>V.g.remove(o.m));V.o=[]}
 function Vphase(p){Vclear();V.phase=p;V.t=0;V.next=1.5;V.safe=1;V.keep=5;if(p!==1){V.front=8;while(V.front>-100){V.front-=4;Vrow(V.front,!1)}}V.board.visible=p===1;jo.position.y=p===1?0:-3;Vmsg(["PHASE 1 : les ponts s\'écroulent","PHASE 2 : surfe sur la lave","PHASE 3 : l\'éruption !"][p])}
 function Vstart(){Xi(!0);const g=new THREE.Group;Re.add(g);const hud=document.createElement("div");hud.style.cssText="position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;z-index:40;color:#fff;font:26px Lilita One,system-ui;text-shadow:0 3px 0 #000";document.body.appendChild(hud);
@@ -78,12 +78,12 @@ if(V.t>(p===1?20:30)){if(p===2){V.level++;Vphase(0);Vmsg("Volcan "+V.level+" sur
 if(p!==1){V.front+=mv;while(V.front>-100){V.front-=4;Vrow(V.front,p===0&&V.t>2)}}
 V.board.position.set(px,Math.max(.08,py-.1),pz);
 if((p===1||p===2&&V.t>2)&&(V.next-=dt)<=0){const l=Math.floor(Math.random()*3);
-if(p===1){V.next=1.1/fast;Vadd("rock",Vmesh(V.rock,4860954,Ht[l],.7,-95),l);const c=(l+1)%3;Vadd("coin",Vcoin(c,-95),c);Vadd("coin",Vcoin(c,-99),c)}
-else{V.next=.9/fast;const z=pz-mv*75;Vadd("ball",Vmesh(V.ball,16737792,Ht[l],14,z),l,{z0:z,disc:Vmesh(V.disc,16711680,Ht[l],.12,z)})}}
+if(p===1){V.next=1.1/fast;Vadd("rock",Vmesh(V.rock,4860954,Ht[l],.7,-95),l);const c=(l+1)%3;Vadd("coin",Vcoin(c,-95),c);Vadd("coin",Vcoin(c,-99),c);Vadd("coin",Vcoin(c,-103),c)}
+else{V.next=.9/fast;const z=pz-mv*75;Vadd("ball",Vmesh(V.ball,16737792,Ht[l],14,z),l,{z0:z,disc:Vmesh(V.disc,16711680,Ht[l],.12,z)});const c=(l+1+Math.floor(Math.random()*2))%3;Vadd("coin",Vcoin(c,-95),c)}}
 let floor=!1;
 for(let i=V.o.length-1;i>=0;i--){const o=V.o[i],m=o.m;m.position.z+=mv;const z=m.position.z-pz,near=Math.abs(px-Ht[o.lane])<1.4;let gone=m.position.z>14;
-if(o.type==="plank"){if(o.crack&&z>-28){m.material.color.setHex(14231598);m.position.x=Ht[o.lane]+Math.sin(V.t*40)*.06;if(z>-9){o.fallen=!0}}if(o.fallen)m.position.y-=dt*9;else if(Math.abs(px-Ht[o.lane])<1.6&&Math.abs(z)<2.2)floor=!0}
-else if(o.type==="coin"){m.rotation.y+=dt*4;if(near&&Math.abs(z)<.9&&py<2.2){Vdie("Tu as ramassé une pièce !");return}}
+if(o.type==="plank"){if(o.crack&&z>-28){m.material.color.setHex(14231598);m.position.x=Ht[o.lane]+Math.sin(V.t*40)*.06;if(z>2.2){o.fallen=!0}}if(o.fallen)m.position.y-=dt*9;else if(Math.abs(px-Ht[o.lane])<1.6&&Math.abs(z)<2.2)floor=!0}
+else if(o.type==="coin"){m.rotation.y+=dt*4;if(Math.abs(px-Ht[o.lane])<.75&&z>-.45&&z<Math.max(.45,mv-.45)&&py<1.4){Vdie("Tu as ramassé une pièce !");return}}
 else if(o.type==="rock"){if(near&&Math.abs(z)<1.1&&py<1.5){Vdie("Tu as heurté un rocher !");return}}
 else{const k=Math.max(0,Math.min(1,(pz-m.position.z)/(pz-o.z0)));m.position.y=.8+13*k;o.disc.position.z=m.position.z;if(near&&Math.abs(z)<1.2&&py<2.5){Vdie("Une boule de feu t\'a touché !");return}if(gone)V.g.remove(o.disc)}
 if(gone){V.g.remove(m);V.o.splice(i,1)}}
