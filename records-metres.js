@@ -8,6 +8,46 @@
         "sb_publishable_oJUFcIernBcgfNZqw9vBbA_TeNIJwHc",
         { auth: { autoRefreshToken: false } });
 
+    // copie des badges de game.js (à compléter ici si tu en ajoutes un)
+    var BADGES = [{"id":"crown","name":"Couronne","color":"transparent","svg":"<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M2.5 6.5 6.5 10 10 3.5 13.5 10l4-3.5-1.6 9H4.1Z\" fill=\"#f6b73c\" stroke=\"#d98d10\" stroke-width=\"1\" stroke-linejoin=\"round\"/><path d=\"M4.4 14h11.2\" stroke=\"#ffe29a\" stroke-width=\"1.2\"/><circle cx=\"10\" cy=\"3.4\" r=\"1.2\" fill=\"#ffe29a\"/></svg>"},{"id":"certified","name":"Certifié ✔","icon":"✔","color":"transparent","svg":"<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 1l2.2 1.6 2.7-.2.9 2.5 2.3 1.4-.6 2.7 1 2.5-2 1.8-.3 2.7-2.7.6-1.5 2.3-2.5-1-2.5 1-1.5-2.3-2.7-.6-.3-2.7-2-1.8 1-2.5L1.9 6.3l2.3-1.4.9-2.5 2.7.2Z\" fill=\"#3b8cf5\"/><path d=\"m6.3 10.2 2.5 2.4 5-5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"},{"id":"topTen","name":"Top 10","color":"transparent","svg":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 3h10v4a5 5 0 0 1-10 0Z\" fill=\"#fbbf24\" stroke=\"#b45309\" stroke-width=\"1.2\"/><path d=\"M7 4H3.5v1.5A3.5 3.5 0 0 0 7 9M17 4h3.5v1.5A3.5 3.5 0 0 1 17 9\" fill=\"none\" stroke=\"#b45309\" stroke-width=\"1.4\"/><path d=\"M10.5 12h3v4h-3zM8 17h8v3H8z\" fill=\"#d97706\"/></svg>"},{"id":"artist","name":"Bug Hunter","color":"transparent","svg":"<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M8.6 3.6c2.9-1.6 6.4-.6 7.6 2.3.9 2.2.5 5.4-.6 8.2-.5 1.3-1.8 1.7-2.6.9-.6-.6-.5-1.5-1-2.3-.6-1-1.9-1.3-3-2\" fill=\"#7fe0a8\"/><path d=\"M11.4 4.3c-1.6.1-2.9 1.3-3.2 2.9\" fill=\"none\" stroke=\"#5fc98d\" stroke-width=\".9\" stroke-linecap=\"round\" opacity=\".7\"/><ellipse cx=\"10.4\" cy=\"6.6\" rx=\"3.9\" ry=\"3.4\" transform=\"rotate(-35 10.4 6.6)\" fill=\"#3f9e63\"/><path d=\"M7.7 9.4 2.6 15.6\" stroke=\"#3f9e63\" stroke-width=\"2.1\" stroke-linecap=\"round\"/></svg>"}];
+
+    // badges de chaque joueur, les mêmes que dans No coin
+    async function chargerBadges() {
+        var res = await Promise.all([
+            base.rpc("neon_leaderboard", { p_mode: "nocoin" }),
+            base.rpc("neon_leaderboard", { p_mode: "coins" }),
+            base.from("neon_players").select("pseudo").eq("verified", true)
+        ]);
+        var map = new Map();
+        function donner(pseudo, id) {
+            var key = pseudo.toLowerCase();
+            if (!map.has(key)) map.set(key, new Set());
+            map.get(key).add(id);
+        }
+        res.slice(0, 2).forEach(function (r) {
+            (r.data || []).forEach(function (p) {
+                (p.badges || []).forEach(function (id) { donner(p.pseudo, id); });
+            });
+        });
+        (res[2].data || []).forEach(function (p) { donner(p.pseudo, "certified"); });
+        return map;
+    }
+
+    function nom(pseudo, badges) {
+        var name = el("b", pseudo);
+        (badges.get(pseudo.toLowerCase()) || []).forEach(function (id) {
+            var d = BADGES.find(function (x) { return x.id === id; });
+            if (!d) return;
+            var icon = el("i");
+            if (d.svg) icon.innerHTML = d.svg;
+            else icon.textContent = d.icon || "★";
+            icon.style.background = d.color || "#8a5cff";
+            icon.title = d.name;
+            name.appendChild(icon);
+        });
+        return name;
+    }
+
     function el(tag, text, cls) {
         var e = document.createElement(tag);
         if (text !== undefined) e.textContent = text;
@@ -27,7 +67,7 @@
         function row(cells, cls) {
             var line = el("div", undefined, "rk-row " + (cls || ""));
             line.style.gridTemplateColumns = "60px 1fr 140px";
-            cells.forEach(function (c) { line.appendChild(el("span", c)); });
+            cells.forEach(function (c) { var cell = el("span"); cell.append(c); line.appendChild(cell); });
             list.appendChild(line);
         }
 
@@ -43,6 +83,7 @@
             }
             var res = await base.from("neon_scores").select("player_pseudo, score")
                 .eq("game_mode", mode).order("score", { ascending: false }).limit(1000);
+            var badges = await chargerBadges();
             if (id !== request) return;
             list.textContent = "";
             if (res.error) {
@@ -58,7 +99,7 @@
                 var key = p.player_pseudo.toLowerCase();
                 if (seen.has(key)) return;
                 seen.add(key);
-                row([String(++rank), p.player_pseudo, p.score + " m"], p.player_pseudo === me ? "me" : "");
+                row([String(++rank), nom(p.player_pseudo, badges), p.score + " m"], p.player_pseudo === me ? "me" : "");
             });
             if (!rank) list.appendChild(el("p", "Aucun record pour l'instant."));
         }
