@@ -137,7 +137,7 @@
   }
   var st = document.createElement("style");
   st.textContent = `.qs-col{display:flex;flex-direction:column;align-items:center;gap:6px}
-#qsBouton{width:112px;padding:7px 4px;border:2px solid #fff;border-radius:10px;background:#ff8a1f;color:#fff;font:800 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #a84d00}
+#menu #qsBouton{box-sizing:border-box;width:140px!important;min-height:36px;margin:0!important;padding:8px 6px!important;border:2px solid #ffd700!important;border-radius:12px!important;background:linear-gradient(135deg,#402500,#a66b00)!important;color:#fff2a0!important;font:900 12px system-ui,sans-serif!important;text-shadow:none!important;white-space:nowrap;cursor:pointer;box-shadow:0 0 18px #ffcc00aa!important}
 #qsFond{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;overflow:auto;color:#fff;font-family:'Lilita One',system-ui,sans-serif;background:radial-gradient(#ffffff0a 22%,transparent 24%) 0 0/46px 46px,#232c44;text-shadow:0 2px 0 #000}
 #qsFond header{position:relative;text-align:center;padding:14px 70px 18px;background:repeating-linear-gradient(115deg,#6fd32b 0 90px,#83e23a 90px 150px);border-top:8px solid #000}
 #qsFond h2{margin:0 0 6px;font-size:34px}#qsFond header span{background:#0007;padding:3px 14px;font-size:14px}
@@ -152,12 +152,12 @@
 .qs-carte.ok .qs-corps{background:#2fbf3f}.qs-carte.ferme .qs-corps{background:#66708c}.qs-carte.actif .qs-corps{border-color:#ffd34d}
 .qs-barre{width:100%;height:12px;background:#0008;border-radius:6px;overflow:hidden;margin-bottom:4px}.qs-barre u{display:block;height:100%;background:#ffd34d}
 .qs-prix{position:relative;flex:0 0 min(38%,520px);height:min(62vh,500px);overflow:hidden}
-.qs-perso{position:absolute;left:0;top:0;bottom:0;width:56%}.qs-perso canvas{display:block}
+.qs-perso{position:absolute;left:0;top:0;bottom:0;width:56%}#qsFond .qs-perso canvas{display:block;background:none;border:0;border-radius:0;box-shadow:none}
 .qs-prix strong{position:absolute;left:24%;right:2%;top:27%;height:42%;display:flex;align-items:center;justify-content:center;padding-left:30%;background:#111;font-size:24px;transform:skewX(-5deg)}
 .qs-prix s{position:absolute;top:-12px;width:8px;height:14px;animation:qsChute 3s linear infinite}@keyframes qsChute{to{top:100%;transform:rotate(540deg)}}
 @media(max-width:800px){#qsFond main{flex-direction:column;align-items:stretch}.qs-piste{flex:none;order:2}.qs-prix{flex:none;height:300px}}
 @media(prefers-reduced-motion:reduce){.qs-prix s{display:none}}
-#neonDeveloperBadge{margin-top:48px}
+#neonDeveloperBadge{margin-top:60px}body:has(#qsFond) #neonDeveloperBadge{display:none!important}
 .qs-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100003;background:#2fbf3f;color:#fff;padding:12px 20px;border-radius:12px;font:800 16px system-ui,sans-serif}`;
   document.head.appendChild(st);
   window.QueteSkye = { ajouter: ajouter, texte: texte, ouvrir: ouvrir };
