@@ -1,97 +1,80 @@
-// Classements en mètres (Normal, Blitz, Lava) dans l'écran Classement
+// Ajoute les records en mètres (Normal, Blitz, Lava) à la fenêtre Classement
 (function () {
-    var screen = document.getElementById("leaderboardScreen");
-    if (!screen) return;
-    var modeTabs = screen.querySelector(".leaderboard-tabs");
-    var diffTabs = screen.querySelector(".difficulty-leaderboard-tabs");
-    var podium = document.getElementById("leaderboardPodium");
-    var list = screen.querySelector(".leaderboard-list");
-
-    var myPodium = podium.cloneNode(false);
-    myPodium.removeAttribute("id");
-    var myList = list.cloneNode(true);
-    var rows = myList.querySelector("#leaderboardPlayers");
-    rows.removeAttribute("id");
-    myList.querySelector(".leaderboard-heading span:last-child").textContent = "MÈTRES";
-    list.after(myPodium, myList);
-
-    var current = null, request = 0;
-
-    function show(on) {
-        myPodium.style.display = myList.style.display = on ? "" : "none";
-        [podium, list, diffTabs].forEach(function (e) { if (e) e.style.display = on ? "none" : ""; });
-    }
+    var modes = [["📏 Normal (m)", "m_normal"], ["⚡ Blitz (m)", "m_blitz"], ["🌋 Lava (m)", "m_lave"]];
 
     function el(tag, text, cls) {
         var e = document.createElement(tag);
-        e.textContent = text;
+        if (text !== undefined) e.textContent = text;
         if (cls) e.className = cls;
         return e;
     }
 
-    async function load(mode) {
-        var id = ++request;
-        myPodium.replaceChildren();
-        rows.textContent = "Chargement...";
-        if (typeof supabaseClient === "undefined" || !supabaseClient) {
-            rows.textContent = "Erreur de chargement.";
-            return;
+    function ajouter(board) {
+        var tabs = board.querySelector(".rk-board > .rk-tabs");
+        if (!tabs) return;
+        var original = tabs.nextElementSibling;
+        var list = el("div");
+        list.style.display = "none";
+        original.after(list);
+        var mine = [], request = 0;
+
+        function row(cells, cls) {
+            var line = el("div", undefined, "rk-row " + (cls || ""));
+            line.style.gridTemplateColumns = "60px 1fr 140px";
+            cells.forEach(function (c) { line.appendChild(el("span", c)); });
+            list.appendChild(line);
         }
-        var res = await supabaseClient.from("neon_scores").select("player_pseudo, score")
-            .eq("game_mode", mode).order("score", { ascending: false }).limit(1000);
-        if (id !== request) return;
-        if (res.error) { rows.textContent = "Erreur de chargement."; return; }
 
-        // un seul record par joueur (la liste arrive déjà triée)
-        var seen = new Set();
-        var best = res.data.filter(function (j) {
-            var key = j.player_pseudo.toLowerCase();
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
+        async function load(mode, tab) {
+            var id = ++request;
+            Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle("on", b === tab); });
+            original.style.display = "none";
+            list.style.display = "";
+            list.textContent = "Chargement...";
+            if (typeof supabaseClient === "undefined" || !supabaseClient) {
+                list.textContent = "Impossible de charger le classement.";
+                return;
+            }
+            var res = await supabaseClient.from("neon_scores").select("player_pseudo, score")
+                .eq("game_mode", mode).order("score", { ascending: false }).limit(1000);
+            if (id !== request) return;
+            list.textContent = "";
+            if (res.error) { list.textContent = "Impossible de charger le classement."; return; }
+
+            row(["#", "Joueur", "Record"], "rk-head");
+            var me = localStorage.getItem("neonPlayerPseudo"), seen = new Set(), rank = 0;
+            // liste déjà triée : le premier score de chaque joueur est son record
+            res.data.forEach(function (p) {
+                var key = p.player_pseudo.toLowerCase();
+                if (seen.has(key)) return;
+                seen.add(key);
+                row([String(++rank), p.player_pseudo, p.score + " m"], p.player_pseudo === me ? "me" : "");
+            });
+            if (!rank) list.appendChild(el("p", "Aucun record pour l'instant."));
+        }
+
+        // clic sur No coin ou Persos : on réaffiche la liste d'origine
+        tabs.addEventListener("click", function (e) {
+            var b = e.target.closest("button");
+            if (!b || mine.indexOf(b) !== -1) return;
+            request++;
+            mine.forEach(function (x) { x.classList.remove("on"); });
+            list.style.display = "none";
+            original.style.display = "";
         });
 
-        rows.replaceChildren();
-        if (!best.length) { rows.textContent = "Aucun record pour le moment."; return; }
-
-        [1, 0, 2].forEach(function (i) {
-            var card = el("div", "", "podium-player");
-            var j = best[i];
-            if (j) card.append(el("strong", ["🥇", "🥈", "🥉"][i]), el("span", j.player_pseudo), el("div", j.score + " m"));
-            else card.textContent = "—";
-            myPodium.appendChild(card);
-        });
-        best.forEach(function (j, i) {
-            var row = el("div", "", "leaderboard-row");
-            row.append(el("span", "#" + (i + 1)), el("span", j.player_pseudo), el("span", j.score + " m"));
-            rows.appendChild(row);
+        modes.forEach(function (m) {
+            var b = el("button", m[0]);
+            b.onclick = function () { load(m[1], b); };
+            mine.push(b);
+            tabs.appendChild(b);
         });
     }
 
-    var bar = el("div", "", "leaderboard-tabs");
-    [["📏 NORMAL (m)", "m_normal"], ["⚡ BLITZ (m)", "m_blitz"], ["🌋 LAVA (m)", "m_lave"]].forEach(function (t) {
-        var b = el("button", t[0]);
-        b.addEventListener("click", function () {
-            current = t[1];
-            screen.querySelectorAll(".leaderboard-tabs button").forEach(function (x) {
-                if (!diffTabs || !diffTabs.contains(x)) x.classList.toggle("active", x === b);
-            });
-            show(true);
-            load(current);
+    // la fenêtre est recréée à chaque ouverture
+    new MutationObserver(function (changes) {
+        changes.forEach(function (c) {
+            c.addedNodes.forEach(function (n) { if (n.id === "rkBoard") ajouter(n); });
         });
-        bar.appendChild(b);
-    });
-    modeTabs.after(bar);
-
-    // retour aux classements d'origine
-    modeTabs.addEventListener("click", function () {
-        current = null;
-        bar.querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
-        show(false);
-    });
-    // bouton ACTUALISER
-    var refresh = screen.querySelector('button[onclick="openLeaderboard()"]');
-    if (refresh) refresh.addEventListener("click", function () { if (current) load(current); });
-
-    show(false);
+    }).observe(document.body, { childList: true });
 })();
