@@ -55,11 +55,11 @@
         });
         if (entree) {                                                      // tunnel d'entrée
             [-1, 1].forEach(function (s) {
-                bloc(0x5c5890, 9, 14, 6, s * 11, 6.5, PAS / 2 - 3);
+                bloc(0x5c5890, 9, 20, 6, s * 11, 9.5, PAS / 2 - 3);
                 ajoute(0x3d3566, new THREE.ConeGeometry(12, 18, 6), s * 16, 17, PAS / 2 - 3);
             });
-            bloc(0x5c5890, 31, 4, 6, 0, 15, PAS / 2 - 3);
-            bloc(0xc92a2a, 14, 0.7, 6.4, 0, 13, PAS / 2 - 3);
+            bloc(0x5c5890, 31, 4, 6, 0, 21, PAS / 2 - 3);
+            bloc(0xc92a2a, 14, 0.7, 6.4, 0, 19, PAS / 2 - 3);
         }
         var g = new THREE.Group();
         Object.keys(lots).forEach(function (c) {
@@ -81,7 +81,7 @@
     var lueur = new THREE.CanvasTexture(toile);
 
     function tunnel() {
-        var g = new THREE.Group(), R = 10.5;
+        var g = new THREE.Group(), R = 10.5, HAUT = 1.75;   // voûte étirée : la caméra sur les trains passe dessous
         function mat(c) { return new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }); }
         function pose(geo, m, x, y, z) { var o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; }
         // voûte arrondie, en dégradé : claire en bas, sombre en haut
@@ -93,7 +93,7 @@
             couleurs.push(c.r, c.g, c.b);
         }
         voute.setAttribute("color", new THREE.Float32BufferAttribute(couleurs, 3));
-        pose(voute, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0, 0, 0);
+        pose(voute, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0, 0, 0).scale.y = HAUT;
         [-1, 1].forEach(function (s) {
             pose(new THREE.BoxGeometry(4.4, 0.6, PAS), mat(0x2c2540), s * 8.1, -0.2, 0);
             pose(new THREE.BoxGeometry(0.15, 0.12, PAS), mat(0xffb35c), s * 5.9, 0.16, 0);   // liseré lumineux
@@ -102,7 +102,7 @@
         var boule = new THREE.SphereGeometry(0.75, 20, 14), chapeau = new THREE.CylinderGeometry(0.42, 0.42, 0.22, 16);
         for (var i = 0; i < 3; i++) {
             var z = PAS / 2 - PAS / 3 * (i + 0.5);
-            pose(new THREE.TorusGeometry(R - 0.2, 0.22, 8, 40, Math.PI), mat(0x9e2b2b), 0, 0, z);   // arceau rouge
+            pose(new THREE.TorusGeometry(R - 0.2, 0.22, 8, 40, Math.PI), mat(0x9e2b2b), 0, 0, z).scale.y = HAUT;   // arceau rouge
             var papier = mat(0x4a2430);
             var halo = new THREE.SpriteMaterial({ map: lueur, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
             [-1, 1].forEach(function (s) {
@@ -110,7 +110,7 @@
                 pose(boule, papier, x, 5.4, z).scale.y = 1.25;
                 pose(chapeau, mat(0x1c1420), x, 6.4, z);
                 pose(chapeau, mat(0x1c1420), x, 4.4, z);
-                pose(new THREE.BoxGeometry(0.06, 1.2, 0.06), mat(0x1c1420), x, 7.1, z);
+                pose(new THREE.BoxGeometry(0.06, 6.8, 0.06), mat(0x1c1420), x, 9.9, z);
                 var h = new THREE.Sprite(halo); h.position.set(x, 5.4, z); h.scale.set(4.5, 4.5, 1); g.add(h);
             });
             g.userData.lampes.push({ z: z, papier: papier, halo: halo, feu: 0 });
