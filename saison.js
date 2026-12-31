@@ -26,9 +26,9 @@
             var user = s.data && s.data.session && s.data.session.user;
             if (!user || user.id !== localStorage.getItem("neonOwner")) return;
 
-            var persos = lire("neonSkinTrophies"), perdus = 0;
+            var persos = lire("neonSkinTrophies"), perdus = 0, detail = [];
             Object.keys(persos).forEach(function (id) {
-                if (persos[id] > RANG20) { perdus += persos[id] - RANG20; persos[id] = RANG20; }
+                if (persos[id] > RANG20) { detail.push({ id: id, avant: persos[id] }); perdus += persos[id] - RANG20; persos[id] = RANG20; }
             });
             var res = await base.rpc("neon_fin_saison", { p_perdus: perdus });
             if (res.error) { console.warn("Fin de saison :", res.error.message); return; } // on réessaiera
@@ -36,7 +36,8 @@
             localStorage.setItem("neonSkinTrophies", JSON.stringify(persos));
             localStorage.setItem("neonTrophies", Math.max(0, nombre("neonTrophies") - res.data));
             localStorage.setItem(CLE, "1");
-            if (res.data) sessionStorage.setItem("bilanSaison", res.data);
+            // gardé jusqu'au clic sur Récupérer (pas de préfixe "neon" : reste sur cet appareil)
+            if (res.data) localStorage.setItem("saisonBilan", JSON.stringify({ persos: detail, total: res.data }));
             location.reload();
         } finally { occupe = false; }
     }
@@ -57,19 +58,87 @@
         info.textContent = ms > 0 ? "⏳ Fin de saison dans " + reste(ms) : "Saison " + NUMERO + " terminée";
     }
 
+    // écran de fin de saison : les persos défilent un par un, les trophées deviennent des diamants
+    function el(tag, texte, cls) {
+        var e = document.createElement(tag);
+        if (texte !== undefined) e.textContent = texte;
+        if (cls) e.className = cls;
+        return e;
+    }
+    function compter(duree, pas, fin) {
+        var debut = performance.now();
+        (function image(t) {
+            var k = Math.max(0, Math.min(1, (t - debut) / duree));
+            pas(k);
+            if (k < 1) requestAnimationFrame(image); else fin();
+        })(debut);
+    }
+    function ecranFin(bilan, essai) {
+        var style = el("style", "#finSaison{position:fixed;inset:0;z-index:100007;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;overflow:hidden;color:#fff;font-family:'Lilita One',system-ui,sans-serif;text-align:center;text-shadow:0 3px 0 #0008;background:radial-gradient(circle,#2fa4ff,#0a47d1 75%)}" +
+            "#finSaison h2{margin:0;padding:0 12px;font-weight:400;font-size:clamp(24px,4vw,44px);color:#6dfff0}" +
+            "#finSaison .piste{position:relative;width:100%;height:290px}" +
+            "#finSaison .rang{position:absolute;left:50%;top:0;display:flex;gap:24px;transition:transform .45s ease-out}" +
+            "#finSaison .carte{width:170px;flex:none;font-size:20px;animation:fsPop .35s cubic-bezier(.2,1.6,.4,1) both}" +
+            "#finSaison .image{height:200px;margin:6px 0;border:4px solid #000;border-radius:8px;background:#141833 center/cover;display:flex;align-items:flex-end;justify-content:center;font-size:26px}" +
+            "#finSaison .image span{width:100%;background:#000b}" +
+            "#finSaison .total{font-size:44px}#finSaison .total small{display:block;font-size:20px;color:#6dfff0}" +
+            "#finSaison button{min-width:220px;padding:14px 30px;border:3px solid #000;border-radius:8px;background:#aeb4c2;color:#fff;font:28px 'Lilita One',system-ui,sans-serif;box-shadow:0 6px 0 #0007}" +
+            "#finSaison button:enabled{background:#ffc61a;cursor:pointer}" +
+            "@keyframes fsPop{from{transform:scale(1.5);opacity:0}}");
+        var ecran = el("div"), piste = el("div", undefined, "piste"), rang = el("div", undefined, "rang");
+        var total = el("div", undefined, "total"), somme = el("span", "💎 0"), bouton = el("button", "Récupérer");
+        ecran.id = "finSaison";
+        total.append(el("small", "TOTAL"), somme);
+        piste.appendChild(rang);
+        bouton.disabled = true;
+        bouton.onclick = function () {
+            if (!essai) localStorage.removeItem("saisonBilan");
+            ecran.remove();
+            style.remove();
+        };
+        ecran.append(el("h2", "La saison est terminée !"), piste, total, bouton);
+        document.head.appendChild(style);
+        document.body.appendChild(ecran);
+
+        var donnes = 0, i = 0;
+        (function suivant() {
+            var p = bilan.persos[i++];
+            if (!p) {
+                somme.textContent = "💎 " + bilan.total;
+                bouton.disabled = false;
+                return;
+            }
+            // jamais plus que ce que le serveur a accordé
+            var gain = Math.min(p.avant - RANG20, bilan.total - donnes);
+            var carte = el("div", undefined, "carte"), image = el("div", undefined, "image");
+            var coupes = el("span", "🏆 " + p.avant), diamants = el("div", "💎 0");
+            image.style.backgroundImage = "url(carte-" + encodeURIComponent(p.id) + ".webp)";
+            image.appendChild(coupes);
+            carte.append(el("div", p.id.toUpperCase()), image, diamants);
+            rang.appendChild(carte);
+            // la nouvelle carte se place au centre, les précédentes glissent à gauche
+            rang.style.transform = "translateX(" + -((i - 1) * 194 + 85) + "px)";
+            setTimeout(function () {
+                compter(800, function (k) {
+                    coupes.textContent = "🏆 " + Math.round(p.avant - (p.avant - RANG20) * k);
+                    diamants.textContent = "💎 " + Math.round(gain * k);
+                    somme.textContent = "💎 " + Math.round(donnes + gain * k);
+                }, function () {
+                    donnes += gain;
+                    setTimeout(suivant, 250);
+                });
+            }, 400);
+        })();
+    }
+
     window.addEventListener("load", function () {
         afficher();
         setInterval(afficher, 5000);
         setTimeout(terminer, 8000); // laisse la sauvegarde en ligne se charger d'abord
         setInterval(terminer, 15000);
-        var bilan = sessionStorage.getItem("bilanSaison");
-        sessionStorage.removeItem("bilanSaison");
-        if (bilan) {
-            var note = document.createElement("div");
-            note.textContent = "Fin de saison ! Tes persos reviennent au rang 20 : +" + bilan + " 💎 (clique pour fermer)";
-            note.style.cssText = "position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:100006;width:max-content;max-width:90vw;background:#14244d;color:#fff;border:3px solid #ffd36b;border-radius:18px;padding:22px 28px;font:22px 'Lilita One',system-ui,sans-serif;cursor:pointer";
-            note.onclick = function () { note.remove(); };
-            document.body.appendChild(note);
-        }
+        // aperçu sans rien changer : ajoute #testsaison à la fin de l'adresse
+        var essai = location.hash === "#testsaison";
+        var bilan = essai ? { persos: [{ id: "squelette", avant: 757 }, { id: "ninja", avant: 612 }, { id: "kareem", avant: 540 }, { id: "skye", avant: 455 }], total: 844 } : lire("saisonBilan");
+        if (bilan.total) setTimeout(function () { ecranFin(bilan, essai); }, 2500);
     });
 })();
