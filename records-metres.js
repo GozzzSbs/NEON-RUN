@@ -65,8 +65,7 @@
         var mine = [], request = 0;
 
         function row(cells, cls) {
-            var line = el("div", undefined, "rk-row " + (cls || ""));
-            line.style.gridTemplateColumns = "60px 1fr 140px";
+            var line = el("div", undefined, "rk-row rk-m " + (cls || ""));
             cells.forEach(function (c) { var cell = el("span"); cell.append(c); line.appendChild(cell); });
             list.appendChild(line);
         }
@@ -121,6 +120,30 @@
             tabs.appendChild(b);
         });
     }
+
+    // nouvelle présentation de la fenêtre Classement
+    var style = el("style", `
+#rkBoard .rk-board{display:flex;flex-direction:column;width:min(860px,94vw);height:min(760px,88vh);max-height:none;box-sizing:border-box;overflow:hidden;padding:22px 22px 16px;position:relative}
+#rkBoard h1{margin:0 0 16px}
+#rkBoard .rk-board>.rk-close{position:absolute;top:18px;right:18px;width:40px;height:40px;margin:0;padding:0;border-radius:50%;font-size:0}
+#rkBoard .rk-close::after{content:"✕";font-size:18px}
+#rkBoard .rk-board>.rk-tabs{display:flex;flex-wrap:nowrap;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:#0a1130;overflow-x:auto;flex:none}
+#rkBoard .rk-board>.rk-tabs button{flex:1 0 auto;margin:0;padding:10px 12px;border-radius:10px;background:transparent;box-shadow:none;font-size:14px;white-space:nowrap}
+#rkBoard .rk-board>.rk-tabs button.on{background:#fff;color:#111a40}
+#rkBoard .rk-board>div:not(.rk-tabs){flex:1;min-height:0;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#3b4a8c transparent}
+#rkBoard div div .rk-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#rkBoard div div .rk-tabs button{margin:0;padding:6px 12px;font-size:12px}
+#rkBoard .rk-row{border:0;border-radius:12px;margin-bottom:4px;min-height:48px;box-sizing:border-box;align-items:center;background:#17224f;font-variant-numeric:tabular-nums}
+#rkBoard .rk-row.rk-m{grid-template-columns:48px 1fr 110px}
+#rkBoard .rk-row.rk-m span:last-child{text-align:right}
+#rkBoard .rk-row.rk-head{position:sticky;top:0;z-index:1;min-height:30px;background:#111a40;opacity:1;font-size:12px}
+#rkBoard .rk-head+.rk-row{background:linear-gradient(90deg,#6b5216,#1c2858 70%)}
+#rkBoard .rk-head+.rk-row+.rk-row{background:linear-gradient(90deg,#4a5573,#1c2858 70%)}
+#rkBoard .rk-head+.rk-row+.rk-row+.rk-row{background:linear-gradient(90deg,#6a3f24,#1c2858 70%)}
+#rkBoard .rk-row.me{box-shadow:inset 0 0 0 2px #7f9bff}
+@media (max-width:600px){#rkBoard .rk-board{padding:14px 10px;height:92vh}#rkBoard .rk-row.rk-m{grid-template-columns:28px 1fr 80px}#rkBoard .rk-board>.rk-close{top:10px;right:10px}}
+`);
+    document.head.appendChild(style);
 
     // la fenêtre est recréée à chaque ouverture
     new MutationObserver(function (changes) {
