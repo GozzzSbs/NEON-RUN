@@ -687,8 +687,8 @@ function to(){if(!Ct||Ft||qt)return;qt=true;const e=document.getElementById("pau
 /* map-gare.js — zone « gare de village » à la suite de la map Japon (modèles originaux) */
 (function () {
     var J = T;   // objets partagés du jeu (jeu.js)
-    var PAS = 38.5 * 1.36, NORMAL = 8, GARE = 5;   // 8 tronçons Japon puis 5 de gare, en boucle
-    var direct = /[?&]gare/.test(location.search); // ?gare : commence dans la gare (pour tester)
+    var PAS = 38.5 * 1.36, NORMAL = 8, GARE = 5, TUNNEL = 4;   // 8 tronçons Japon puis 5 de gare, en boucle
+    var direct = /[?&](gare|tunnel)/.exec(location.search); // ?gare : commence dans la gare (pour tester)
     var groupe = new THREE.Group(), pieces = [], etat = [], avant = [], compte = 0, decor = null;
 
     function canevas(texte) {
@@ -759,6 +759,51 @@ function to(){if(!Ct||Ft||qt)return;qt=true;const e=document.getElementById("pau
         return g;
     }
 
+    // tunnel : chaque paire de lanternes s'allume quand on arrive dessus
+    var toile = document.createElement("canvas"); toile.width = toile.height = 64;
+    var d = toile.getContext("2d"), r = d.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, "rgba(255,210,120,1)"); r.addColorStop(1, "rgba(255,140,40,0)");
+    d.fillStyle = r; d.fillRect(0, 0, 64, 64);
+    var lueur = new THREE.CanvasTexture(toile);
+
+    function tunnel() {
+        var g = new THREE.Group(), R = 10.5;
+        function mat(c) { return new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }); }
+        function pose(geo, m, x, y, z) { var o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; }
+        // voûte arrondie, en dégradé : claire en bas, sombre en haut
+        var voute = new THREE.CylinderGeometry(R, R, PAS, 40, 1, true, Math.PI / 2, Math.PI);
+        voute.rotateX(Math.PI / 2);
+        var p = voute.attributes.position, couleurs = [], bas = new THREE.Color(0x4a3d66), haut = new THREE.Color(0x140f24);
+        for (var n = 0; n < p.count; n++) {
+            var c = bas.clone().lerp(haut, Math.max(0, p.getY(n)) / R);
+            couleurs.push(c.r, c.g, c.b);
+        }
+        voute.setAttribute("color", new THREE.Float32BufferAttribute(couleurs, 3));
+        pose(voute, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0, 0, 0);
+        [-1, 1].forEach(function (s) {
+            pose(new THREE.BoxGeometry(4.4, 0.6, PAS), mat(0x2c2540), s * 8.1, -0.2, 0);
+            pose(new THREE.BoxGeometry(0.15, 0.12, PAS), mat(0xffb35c), s * 5.9, 0.16, 0);   // liseré lumineux
+        });
+        g.userData.lampes = [];
+        var boule = new THREE.SphereGeometry(0.75, 20, 14), chapeau = new THREE.CylinderGeometry(0.42, 0.42, 0.22, 16);
+        for (var i = 0; i < 3; i++) {
+            var z = PAS / 2 - PAS / 3 * (i + 0.5);
+            pose(new THREE.TorusGeometry(R - 0.2, 0.22, 8, 40, Math.PI), mat(0x9e2b2b), 0, 0, z);   // arceau rouge
+            var papier = mat(0x4a2430);
+            var halo = new THREE.SpriteMaterial({ map: lueur, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
+            [-1, 1].forEach(function (s) {
+                var x = s * 7.2;
+                pose(boule, papier, x, 5.4, z).scale.y = 1.25;
+                pose(chapeau, mat(0x1c1420), x, 6.4, z);
+                pose(chapeau, mat(0x1c1420), x, 4.4, z);
+                pose(new THREE.BoxGeometry(0.06, 1.2, 0.06), mat(0x1c1420), x, 7.1, z);
+                var h = new THREE.Sprite(halo); h.position.set(x, 5.4, z); h.scale.set(4.5, 4.5, 1); g.add(h);
+            });
+            g.userData.lampes.push({ z: z, papier: papier, halo: halo, feu: 0 });
+        }
+        return g;
+    }
+
     function recommencer() { compte = 0; avant = []; etat = []; }
 
     var demarrer = J.startGame;
@@ -777,18 +822,24 @@ function to(){if(!Ct||Ft||qt)return;qt=true;const e=document.getElementById("pau
         }
         groupe.visible = decor.visible;
         decor.children.forEach(function (p, i) {
-            if (avant[i] === undefined) etat[i] = direct ? (i < 2 ? 1 : 2) : 0;
+            if (avant[i] === undefined) etat[i] = !direct ? 0 : direct[1] === "tunnel" ? 3 : (i < 2 ? 1 : 2);
             else if (p.position.z < avant[i] - PAS) {      // le tronçon repart au fond
-                var n = compte++ % (NORMAL + GARE);
-                etat[i] = n < NORMAL ? 0 : (n === NORMAL ? 1 : 2);
+                var n = compte++ % (NORMAL + GARE + TUNNEL);
+                etat[i] = n < NORMAL ? 0 : n === NORMAL ? 1 : n < NORMAL + GARE ? 2 : 3;
             }
             avant[i] = p.position.z;
             var cle = i + "_" + etat[i];
-            for (var t = 1; t <= 2; t++) if (pieces[i + "_" + t]) pieces[i + "_" + t].visible = false;
+            for (var t = 1; t <= 3; t++) if (pieces[i + "_" + t]) pieces[i + "_" + t].visible = false;
             if (etat[i]) {
-                if (!pieces[cle]) groupe.add(pieces[cle] = troncon(etat[i] === 1));
+                if (!pieces[cle]) groupe.add(pieces[cle] = etat[i] === 3 ? tunnel() : troncon(etat[i] === 1));
                 pieces[cle].visible = true;
                 pieces[cle].position.z = p.position.z;
+                (pieces[cle].userData.lampes || []).forEach(function (l) {
+                    var proche = l.z + p.position.z > -45;          // à 45 m du joueur
+                    l.feu = proche ? Math.min(1, l.feu + 0.08) : 0;
+                    l.papier.color.setHex(0x4a2430).lerp(new THREE.Color(0xff9a4d), l.feu);
+                    l.halo.opacity = l.feu * 0.75;
+                });
             }
             p.visible = !etat[i];
         });
