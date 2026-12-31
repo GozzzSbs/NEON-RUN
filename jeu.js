@@ -21,34 +21,41 @@ u=skV(u,[s*.8,.55,.1],bond);f=skV(f,[s*.45,1,.1],bond);
 skArm(n,u,f)});
 P(d.Root,nt,Math.PI*2*skC((t-6.3)/1.1));
 de(null);y.position.y+=.16*saut*s/3;y.updateMatrixWorld(true);oe(.18+.25*saut)};
-/* COURSE : sprint penché, bras tendus en arrière */
-var skRun=function(ph){var q=ph*.6/(Math.PI*2),a=q*Math.PI*2;
+/* COURSE style runner : buste presque droit, coudes à 90°, genoux hauts, talons vers les fesses */
+var skRun=function(ph){var q=ph*.6/(Math.PI*2),a=q*Math.PI*2,sw=Math.cos(a-Math.PI/2);
 ue(e);
-P(d.LowerSpine,ze,.5+.04*Math.cos(a*2)+.2*B);
-P(d.LowerSpine,nt,-.1*Math.cos(a));
-P(d.Head,ze,-.42);
+P(d.LowerSpine,ze,.17+.035*Math.cos(a*2)+.25*B);
+P(d.LowerSpine,nt,-.22*sw);
+P(d.Head,nt,.2*sw);
+P(d.Head,ze,-.1);
 [["L",1,0],["R",-1,.5]].forEach(function(c){var n=c[0],s=c[1],r=q+c[2];
-var th=$(D,r)*1.12+.45*B,kn=$(_,r)*1.15+.8*B;
-me(n,s,th,th-kn,.04);
-var v=.07*Math.sin(a*2+s);
-skArm(n,[s*.42,-.55+v,-.75],[s*.36,-.42+v,-.85])});
+var th=$(D,r)*1.15+.12+.4*B,kn=$(_,r)*1.18+.75*B;
+me(n,s,th,th-kn,.03);
+var v=sw*s,up=-.15+.95*v,av=up+1.6+.2*v;
+skArm(n,[s*(.26-.06*v),-Math.cos(up),Math.sin(up)],[-s*(.04+.18*Math.max(0,v)),-Math.cos(av),Math.sin(av)])});
 de(null);var air=Math.max(0,-Math.cos((q-.125)*Math.PI*4));
-y.position.y+=.18*air*air*(1-B)*s/3;y.updateMatrixWorld(true);
-oe(.55+.08*Math.sin(a*2));B=Math.max(0,B-.12);he=1};
-/* SAUT : une fois sur deux pirouette bras en V, une fois grand écart */
+y.position.y+=.2*air*air*(1-B)*s/3;y.updateMatrixWorld(true);
+oe(.35+.07*Math.sin(a*2));B=Math.max(0,B-.12);he=1};
+/* SAUT style runner : impulsion un genou levé, jambes groupées bras écartés, réception ; une fois sur deux salto avant */
+var skJK=[[0,.2,1.3,-.1,-.45,-1,.6,1.9,-.6,.9,.25],
+[.25,.15,1.6,-.2,.9,-1.1,2.3,2.8,1.7,2.4,.55],
+[.55,.2,1.5,-.4,1.25,-.8,1.6,2,1.6,2,1.3],
+[.8,.12,.75,-.25,.35,-.6,1,1.5,.8,1.4,1.1],
+[1,.25,.55,-.25,-.15,-.75,.4,1.7,-.3,1.1,.4]];
 var skJump=function(pr){var p=Math.max(0,Math.min(1,pr));
 if(p<skLast-.3)skStyle=1-skStyle;skLast=p;
-var k=skC(p/.3)*(1-skC((p-.75)/.25));
+var i=1;while(i<skJK.length-1&&p>skJK[i][0])i++;
+var A=skJK[i-1],C=skJK[i],t=skC((p-A[0])/(C[0]-A[0])),v=A.map(function(x,n){return Le(x,C[n],t)});
+var tour=skStyle===0?skC((p-.12)/.72):0,boule=skStyle===0?skC((p-.1)/.2)*(1-skC((p-.68)/.22)):0;
 ue(e);
-if(skStyle===0){P(d.LowerSpine,ze,.1-.15*k);P(d.Head,ze,-.2*k);
-me("L",1,.4+1.1*k,-.3-1.2*k,.05);me("R",-1,-.1*k,-.4-.3*k,.05);
-skBoth(function(n,s){skArm(n,skV([s*.3,-1,.1],[s*.65,.75,.05],k),skV([s*.15,-.6,.6],[s*.45,1,.05],k))});
-P(d.Root,nt,Math.PI*2*skC((p-.1)/.76))}
-else{P(d.LowerSpine,ze,.25);P(d.Head,ze,-.2);
-me("L",1,.5+1*k,.1+1.35*k,.08);me("R",-1,-.3-.9*k,-.8-.9*k,.08);
-skArm("L",skV([.3,-1,.1],[.8,.1,-.5],k),skV([.2,-.6,.6],[.8,.3,-.4],k));
-skArm("R",skV([-.3,-1,.1],[-.35,.45,.85],k),skV([-.2,-.6,.6],[-.2,.6,.8],k))}
-B=p>.6?1:0;de(1.25*s/3/w);oe(.45+.2*k)};
+P(d.LowerSpine,ze,v[1]+.45*boule);
+P(d.Head,ze,-.12);
+me("L",1,Le(v[2],1.9,boule),Le(v[3],-.35,boule),.07);
+me("R",-1,Le(v[4],1.75,boule),Le(v[5],-.5,boule),.07);
+Ee("L",1,Le(v[6],.9,boule),Le(v[7],2.1,boule),Le(v[10],.35,boule));
+Ee("R",-1,Le(v[8],.9,boule),Le(v[9],2.1,boule),Le(v[10],.35,boule));
+if(skStyle===0)P(d.Root,ze,Math.PI*2*tour);
+B=p>.6?1:0;de(1.25*s/3/w);oe(.45)};
 /* GLISSADE : sur le dos, jambes en avant, au lieu de la roulade */
 var skSlide=function(pr){var p=Math.max(0,Math.min(1,pr)),k=skC(p/.16)*(1-skC((p-.82)/.18));
 ue(e);
