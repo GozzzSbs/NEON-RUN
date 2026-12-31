@@ -115,10 +115,14 @@
       '</span></header><div class="qs-suivi"><b>QUÊTES</b><div>' + ronds + '</div></div><main><div class="qs-piste">' + cartes +
       '</div><div class="qs-prix">' + confettis + '<strong>' + (fini ? "Défi réussi !" : "Skye à débloquer") + "</strong><div class=\"qs-perso\" role=\"img\" aria-label=\"Skye\"></div></div></main>";
     f.querySelector(".qs-x").onclick = fermer;
+    for (var k = 0; k < 24; k++) {
+      var p = document.createElement("span");
+      p.className = "qs-petale";
+      p.style.left = (k * 41 % 100) + "%"; p.style.animationDelay = "-" + (k * 17 % 90) / 10 + "s";
+      f.appendChild(p);
+    }
     document.body.appendChild(f);
     perso(f.querySelector(".qs-perso"));
-    var c = f.querySelector(".qs-carte.actif");
-    if (c) c.scrollIntoView({ inline: "center", block: "nearest" });
   }
   function bouton() {
     var b = document.getElementById("qsBouton");
@@ -138,7 +142,7 @@
   var st = document.createElement("style");
   st.textContent = `.qs-col{display:flex;flex-direction:column;align-items:center;gap:6px}
 #menu #qsBouton{box-sizing:border-box;width:140px!important;min-height:36px;margin:0!important;padding:8px 6px!important;border:2px solid #ffd700!important;border-radius:12px!important;background:linear-gradient(135deg,#402500,#a66b00)!important;color:#fff2a0!important;font:900 12px system-ui,sans-serif!important;text-shadow:none!important;white-space:nowrap;cursor:pointer;box-shadow:0 0 18px #ffcc00aa!important}
-#qsFond{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;overflow:auto;color:#fff;font-family:'Lilita One',system-ui,sans-serif;background:radial-gradient(#ffffff0a 22%,transparent 24%) 0 0/46px 46px,#232c44;text-shadow:0 2px 0 #000}
+#qsFond{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;overflow:auto;color:#fff;font-family:'Lilita One',system-ui,sans-serif;background:linear-gradient(#1a0b2e99,#2a0a2466 45%,#1a0b2ecc),url(lobby-japon.jpg) center/cover,#232c44;text-shadow:0 2px 0 #000}
 #qsFond header{position:relative;text-align:center;padding:14px 70px 18px;background:repeating-linear-gradient(115deg,#6fd32b 0 90px,#83e23a 90px 150px);border-top:8px solid #000}
 #qsFond h2{margin:0 0 6px;font-size:34px}#qsFond header span{background:#0007;padding:3px 14px;font-size:14px}
 #qsFond .qs-x{position:absolute;left:0;top:0;width:66px;height:54px;margin:0;padding:0;border:3px solid #000;border-radius:0 0 12px 0;background:#3b4560;box-shadow:none;color:#fff;font-size:28px;cursor:pointer}
@@ -157,6 +161,15 @@
 .qs-prix s{position:absolute;top:-12px;width:8px;height:14px;animation:qsChute 3s linear infinite}@keyframes qsChute{to{top:100%;transform:rotate(540deg)}}
 @media(max-width:800px){#qsFond main{flex-direction:column;align-items:stretch}.qs-piste{flex:none;order:2}.qs-prix{flex:none;height:300px}}
 @media(prefers-reduced-motion:reduce){.qs-prix s{display:none}}
+#qsFond main{box-sizing:border-box;width:100%;max-width:1560px;margin:0 auto}
+#qsFond .qs-piste{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;background:#3a1430e6;border-color:#ffb3d1}
+#qsFond .qs-prix{flex-basis:min(30%,440px)}
+.qs-carte{min-width:0}
+#qsFond .qs-petale{position:fixed;top:-20px;width:14px;height:10px;border-radius:100% 0 100% 0;background:#ffb3d1;pointer-events:none;animation:qsPetale 9s linear infinite}
+@keyframes qsPetale{to{transform:translate(90px,105vh) rotate(600deg)}}
+@media(max-width:1100px){#qsFond main{flex-direction:column;align-items:stretch}#qsFond .qs-piste{flex:none;order:2}#qsFond .qs-prix{flex:none;height:300px}}
+@media(max-width:700px){#qsFond .qs-piste{grid-template-columns:repeat(2,minmax(0,1fr));transform:none}}
+@media(prefers-reduced-motion:reduce){#qsFond .qs-petale{display:none}}
 #neonDeveloperBadge{margin-top:60px}body:has(#qsFond) #neonDeveloperBadge{display:none!important}
 .qs-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100003;background:#2fbf3f;color:#fff;padding:12px 20px;border-radius:12px;font:800 16px system-ui,sans-serif}`;
   document.head.appendChild(st);
