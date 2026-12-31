@@ -1021,20 +1021,20 @@ function to(){if(!Ct||Ft||qt)return;qt=true;const e=document.getElementById("pau
     // tout est calculé par la carte graphique : aucun modèle à charger
     function construire() {
         groupe = new THREE.Group();
-        var g = new THREE.PlaneGeometry(440, 440, 150, 150);
+        var g = new THREE.PlaneGeometry(440, 440, 220, 150);
         g.rotateX(-Math.PI / 2);
         eau = new THREE.Mesh(g, new THREE.ShaderMaterial({
             uniforms: U,
-            vertexShader: "uniform float t;varying float h;varying float d;void main(){vec3 p=position;" +
-                "h=sin(p.x*.28+t*1.3)*.22+sin(p.z*.42+t*2.1)*.18+sin((p.x+p.z)*.7+t*2.6)*.08;p.y+=h;" +
+            vertexShader: "uniform float t;varying float w;varying float h;varying float d;void main(){vec3 p=position;" +
+                "h=sin(p.x*.28+t*1.3)*.22+sin(p.z*.42+t*2.1)*.18+sin((p.x+p.z)*.7+t*2.6)*.08;h*=smoothstep(4.5,12.,abs(p.x));p.y+=h;w=p.x;" +
                 "vec4 v=modelViewMatrix*vec4(p,1.);d=-v.z;gl_Position=projectionMatrix*v;}",
-            fragmentShader: "uniform vec3 fond;uniform vec3 crete;uniform vec3 brume;varying float h;varying float d;void main(){" +
+            fragmentShader: "uniform vec3 fond;uniform vec3 crete;uniform vec3 brume;varying float w;varying float h;varying float d;void main(){if(abs(w)<4.4)discard;" +
                 "vec3 c=mix(fond,crete,smoothstep(-.3,.45,h));c=mix(c,vec3(.95),smoothstep(.34,.48,h)*.6);" +
                 "gl_FragColor=vec4(mix(c,brume,smoothstep(60.,210.,d)),1.);}"
         }));
-        eau.position.y = -1.3;
-        var ponton = new THREE.Mesh(new THREE.BoxGeometry(9, .5, 440), new THREE.MeshLambertMaterial({ color: 0x8a6440 }));
-        ponton.position.y = Gn.position.y - .27;
+        eau.position.y = -2;
+        var ponton = new THREE.Mesh(new THREE.BoxGeometry(9, 2.2, 440), new THREE.MeshLambertMaterial({ color: 0x8a6440 }));
+        ponton.position.y = Gn.position.y - 1.12;
         groupe.add(eau, ponton);
         Re.add(groupe);
     }
