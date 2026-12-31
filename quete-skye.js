@@ -9,11 +9,11 @@
     { nom: "L'enfer de Skye", texte: "Fais 6 000 m en une seule course en Lave", mode: "m_lave", but: 6000, une: true }
   ];
   var PRIX = [
-    { txt: "💎 30 diamants", gems: 30 },
-    { txt: "📦 Méga Boîte", box: "mega" },
-    { txt: "🎁 Boîte Cadeau", box: "big" },
-    { txt: "💎 100 diamants", gems: 100 },
-    { txt: "🛹 Skin Skye" }
+    { txt: "30 diamants", gems: 30 },
+    { txt: "Méga Boîte", box: "mega", img: "coffre-mega.webp" },
+    { txt: "Boîte Cadeau", box: "big", img: "coffre-big.webp" },
+    { txt: "100 diamants", gems: 100 },
+    { txt: "Skin Skye", img: "carte-skye.webp?v=2" }
   ];
   var RECUS = "neonQueteSkyeRecus";
   function recus() {
@@ -132,7 +132,7 @@
     ETAPES.forEach(function (e, i) {
       var etat = i < n ? "ok" : i === n ? "actif" : "ferme", v = etat === "ok" ? e.but : etat === "actif" ? Math.min(q.val, e.but) : 0;
       ronds += '<i class="' + etat + '">' + (etat === "ok" ? "✔" : "") + "</i>";
-      cartes += '<div class="qs-carte ' + etat + '"><h3>QUÊTE ' + (i + 1) + '</h3><div class="qs-corps"><em>' + (etat === "ok" ? "✅" : etat === "ferme" ? "🔒" : "🏃") +
+      cartes += '<div class="qs-carte ' + etat + '"><h3>QUÊTE ' + (i + 1) + '</h3><div class="qs-corps"><em>' + (PRIX[i].img ? '<img alt="" src="' + PRIX[i].img + '">' : "💎") +
         "</em><b>" + e.nom + "</b><p>" + e.texte + '</p><div class="qs-barre"><u style="width:' + v / e.but * 100 + '%"></u></div><small>' + nb(v) + " / " + nb(e.but) + " m</small>" +
         '<div class="qs-lot">' + PRIX[i].txt + "</div>" +
         (etat !== "ok" ? "" : !PRIX[i].gems && !PRIX[i].box ? '<span class="qs-pris">✔ Obtenu</span>' :
@@ -183,7 +183,7 @@
 .qs-piste{flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;background:#3d5580;border:3px solid #000;padding:14px;transform:skewX(-2deg)}
 .qs-carte{flex:1 0 148px;display:flex;flex-direction:column;text-align:center}.qs-carte h3{margin:0 0 6px;font-size:18px}
 .qs-corps{flex:1;display:flex;flex-direction:column;align-items:center;background:#ff8a1f;border:3px solid #000;border-radius:6px;padding:12px 8px;box-shadow:inset 0 -8px 0 #0003}
-.qs-corps em{font-size:40px;font-style:normal}.qs-corps b{font-size:17px;margin-top:6px}.qs-corps p{flex:1;font:700 13px system-ui,sans-serif;margin:8px 0}
+.qs-corps em{display:flex;align-items:center;justify-content:center;width:100%;height:84px;font-size:58px;font-style:normal}.qs-corps em img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}.qs-corps b{font-size:17px;margin-top:6px}.qs-corps p{flex:1;font:700 13px system-ui,sans-serif;margin:8px 0}
 .qs-carte.ok .qs-corps{background:#2fbf3f}.qs-carte.ferme .qs-corps{background:#66708c}.qs-carte.actif .qs-corps{border-color:#ffd34d}
 .qs-barre{width:100%;height:12px;background:#0008;border-radius:6px;overflow:hidden;margin-bottom:4px}.qs-barre u{display:block;height:100%;background:#ffd34d}
 .qs-prix{position:relative;flex:0 0 min(38%,520px);height:min(62vh,500px);overflow:hidden}
