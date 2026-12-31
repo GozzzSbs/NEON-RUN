@@ -158,6 +158,21 @@
 @keyframes rk-monte{from{transform:translateY(14px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#rkBoard .rk-step{animation:none}}
 @media (max-width:600px){#rkBoard .rk-step b{font-size:12px}#rkBoard .rk-bloc{font-size:13px}}
+
+#rkBoard .rk-board{width:min(1180px,96vw);height:94vh;padding:22px 26px 16px}
+#rkBoard h1{font-size:38px}
+#rkBoard .rk-board>.rk-tabs button{font-size:17px;padding:12px}
+#rkBoard .rk-row{font-size:19px;min-height:60px;margin-bottom:6px;padding:8px 16px}
+#rkBoard .rk-row b{font-size:22px}
+#rkBoard .rk-row.rk-head{font-size:14px;min-height:32px}
+#rkBoard .rk-row img{width:38px;height:38px}
+#rkBoard .rk-row i,#rkBoard .rk-step i{width:24px;height:24px;margin-left:7px}
+#rkBoard .rk-step b{font-size:23px}
+#rkBoard .p1 b{font-size:28px}
+#rkBoard .rk-step em{font-size:16px}
+#rkBoard .rk-bloc{font-size:21px}
+#rkBoard .rk-bloc strong{font-size:28px}
+@media (max-width:600px){#rkBoard .rk-board{width:98vw;padding:14px 8px}#rkBoard h1{font-size:28px}#rkBoard .rk-board>.rk-tabs button{font-size:13px;padding:10px}#rkBoard .rk-row{font-size:13px;padding:6px 4px;min-height:48px}#rkBoard .rk-row b{font-size:15px}#rkBoard .rk-row img{width:24px;height:24px}#rkBoard .rk-step b{font-size:14px}#rkBoard .rk-bloc{font-size:14px}}
 `);
     document.head.appendChild(style);
 
