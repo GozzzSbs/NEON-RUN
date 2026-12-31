@@ -2,6 +2,12 @@
 (function () {
     var modes = [["📏 Normal (m)", "m_normal"], ["⚡ Blitz (m)", "m_blitz"], ["🌋 Lava (m)", "m_lave"]];
 
+    // même base que le jeu (clé publique) ; la connexion du jeu est privée dans jeu.js
+    var base = window.supabase && window.supabase.createClient(
+        "https://xumhnzfrvyjiiwftarje.supabase.co",
+        "sb_publishable_oJUFcIernBcgfNZqw9vBbA_TeNIJwHc",
+        { auth: { autoRefreshToken: false } });
+
     function el(tag, text, cls) {
         var e = document.createElement(tag);
         if (text !== undefined) e.textContent = text;
@@ -31,15 +37,19 @@
             original.style.display = "none";
             list.style.display = "";
             list.textContent = "Chargement...";
-            if (typeof supabaseClient === "undefined" || !supabaseClient) {
+            if (!base) {
                 list.textContent = "Impossible de charger le classement.";
                 return;
             }
-            var res = await supabaseClient.from("neon_scores").select("player_pseudo, score")
+            var res = await base.from("neon_scores").select("player_pseudo, score")
                 .eq("game_mode", mode).order("score", { ascending: false }).limit(1000);
             if (id !== request) return;
             list.textContent = "";
-            if (res.error) { list.textContent = "Impossible de charger le classement."; return; }
+            if (res.error) {
+                console.error("Records en mètres :", res.error);
+                list.textContent = "Impossible de charger le classement : " + res.error.message;
+                return;
+            }
 
             row(["#", "Joueur", "Record"], "rk-head");
             var me = localStorage.getItem("neonPlayerPseudo"), seen = new Set(), rank = 0;
