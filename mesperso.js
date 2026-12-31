@@ -31,7 +31,7 @@
     function afficher(road, titre, liste) {
         var cartes = (Array.isArray(liste) ? liste : []).filter(function (p) { return p && IDS.indexOf(p.id) >= 0; }).slice(0, 3).map(function (p) {
             var n = Number(p.t) || 0, parties = Number(p.g) || 0;
-            return "<article><img src='carte-" + p.id + ".webp' alt=''><span>" + p.id.toUpperCase() +
+            return "<article><img src='carte-" + p.id + ".webp?v=2' alt=''><span>" + p.id.toUpperCase() +
                 "<small>Rang " + Math.min(35, Math.floor(n / 20) + 1) + " · 🏆 " + n + "</small><small>" + parties + " partie" + (parties > 1 ? "s" : "") + "</small></span></article>";
         });
         if (!cartes.length || !road.isConnected) return;
