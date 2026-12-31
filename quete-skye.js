@@ -8,6 +8,31 @@
     { nom: "Pieds brûlants", texte: "Fais 2 500 m en une course en Lave", mode: "m_lave", but: 2500, une: true },
     { nom: "L'enfer de Skye", texte: "Fais 6 000 m en une seule course en Lave", mode: "m_lave", but: 6000, une: true }
   ];
+  var PRIX = [
+    { txt: "💎 30 diamants", gems: 30 },
+    { txt: "📦 Méga Boîte", box: "mega" },
+    { txt: "🎁 Boîte Cadeau", box: "big" },
+    { txt: "💎 100 diamants", gems: 100 },
+    { txt: "🛹 Skin Skye" }
+  ];
+  var RECUS = "neonQueteSkyeRecus";
+  function recus() {
+    try { return JSON.parse(localStorage.getItem(RECUS)) || []; } catch (e) { return []; }
+  }
+  function recuperer(i) {
+    var r = PRIX[i], pris = recus();
+    if (pris.indexOf(i) >= 0) return;
+    if (r.box ? !window.neonFreeBox : !window.neonDiamants) { annonce("Réessaie dans un instant"); return; }
+    pris.push(i);
+    localStorage.setItem(RECUS, JSON.stringify(pris));
+    if (r.box) { fermer(); window.neonFreeBox(r.box, ouvrir); return; }
+    updateShopWallet(); shopDiamonds += r.gems; saveShop();
+    // envoyé par paquets de 40 au plus, comme les gains des boîtes
+    for (var reste = r.gems; reste > 0; reste -= 40) window.neonDiamants.gagner("boite", "", Math.min(40, reste));
+    updateShopWallet();
+    annonce("+" + r.gems + " diamants !");
+    ouvrir();
+  }
   function lire() {
     try { var q = JSON.parse(localStorage.getItem(CLE)); if (q) return q; } catch (e) {}
     return { etape: 0, val: 0 };
@@ -108,13 +133,19 @@
       var etat = i < n ? "ok" : i === n ? "actif" : "ferme", v = etat === "ok" ? e.but : etat === "actif" ? Math.min(q.val, e.but) : 0;
       ronds += '<i class="' + etat + '">' + (etat === "ok" ? "✔" : "") + "</i>";
       cartes += '<div class="qs-carte ' + etat + '"><h3>QUÊTE ' + (i + 1) + '</h3><div class="qs-corps"><em>' + (etat === "ok" ? "✅" : etat === "ferme" ? "🔒" : "🏃") +
-        "</em><b>" + e.nom + "</b><p>" + e.texte + '</p><div class="qs-barre"><u style="width:' + v / e.but * 100 + '%"></u></div><small>' + nb(v) + " / " + nb(e.but) + " m</small></div></div>";
+        "</em><b>" + e.nom + "</b><p>" + e.texte + '</p><div class="qs-barre"><u style="width:' + v / e.but * 100 + '%"></u></div><small>' + nb(v) + " / " + nb(e.but) + " m</small>" +
+        '<div class="qs-lot">' + PRIX[i].txt + "</div>" +
+        (etat !== "ok" ? "" : !PRIX[i].gems && !PRIX[i].box ? '<span class="qs-pris">✔ Obtenu</span>' :
+          recus().indexOf(i) >= 0 ? '<span class="qs-pris">✔ Récupéré</span>' :
+          '<button type="button" class="qs-get" data-i="' + i + '">RÉCUPÉRER</button>') +
+        "</div></div>";
     });
     if (fini) for (var i = 0; i < 28; i++) confettis += '<s style="left:' + (i * 37 % 100) + "%;background:" + ["#4ade55", "#38bdf8", "#ffd34d", "#ff4d8d"][i % 4] + ";animation-delay:-" + (i * 7 % 30) / 10 + 's"></s>';
     f.innerHTML = '<header><button type="button" class="qs-x" aria-label="Retour">❮</button><h2>DÉFI SKYE</h2><span>' + (fini ? "Terminé" : "Quête " + (n + 1) + " sur 5") +
       '</span></header><div class="qs-suivi"><b>QUÊTES</b><div>' + ronds + '</div></div><main><div class="qs-piste">' + cartes +
       '</div><div class="qs-prix">' + confettis + '<strong>' + (fini ? "Défi réussi !" : "Skye à débloquer") + "</strong><div class=\"qs-perso\" role=\"img\" aria-label=\"Skye\"></div></div></main>";
     f.querySelector(".qs-x").onclick = fermer;
+    f.querySelectorAll(".qs-get").forEach(function (b) { b.onclick = function () { recuperer(Number(b.dataset.i)); }; });
     for (var k = 0; k < 24; k++) {
       var p = document.createElement("span");
       p.className = "qs-petale";
@@ -171,6 +202,10 @@
 @media(max-width:700px){#qsFond .qs-piste{grid-template-columns:repeat(2,minmax(0,1fr));transform:none}}
 @media(prefers-reduced-motion:reduce){#qsFond .qs-petale{display:none}}
 #neonDeveloperBadge{margin-top:60px}body:has(#qsFond) #neonDeveloperBadge{display:none!important}
+#qsFond .qs-x{position:fixed!important;left:0!important;top:0!important;margin:0!important;z-index:2}
+.qs-lot{margin-top:8px;font-size:15px}
+#qsFond .qs-get{width:100%;margin:6px 0 0;padding:8px 2px;border:3px solid #000;border-radius:8px;background:#ffd34d;color:#2a1500;font:400 15px 'Lilita One',system-ui,sans-serif;text-shadow:none;cursor:pointer}
+.qs-pris{margin-top:6px;font:800 13px system-ui,sans-serif}
 .qs-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100003;background:#2fbf3f;color:#fff;padding:12px 20px;border-radius:12px;font:800 16px system-ui,sans-serif}`;
   document.head.appendChild(st);
   window.QueteSkye = { ajouter: ajouter, texte: texte, ouvrir: ouvrir };
