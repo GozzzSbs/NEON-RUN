@@ -1,6 +1,6 @@
 // Ajoute les records en mètres (Normal, Blitz, Lava) à la fenêtre Classement
 (function () {
-    var modes = [["📏 Normal (m)", "m_normal"], ["⚡ Blitz (m)", "m_blitz"], ["🌋 Lava (m)", "m_lave"]];
+    var modes = [["Normal", "m_normal"], ["Blitz", "m_blitz"], ["Lava", "m_lave"]];
 
     // même base que le jeu (clé publique) ; la connexion du jeu est privée dans jeu.js
     var base = window.supabase && window.supabase.createClient(
@@ -75,22 +75,29 @@
             Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle("on", b === tab); });
             original.style.display = "none";
             list.style.display = "";
-            list.textContent = "Chargement...";
+            list.textContent = "";
+            var pick = el("div", undefined, "rk-tabs"), etat = el("p", "Chargement...");
+            modes.forEach(function (m) {
+                var choix = el("button", m[0], m[1] === mode ? "on" : "");
+                choix.onclick = function () { load(m[1], tab); };
+                pick.appendChild(choix);
+            });
+            list.append(pick, etat);
             if (!base) {
-                list.textContent = "Impossible de charger le classement.";
+                etat.textContent = "Impossible de charger le classement.";
                 return;
             }
             var res = await base.from("neon_scores").select("player_pseudo, score")
                 .eq("game_mode", mode).order("score", { ascending: false }).limit(1000);
             var badges = await chargerBadges();
             if (id !== request) return;
-            list.textContent = "";
             if (res.error) {
                 console.error("Records en mètres :", res.error);
-                list.textContent = "Impossible de charger le classement : " + res.error.message;
+                etat.textContent = "Impossible de charger le classement : " + res.error.message;
                 return;
             }
 
+            etat.remove();
             row(["#", "Joueur", "Record"], "rk-head");
             var me = localStorage.getItem("neonPlayerPseudo"), seen = new Set(), rank = 0;
             // liste déjà triée : le premier score de chaque joueur est son record
@@ -113,12 +120,10 @@
             original.style.display = "";
         });
 
-        modes.forEach(function (m) {
-            var b = el("button", m[0]);
-            b.onclick = function () { load(m[1], b); };
-            mine.push(b);
-            tabs.appendChild(b);
-        });
+        var records = el("button", "📏 Records (m)");
+        records.onclick = function () { load("m_normal", records); };
+        mine.push(records);
+        tabs.appendChild(records);
     }
 
     // nouvelle présentation de la fenêtre Classement
