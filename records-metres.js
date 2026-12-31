@@ -124,6 +124,15 @@
         records.onclick = function () { load("m_normal", records); };
         mine.push(records);
         tabs.appendChild(records);
+
+        // ALL TIME : pour le moment, le même classement que No coin
+        var noCoin = tabs.firstElementChild, allTime = el("button", "👑 All time");
+        allTime.onclick = function () {
+            noCoin.click();
+            noCoin.classList.remove("on");
+            allTime.classList.add("on");
+        };
+        tabs.appendChild(allTime);
     }
 
     // nouvelle présentation de la fenêtre Classement
