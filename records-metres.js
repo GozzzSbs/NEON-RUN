@@ -173,6 +173,10 @@
 #rkBoard .rk-bloc{font-size:21px}
 #rkBoard .rk-bloc strong{font-size:28px}
 @media (max-width:600px){#rkBoard .rk-board{width:98vw;padding:14px 8px}#rkBoard h1{font-size:28px}#rkBoard .rk-board>.rk-tabs button{font-size:13px;padding:10px}#rkBoard .rk-row{font-size:13px;padding:6px 4px;min-height:48px}#rkBoard .rk-row b{font-size:15px}#rkBoard .rk-row img{width:24px;height:24px}#rkBoard .rk-step b{font-size:14px}#rkBoard .rk-bloc{font-size:14px}}
+
+#rkBoard .rk-podium{padding-top:44px;gap:16px}
+#rkBoard .rk-step{gap:14px}
+#rkBoard .rk-step b{line-height:1.5}
 `);
     document.head.appendChild(style);
 
