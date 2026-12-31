@@ -42,20 +42,24 @@
   function fermer() { var f = document.getElementById("qsFond"); if (f) f.remove(); }
   function ouvrir() {
     fermer();
-    var q = lire(), fini = possede() || q.etape >= ETAPES.length;
+    var q = lire(), fini = possede() || q.etape >= ETAPES.length, n = fini ? 5 : q.etape;
     var f = document.createElement("div");
-    f.id = "qsFond";
-    f.innerHTML = '<div class="qs-panneau" role="dialog" aria-label="Chemin de Skye"><button class="qs-x" aria-label="Fermer">✕</button>' +
-      "<h2>Le chemin de Skye</h2><ol>" + ETAPES.map(function (e, i) {
-        var etat = fini || i < q.etape ? "ok" : i === q.etape ? "actif" : "ferme";
-        var barre = etat === "actif" ? '<div class="qs-barre"><i style="width:' + Math.min(100, q.val / e.but * 100) + '%"></i></div><small>' +
-          (e.une ? "Record : " : "") + nb(Math.min(q.val, e.but)) + " / " + nb(e.but) + " m</small>" : "";
-        return '<li class="' + etat + (i === 4 ? " finale" : "") + '"><span>' + (etat === "ok" ? "✔" : etat === "ferme" ? "🔒" : i + 1) +
-          "</span><div><b>" + e.nom + "</b><p>" + e.texte + "</p>" + barre + "</div></li>";
-      }).join("") + '</ol><div class="qs-prix"><img src="carte-skye.webp" alt="Skye"><strong>' +
-      (fini ? "Skye est à toi !" : "Récompense : Skye") + "</strong></div></div>";
-    f.onclick = function (ev) { if (ev.target === f || ev.target.className === "qs-x") fermer(); };
+    f.id = "qsFond"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", "Défi Skye");
+    var ronds = "", cartes = "", confettis = "";
+    ETAPES.forEach(function (e, i) {
+      var etat = i < n ? "ok" : i === n ? "actif" : "ferme", v = etat === "ok" ? e.but : etat === "actif" ? Math.min(q.val, e.but) : 0;
+      ronds += '<i class="' + etat + '">' + (etat === "ok" ? "✔" : "") + "</i>";
+      cartes += '<div class="qs-carte ' + etat + '"><h3>QUÊTE ' + (i + 1) + '</h3><div class="qs-corps"><em>' + (etat === "ok" ? "✅" : etat === "ferme" ? "🔒" : "🏃") +
+        "</em><b>" + e.nom + "</b><p>" + e.texte + '</p><div class="qs-barre"><u style="width:' + v / e.but * 100 + '%"></u></div><small>' + nb(v) + " / " + nb(e.but) + " m</small></div></div>";
+    });
+    if (fini) for (var i = 0; i < 28; i++) confettis += '<s style="left:' + (i * 37 % 100) + "%;background:" + ["#4ade55", "#38bdf8", "#ffd34d", "#ff4d8d"][i % 4] + ";animation-delay:-" + (i * 7 % 30) / 10 + 's"></s>';
+    f.innerHTML = '<header><button type="button" class="qs-x" aria-label="Retour">❮</button><h2>DÉFI SKYE</h2><span>' + (fini ? "Terminé" : "Quête " + (n + 1) + " sur 5") +
+      '</span></header><div class="qs-suivi"><b>QUÊTES</b><div>' + ronds + '</div></div><main><div class="qs-piste">' + cartes +
+      '</div><div class="qs-prix">' + confettis + '<img src="carte-skye.webp" alt="Skye"><strong>' + (fini ? "Défi réussi !" : "Skye à débloquer") + "</strong></div></main>";
+    f.querySelector(".qs-x").onclick = fermer;
     document.body.appendChild(f);
+    var c = f.querySelector(".qs-carte.actif");
+    if (c) c.scrollIntoView({ inline: "center", block: "nearest" });
   }
   function bouton() {
     var b = document.getElementById("qsBouton");
@@ -73,20 +77,29 @@
     document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") fermer(); });
   }
   var st = document.createElement("style");
-  st.textContent = ".qs-col{display:flex;flex-direction:column;align-items:center;gap:6px}" +
-    "#qsBouton{width:112px;padding:7px 4px;border:2px solid #fff;border-radius:10px;background:#ff8a1f;color:#fff;font:800 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #a84d00}" +
-    "#qsFond{position:fixed;inset:0;z-index:100001;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px}" +
-    ".qs-panneau{position:relative;width:min(440px,100%);max-height:100%;overflow:auto;background:#232c44;border:3px solid #fff;border-radius:18px;padding:18px;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box}" +
-    ".qs-panneau h2{margin:0 0 16px;text-align:center}.qs-panneau ol{list-style:none;margin:0;padding:0}" +
-    ".qs-x{position:absolute;top:10px;right:10px;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}" +
-    ".qs-panneau li{position:relative;display:flex;gap:12px;padding-bottom:18px}" +
-    ".qs-panneau li:before{content:'';position:absolute;left:19px;top:40px;bottom:0;width:6px;background:#465272}.qs-panneau li.ok:before{background:#4ade55}" +
-    ".qs-panneau li>span{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#465272;font-weight:900}" +
-    ".qs-panneau li.ok>span{background:#2fbf3f}.qs-panneau li.actif>span{background:#ff8a1f;box-shadow:0 0 0 4px #ffd34d}" +
-    ".qs-panneau li>div{flex:1}.qs-panneau p{margin:3px 0;font-size:13px}.qs-panneau li.ferme>div{opacity:.55}.qs-panneau li.finale b{color:#ff6b6b}" +
-    ".qs-barre{height:10px;background:#111827;border-radius:5px;overflow:hidden}.qs-barre i{display:block;height:100%;background:#ffd34d}" +
-    ".qs-prix{text-align:center}.qs-prix img{display:block;width:130px;margin:0 auto 6px;border-radius:12px}" +
-    ".qs-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100003;background:#2fbf3f;color:#fff;padding:12px 20px;border-radius:12px;font:800 16px system-ui,sans-serif}";
+  st.textContent = `.qs-col{display:flex;flex-direction:column;align-items:center;gap:6px}
+#qsBouton{width:112px;padding:7px 4px;border:2px solid #fff;border-radius:10px;background:#ff8a1f;color:#fff;font:800 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #a84d00}
+#qsFond{position:fixed;inset:0;z-index:100001;display:flex;flex-direction:column;overflow:auto;color:#fff;font-family:'Lilita One',system-ui,sans-serif;background:radial-gradient(#ffffff0a 22%,transparent 24%) 0 0/46px 46px,#232c44;text-shadow:0 2px 0 #000}
+#qsFond header{position:relative;text-align:center;padding:14px 70px 18px;background:repeating-linear-gradient(115deg,#6fd32b 0 90px,#83e23a 90px 150px);border-top:8px solid #000}
+#qsFond h2{margin:0 0 6px;font-size:34px}#qsFond header span{background:#0007;padding:3px 14px;font-size:14px}
+#qsFond .qs-x{position:absolute;left:0;top:0;width:66px;height:54px;margin:0;padding:0;border:3px solid #000;border-radius:0 0 12px 0;background:#3b4560;box-shadow:none;color:#fff;font-size:28px;cursor:pointer}
+.qs-suivi{align-self:flex-start;background:#1e9bf0;border:3px solid #000;border-left:0;padding:6px 18px 10px;text-align:center}
+.qs-suivi div{display:flex;gap:10px;margin-top:4px}.qs-suivi i{width:36px;height:36px;border-radius:50%;background:#14538a;display:grid;place-items:center;font-style:normal}.qs-suivi i.ok{background:#2fbf3f}.qs-suivi i.actif{box-shadow:0 0 0 3px #ffd34d}
+#qsFond main{flex:1;display:flex;align-items:center;gap:24px;padding:20px;min-width:0}
+.qs-piste{flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;background:#3d5580;border:3px solid #000;padding:14px;transform:skewX(-2deg)}
+.qs-carte{flex:1 0 148px;display:flex;flex-direction:column;text-align:center}.qs-carte h3{margin:0 0 6px;font-size:18px}
+.qs-corps{flex:1;display:flex;flex-direction:column;align-items:center;background:#ff8a1f;border:3px solid #000;border-radius:6px;padding:12px 8px;box-shadow:inset 0 -8px 0 #0003}
+.qs-corps em{font-size:40px;font-style:normal}.qs-corps b{font-size:17px;margin-top:6px}.qs-corps p{flex:1;font:700 13px system-ui,sans-serif;margin:8px 0}
+.qs-carte.ok .qs-corps{background:#2fbf3f}.qs-carte.ferme .qs-corps{background:#66708c}.qs-carte.actif .qs-corps{border-color:#ffd34d}
+.qs-barre{width:100%;height:12px;background:#0008;border-radius:6px;overflow:hidden;margin-bottom:4px}.qs-barre u{display:block;height:100%;background:#ffd34d}
+.qs-prix{position:relative;flex:0 0 min(30%,340px);text-align:center;overflow:hidden;padding:20px 0}
+.qs-prix img{display:block;width:100%;max-width:300px;margin:0 auto;border:4px solid #fff;border-radius:14px;box-sizing:border-box}
+.qs-prix strong{display:block;position:relative;margin:-22px 10px 0;background:#111;padding:16px;font-size:24px;transform:skewX(-5deg)}
+.qs-prix s{position:absolute;top:-12px;width:8px;height:14px;animation:qsChute 3s linear infinite}@keyframes qsChute{to{top:100%;transform:rotate(540deg)}}
+@media(max-width:800px){#qsFond main{flex-direction:column;align-items:stretch}.qs-piste{flex:none;order:2}.qs-prix{flex:none;width:200px;align-self:center}}
+@media(prefers-reduced-motion:reduce){.qs-prix s{display:none}}
+#neonDeveloperBadge{margin-top:48px}
+.qs-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100003;background:#2fbf3f;color:#fff;padding:12px 20px;border-radius:12px;font:800 16px system-ui,sans-serif}`;
   document.head.appendChild(st);
   window.QueteSkye = { ajouter: ajouter, texte: texte, ouvrir: ouvrir };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", installer); else installer();
