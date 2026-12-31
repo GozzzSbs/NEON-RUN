@@ -40,6 +40,64 @@
     return e ? "Quête " + (q.etape + 1) + "/5 : " + e.texte : "Terminé";
   }
   function fermer() { var f = document.getElementById("qsFond"); if (f) f.remove(); }
+  // Skye en 3D, debout : les bras sont baissés depuis la pose en T du modèle.
+  function perso(zone) {
+    if (!window.THREE || !THREE.GLTFLoader) return;
+    new THREE.GLTFLoader().load("skye.glb", function (gltf) {
+      if (!zone.isConnected) return;
+      var m = gltf.scene, os = [], v = new THREE.Vector3();
+      m.traverse(function (o) {
+        if (o.isBone) os.push(o);
+        if (!o.isMesh) return;
+        o.frustumCulled = false;
+        if (o.geometry.attributes.color) o.geometry.deleteAttribute("color");
+        o.material.vertexColors = false; o.material.needsUpdate = true;
+      });
+      function trouve(nom) { return os.find(function (b) { return b.name.indexOf(nom) === 0; }); }
+      function vise(a, b, x, y, z) {
+        var A = trouve(a), B = trouve(b); if (!A || !B) return;
+        m.updateMatrixWorld(true);
+        var d = B.getWorldPosition(new THREE.Vector3()).sub(A.getWorldPosition(v)).normalize();
+        var r = new THREE.Quaternion().setFromUnitVectors(d, new THREE.Vector3(x, y, z).normalize());
+        var monde = r.multiply(A.getWorldQuaternion(new THREE.Quaternion()));
+        A.quaternion.copy(A.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(monde));
+      }
+      vise("L_Shoulder_jnt", "L_Elbow_jnt", 0.35, -1, 0);
+      vise("L_Elbow_jnt", "L_Hand_jnt", 0.15, -1, 0.2);
+      vise("R_Shoulder_jnt", "R_Elbow_jnt", -0.75, -0.65, -0.1); // main sur la hanche
+      vise("R_Elbow_jnt", "R_Hand_jnt", 0.8, -0.6, 0.15);
+      m.updateMatrixWorld(true);
+      var boite = new THREE.Box3();
+      m.traverse(function (o) {
+        if (!o.isSkinnedMesh) return;
+        o.skeleton.update();
+        var p = o.geometry.attributes.position;
+        for (var i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i); o.boneTransform(i, v); boite.expandByPoint(v.applyMatrix4(o.matrixWorld)); }
+      });
+      var c = boite.getCenter(new THREE.Vector3()), t = boite.getSize(new THREE.Vector3());
+      m.position.sub(c);
+      var pivot = new THREE.Group(), scene = new THREE.Scene();
+      pivot.add(m); scene.add(pivot);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x555577, 1.1));
+      var l = new THREE.DirectionalLight(0xffffff, 0.7); l.position.set(1, 2, 3); scene.add(l);
+      var rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      rendu.outputEncoding = THREE.sRGBEncoding;
+      rendu.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      var W = zone.clientWidth, H = zone.clientHeight;
+      rendu.setSize(W, H);
+      zone.appendChild(rendu.domElement);
+      var cam = new THREE.PerspectiveCamera(25, W / H, 0.01, 1000);
+      var demi = Math.tan(12.5 * Math.PI / 180);
+      cam.position.z = Math.max(t.y, t.x * H / W) * 1.1 / 2 / demi + t.z / 2;
+      cam.near = cam.position.z / 100; cam.far = cam.position.z * 10; cam.updateProjectionMatrix();
+      (function boucle() {
+        if (!zone.isConnected) { rendu.dispose(); rendu.forceContextLoss(); return; }
+        pivot.rotation.y = -0.2 + Math.sin(performance.now() / 1400) * 0.15;
+        rendu.render(scene, cam);
+        requestAnimationFrame(boucle);
+      })();
+    });
+  }
   function ouvrir() {
     fermer();
     var q = lire(), fini = possede() || q.etape >= ETAPES.length, n = fini ? 5 : q.etape;
@@ -55,9 +113,10 @@
     if (fini) for (var i = 0; i < 28; i++) confettis += '<s style="left:' + (i * 37 % 100) + "%;background:" + ["#4ade55", "#38bdf8", "#ffd34d", "#ff4d8d"][i % 4] + ";animation-delay:-" + (i * 7 % 30) / 10 + 's"></s>';
     f.innerHTML = '<header><button type="button" class="qs-x" aria-label="Retour">❮</button><h2>DÉFI SKYE</h2><span>' + (fini ? "Terminé" : "Quête " + (n + 1) + " sur 5") +
       '</span></header><div class="qs-suivi"><b>QUÊTES</b><div>' + ronds + '</div></div><main><div class="qs-piste">' + cartes +
-      '</div><div class="qs-prix">' + confettis + '<img src="carte-skye.webp" alt="Skye"><strong>' + (fini ? "Défi réussi !" : "Skye à débloquer") + "</strong></div></main>";
+      '</div><div class="qs-prix">' + confettis + '<strong>' + (fini ? "Défi réussi !" : "Skye à débloquer") + "</strong><div class=\"qs-perso\" role=\"img\" aria-label=\"Skye\"></div></div></main>";
     f.querySelector(".qs-x").onclick = fermer;
     document.body.appendChild(f);
+    perso(f.querySelector(".qs-perso"));
     var c = f.querySelector(".qs-carte.actif");
     if (c) c.scrollIntoView({ inline: "center", block: "nearest" });
   }
@@ -92,11 +151,11 @@
 .qs-corps em{font-size:40px;font-style:normal}.qs-corps b{font-size:17px;margin-top:6px}.qs-corps p{flex:1;font:700 13px system-ui,sans-serif;margin:8px 0}
 .qs-carte.ok .qs-corps{background:#2fbf3f}.qs-carte.ferme .qs-corps{background:#66708c}.qs-carte.actif .qs-corps{border-color:#ffd34d}
 .qs-barre{width:100%;height:12px;background:#0008;border-radius:6px;overflow:hidden;margin-bottom:4px}.qs-barre u{display:block;height:100%;background:#ffd34d}
-.qs-prix{position:relative;flex:0 0 min(30%,340px);text-align:center;overflow:hidden;padding:20px 0}
-.qs-prix img{display:block;width:100%;max-width:300px;margin:0 auto;border:4px solid #fff;border-radius:14px;box-sizing:border-box}
-.qs-prix strong{display:block;position:relative;margin:-22px 10px 0;background:#111;padding:16px;font-size:24px;transform:skewX(-5deg)}
+.qs-prix{position:relative;flex:0 0 min(38%,520px);height:min(62vh,500px);overflow:hidden}
+.qs-perso{position:absolute;left:0;top:0;bottom:0;width:56%}.qs-perso canvas{display:block}
+.qs-prix strong{position:absolute;left:24%;right:2%;top:27%;height:42%;display:flex;align-items:center;justify-content:center;padding-left:30%;background:#111;font-size:24px;transform:skewX(-5deg)}
 .qs-prix s{position:absolute;top:-12px;width:8px;height:14px;animation:qsChute 3s linear infinite}@keyframes qsChute{to{top:100%;transform:rotate(540deg)}}
-@media(max-width:800px){#qsFond main{flex-direction:column;align-items:stretch}.qs-piste{flex:none;order:2}.qs-prix{flex:none;width:200px;align-self:center}}
+@media(max-width:800px){#qsFond main{flex-direction:column;align-items:stretch}.qs-piste{flex:none;order:2}.qs-prix{flex:none;height:300px}}
 @media(prefers-reduced-motion:reduce){.qs-prix s{display:none}}
 #neonDeveloperBadge{margin-top:48px}
 .qs-toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100003;background:#2fbf3f;color:#fff;padding:12px 20px;border-radius:12px;font:800 16px system-ui,sans-serif}`;
