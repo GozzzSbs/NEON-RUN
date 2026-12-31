@@ -137,18 +137,64 @@
 #rkBoard .rk-row.rk-m{grid-template-columns:48px 1fr 110px}
 #rkBoard .rk-row.rk-m span:last-child{text-align:right}
 #rkBoard .rk-row.rk-head{position:sticky;top:0;z-index:1;min-height:30px;background:#111a40;opacity:1;font-size:12px}
-#rkBoard .rk-head+.rk-row{background:linear-gradient(90deg,#6b5216,#1c2858 70%)}
-#rkBoard .rk-head+.rk-row+.rk-row{background:linear-gradient(90deg,#4a5573,#1c2858 70%)}
-#rkBoard .rk-head+.rk-row+.rk-row+.rk-row{background:linear-gradient(90deg,#6a3f24,#1c2858 70%)}
 #rkBoard .rk-row.me{box-shadow:inset 0 0 0 2px #7f9bff}
 @media (max-width:600px){#rkBoard .rk-board{padding:14px 10px;height:92vh}#rkBoard .rk-row.rk-m{grid-template-columns:28px 1fr 80px}#rkBoard .rk-board>.rk-close{top:10px;right:10px}}
+
+#rkBoard .rk-board{background:radial-gradient(120% 55% at 50% 0,#2a2f78,#101a40 70%);box-shadow:0 0 40px #5b6cff55,0 20px 60px #000a}
+#rkBoard .rk-row.rk-up{display:none}
+#rkBoard .rk-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end;padding:16px 2px 10px}
+#rkBoard .rk-step{--c:#cfd9ee;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;cursor:pointer;animation:rk-monte .35s ease-out both}
+#rkBoard .rk-step.p1{--c:#ffd24a}#rkBoard .rk-step.p3{--c:#e79a5c}
+#rkBoard .rk-step b{font-weight:400;font-size:15px;max-width:100%;text-align:center;overflow-wrap:anywhere}
+#rkBoard .rk-step i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;border-radius:50%;font-size:11px;vertical-align:middle}
+#rkBoard .rk-step i svg{width:100%;height:100%}
+#rkBoard .rk-step em{font-style:normal;display:flex;align-items:center;gap:6px;font-size:12px;opacity:.85}
+#rkBoard .rk-step em img,#rkBoard .rk-step em svg{width:28px;height:28px}
+#rkBoard .rk-bloc{width:100%;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px 14px 6px 6px;border-top:3px solid var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 34%,#17224f),#17224f);font-size:17px;font-variant-numeric:tabular-nums}
+#rkBoard .rk-bloc strong{font-weight:400;font-size:24px;color:var(--c);line-height:1}
+#rkBoard .p1 .rk-bloc{height:96px;box-shadow:0 -6px 24px #ffd24a55}#rkBoard .p2 .rk-bloc{height:76px}
+#rkBoard .p1 b{font-size:18px;color:var(--c)}
+#rkBoard .rk-row.me{position:sticky;bottom:0;z-index:1;background:#32489a}
+@keyframes rk-monte{from{transform:translateY(14px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#rkBoard .rk-step{animation:none}}
+@media (max-width:600px){#rkBoard .rk-step b{font-size:12px}#rkBoard .rk-bloc{font-size:13px}}
 `);
     document.head.appendChild(style);
+
+    // les trois premières lignes de chaque liste montent sur le podium
+    function podium(board) {
+        board.querySelectorAll(".rk-head").forEach(function (head) {
+            var list = head.parentNode;
+            if (list.querySelector(".rk-podium")) return;
+            var top = [], n = head.nextElementSibling;
+            while (n && top.length < 3 && n.classList.contains("rk-row")) { top.push(n); n = n.nextElementSibling; }
+            if (!top.length) return;
+            var scene = el("div", undefined, "rk-podium");
+            [1, 0, 2].forEach(function (i) {
+                var line = top[i];
+                if (!line) { scene.appendChild(el("div")); return; }
+                var cells = line.children, step = el("div", undefined, "rk-step p" + (i + 1));
+                var bloc = el("div", undefined, "rk-bloc");
+                bloc.append(el("strong", String(i + 1)), el("span", cells[cells.length === 3 ? 2 : 3].textContent));
+                step.appendChild(cells[1].firstChild.cloneNode(true));
+                if (cells.length > 3) step.appendChild(cells[2].firstChild.cloneNode(true));
+                step.appendChild(bloc);
+                // même action qu'un clic sur la ligne (ouvrir le profil)
+                step.onclick = function () { line.click(); };
+                scene.appendChild(step);
+                line.classList.add("rk-up");
+            });
+            list.insertBefore(scene, head);
+        });
+    }
 
     // la fenêtre est recréée à chaque ouverture
     new MutationObserver(function (changes) {
         changes.forEach(function (c) {
-            c.addedNodes.forEach(function (n) { if (n.id === "rkBoard") ajouter(n); });
+            c.addedNodes.forEach(function (n) { if (n.id !== "rkBoard") return;
+                ajouter(n);
+                new MutationObserver(function () { podium(n); }).observe(n, { childList: true, subtree: true });
+                podium(n); });
         });
     }).observe(document.body, { childList: true });
 })();
