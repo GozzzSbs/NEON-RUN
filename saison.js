@@ -131,14 +131,35 @@
         })();
     }
 
+    // aperçu avec tes persos (ou des exemples si aucun ne dépasse le rang 20), sans rien changer
+    function apercu() {
+        var trophees = lire("neonSkinTrophies");
+        var persos = Object.keys(trophees).filter(function (id) { return trophees[id] > RANG20; })
+            .map(function (id) { return { id: id, avant: trophees[id] }; });
+        if (!persos.length) persos = [{ id: "squelette", avant: 757 }, { id: "ninja", avant: 612 }, { id: "kareem", avant: 540 }];
+        return { persos: persos, total: persos.reduce(function (t, p) { return t + p.avant - RANG20; }, 0) };
+    }
+
     window.addEventListener("load", function () {
         afficher();
         setInterval(afficher, 5000);
         setTimeout(terminer, 8000); // laisse la sauvegarde en ligne se charger d'abord
         setInterval(terminer, 15000);
-        // aperçu sans rien changer : ajoute #testsaison à la fin de l'adresse
-        var essai = location.hash === "#testsaison";
-        var bilan = essai ? { persos: [{ id: "squelette", avant: 757 }, { id: "ninja", avant: 612 }, { id: "kareem", avant: 540 }, { id: "skye", avant: 455 }], total: 844 } : lire("saisonBilan");
-        if (bilan.total) setTimeout(function () { ecranFin(bilan, essai); }, 2500);
+        var bilan = lire("saisonBilan");
+        if (bilan.total) setTimeout(function () { ecranFin(bilan, false); }, 2500);
+
+        // bouton d'aperçu dans l'espace développeur (il n'existe que pour le compte développeur)
+        setInterval(function () {
+            var fermer = document.getElementById("devClose");
+            if (!fermer || document.getElementById("devSaison")) return;
+            var bouton = el("button", "💎 VOIR LA FIN DE SAISON", "neon-dev-button");
+            bouton.id = "devSaison";
+            bouton.type = "button";
+            bouton.onclick = function () {
+                fermer.click();
+                ecranFin(apercu(), true);
+            };
+            fermer.before(bouton);
+        }, 1000);
     });
 })();
