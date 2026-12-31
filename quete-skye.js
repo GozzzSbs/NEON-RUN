@@ -22,14 +22,12 @@
   function recuperer(i) {
     var r = PRIX[i], pris = recus();
     if (pris.indexOf(i) >= 0) return;
-    if (r.box ? !window.neonFreeBox : !window.neonDiamants) { annonce("Réessaie dans un instant"); return; }
+    var lot = window.neonSkyeLot; // fourni par jeu.js
+    if (!lot) { annonce("Réessaie dans un instant"); return; }
     pris.push(i);
     localStorage.setItem(RECUS, JSON.stringify(pris));
-    if (r.box) { fermer(); window.neonFreeBox(r.box, ouvrir); return; }
-    updateShopWallet(); shopDiamonds += r.gems; saveShop();
-    // envoyé par paquets de 40 au plus, comme les gains des boîtes
-    for (var reste = r.gems; reste > 0; reste -= 40) window.neonDiamants.gagner("boite", "", Math.min(40, reste));
-    updateShopWallet();
+    if (r.box) { fermer(); lot.boite(r.box, ouvrir); return; }
+    lot.diamants(r.gems);
     annonce("+" + r.gems + " diamants !");
     ouvrir();
   }
