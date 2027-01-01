@@ -2,7 +2,7 @@
 // et les trophées en trop deviennent des diamants (1 trophée = 1 diamant). Voir saison.sql.
 // Doit être chargé AVANT jeu.js.
 (function () {
-    var FIN = new Date("2027-01-09T21:00:00+01:00").getTime(); // samedi 9 janvier, 21h (heure de Paris)
+    var FIN = new Date("2027-01-02T01:00:00+01:00").getTime(); // samedi 2 janvier, 1h du matin (heure de Paris)
     var NUMERO = 1;
     var RANG20 = 380; // trophées du rang 20
     var CLE = "neonSaison" + NUMERO; // commence par "neon" : suit la sauvegarde en ligne du compte
