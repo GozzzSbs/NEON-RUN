@@ -48,7 +48,7 @@
     lobbyTrack.addEventListener("canplay", function () { lobbyReady = true; });
     lobbyTrack.addEventListener("error", function () { lobbyReady = false; });
     // les musiques du lobby passent chacune leur tour
-    var LOBBY = ["lobby-music.mp3", "lobby-music-2.mp3"], lobbyIndex = 0;
+    var LOBBY = ["lobby-volcan.mp3", "lobby-volcan-2.mp3"], lobbyIndex = 0;
     function nextLobbyTrack() {
         lobbyIndex = (lobbyIndex + 1) % LOBBY.length;
         lobbyTrack.src = LOBBY[lobbyIndex];
@@ -89,9 +89,26 @@
         if (i % 32 === 0) tone(i % 64 ? 147 : 110, "sine", t, 4.5, 0.12, { bus: musicBus });
     }
 
+    // ---------- musique de course (saison Volcan) ----------
+    var gameTrack = new Audio(), gameReady = false;
+    var GAME = ["game-music.mp3", "game-music-2.mp3"], gameIndex = 0;
+    function setGameTrack(i) { gameIndex = i; gameTrack.src = GAME[i]; }
+    gameTrack.loop = false;
+    // les deux musiques de course s'enchaînent
+    gameTrack.addEventListener("ended", function () { setGameTrack(1 - gameIndex); updateLobbyTrack(); });
+    gameTrack.preload = "auto";
+    gameTrack.addEventListener("canplay", function () { gameReady = true; });
+    gameTrack.addEventListener("error", function () { if (gameIndex) setGameTrack(0); else gameReady = false; });
+    setGameTrack(0);
+
     function updateLobbyTrack() {
         // menu, parties et open world : les nouvelles musiques partout
-        var wanted = lobbyReady && !muted && cfg().music && !document.hidden;
+        var on = !muted && cfg().music && !document.hidden, enCourse = mode === "game" && gameReady;
+        gameTrack.volume = Math.min(1, 0.5 * musicScale()) * (ducked ? 0.3 : 1);
+        if (on && enCourse) {
+            if (gameTrack.paused) { var q = gameTrack.play(); if (q) q.catch(function () {}); }
+        } else if (!gameTrack.paused) gameTrack.pause();
+        var wanted = lobbyReady && on && !enCourse;
         lobbyTrack.volume = Math.min(1, 0.5 * musicScale()) * (ducked ? 0.3 : 1);
         if (wanted && lobbyTrack.paused) {
             var p = lobbyTrack.play();
@@ -280,8 +297,12 @@
     window.NeonAudio = {
         init: init, sfx: sfx, toggleMute: toggleMute, level: level,
         setMode: function (m) {
-            if (m !== mode) step = 0;   // la musique repart du début
+            if (m !== mode) {   // la musique repart du début
+                step = 0;
+                if (m === "game" && gameReady) { if (gameIndex) setGameTrack(0); else gameTrack.currentTime = 0; }
+            }
             mode = m;
+            if (ctx) updateLobbyTrack();
         },
         duck: setDuck,
         japon: function (on) { if (!!on !== japon) step = 0; japon = !!on; },

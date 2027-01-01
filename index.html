@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Retrac Surfer</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=defis-japon">
-<link rel="stylesheet" href="menu-v2.css?v=20261227b">
+<link rel="stylesheet" href="style.css?v=defis-volcan">
+<link rel="stylesheet" href="menu-v2.css?v=volcan">
 <link rel="stylesheet" href="maps-v2.css">
 <link rel="stylesheet" href="inventory.css?v=20261230">
 <link rel="stylesheet" href="settings.css">
-<link rel="stylesheet" href="route.css?v=japon">
+<link rel="stylesheet" href="route.css?v=volcan">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="auth.css?v=1">
 <style>/* la monnaie « pièces » n'existe plus */#gameCoinCounter{display:none!important}</style>
@@ -20,7 +20,7 @@
 <body>
 
 <!-- ECRAN DE CHARGEMENT -->
-<script src="chargement.js?v=20261227"></script>
+<script src="chargement.js?v=volcan8"></script>
 
 <div class="background-grid"></div>
 
@@ -112,7 +112,7 @@
 <!-- DÉFIS QUOTIDIENS -->
 <section id="dailyChallengesScreen" class="hidden">
     <div class="account-container">
-        <div class="saison">🌸 Saison Japon · 桜の季節</div>
+        <div class="saison">🌋 Saison Volcan · Dragons</div>
         <h1>DÉFIS QUOTIDIENS</h1>
         <p>Relève les défis et gagne des diamants !</p>
         <div id="dailyChallengesList"></div>
@@ -239,7 +239,7 @@
         <p id="gameOverReason">Tu peux faire mieux !</p>
 
         <div class="resultStats">
-            <div>SCORE <b id="finalScore">0</b></div>
+            <div>DISTANCE <b id="finalScore">0</b></div>
             <div>COINS <b id="finalCoins">0</b></div>
         </div>
 
@@ -310,10 +310,11 @@
 <script>if (window.neonSuivreChargement) neonSuivreChargement();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="quete-skye.js?v=20261231k"></script>
-<script src="saison.js?v=5b"></script>
-<script src="jeu.js?v=20261231tunnel"></script>
+<script src="saison.js?v=6"></script>
+<script src="jeu.js?v=s2dragonv57"></script>
 <script src="records-metres.js?v=10"></script>
 <script src="trophees-anim.js?v=1"></script>
+<script src="arcenciel.js?v=1"></script>
 <section id="inventory-screen" class="hidden" role="dialog" aria-modal="false" aria-labelledby="invTitle">
     <div class="inv-panel">
         <div class="inv-head">
@@ -351,8 +352,8 @@
             <div class="map-bar"><span class="map-emblem">★</span><span class="map-bar-text"></span></div>
             <button class="map-info" type="button" aria-label="Infos sur la map JAPON" onclick="event.stopPropagation();this.closest('.map-card').classList.toggle('show-info')">i</button>
             <div class="map-head">
-                <span class="map-icon">🌸</span>
-                <div><h3>JAPON</h3><p>Sakura en fleurs</p></div>
+                <span class="map-icon">🌋</span>
+                <div><h3>VOLCAN</h3><p>Temple des dragons</p></div>
             </div>
             <div class="map-scene"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="170" fill="#ffd9e8"/><rect y="105" width="400" height="65" fill="#8a7458"/><path d="M0 70h105l35 100H0zM400 70H295l-35 100h140z" fill="#f2e8d0"/><g fill="#f78fbb"><circle cx="40" cy="55" r="34"/><circle cx="90" cy="66" r="22"/><circle cx="360" cy="55" r="34"/><circle cx="310" cy="66" r="22"/></g><path d="M188 105L110 170M212 105L290 170M197 105L170 170M203 105L230 170" stroke="#3a2a20" stroke-width="4"/><path d="M148 45h104M158 62h84M170 45v70M230 45v70" stroke="#d62d26" stroke-width="9" fill="none"/></svg><div class="map-desc">Modèle « Subway Surfers » par Capy Studio's (Sketchfab), licence CC BY 4.0, modifié aux couleurs du Japon.</div></div>
         </article>

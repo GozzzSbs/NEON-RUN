@@ -2,10 +2,11 @@
 // et les trophées en trop deviennent des diamants (1 trophée = 1 diamant). Voir saison.sql.
 // Doit être chargé AVANT jeu.js.
 (function () {
-    var FIN = new Date("2027-01-31T01:00:00+01:00").getTime(); // repoussé : la remise à zéro se fait avec la saison 2
-    var NUMERO = 1;
+    var SAISONS = [
+        { n: 1, fin: new Date("2027-01-02T01:00:00+01:00").getTime() }, // samedi 2 janvier, 1h
+        { n: 2, fin: new Date("2027-01-09T21:00:00+01:00").getTime() }  // samedi 9 janvier, 21h
+    ];
     var RANG20 = 380; // trophées du rang 20
-    var CLE = "neonSaison" + NUMERO; // commence par "neon" : suit la sauvegarde en ligne du compte
 
     function lire(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
     function nombre(k) { return Number(localStorage.getItem(k)) || 0; }
@@ -13,7 +14,10 @@
     // le serveur donne les diamants et baisse le classement, puis on baisse les persos ici
     var base = null, occupe = false;
     async function terminer() {
-        if (occupe || Date.now() < FIN || localStorage.getItem(CLE) || !window.supabase) return;
+        // la plus ancienne saison finie et pas encore appliquée sur ce compte
+        var finie = SAISONS.find(function (x) { return Date.now() >= x.fin && !localStorage.getItem("neonSaison" + x.n); });
+        if (occupe || !finie || !window.supabase) return;
+        var CLE = "neonSaison" + finie.n; // commence par "neon" : suit la sauvegarde en ligne du compte
         var menu = document.getElementById("menu");
         if (!menu || menu.classList.contains("hidden")) return; // jamais en pleine partie
         occupe = true;
@@ -54,8 +58,9 @@
         var menu = document.getElementById("menu");
         if (!menu) return;
         if (!info.parentNode) menu.appendChild(info);
-        var ms = FIN - Date.now();
-        info.textContent = ms > 0 ? "⏳ Nouvelle saison bientôt !" : "Saison " + NUMERO + " terminée";
+        var actuelle = SAISONS.find(function (x) { return x.fin > Date.now(); }) || SAISONS[SAISONS.length - 1];
+        var ms = actuelle.fin - Date.now();
+        info.textContent = ms > 0 ? "⏳ Saison " + actuelle.n + " : fin dans " + reste(ms) : "Saison " + actuelle.n + " terminée";
     }
 
     // écran de fin de saison : les persos défilent un par un, les trophées deviennent des diamants

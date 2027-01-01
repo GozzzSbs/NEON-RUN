@@ -58,11 +58,45 @@
     function melanger(id, local, distant) {
         var note = lire(localStorage.getItem("neonSaveBase"));
         if (note.u !== id || !note.d) return Object.assign({}, distant);
-        var base = lire(note.d), d = Object.assign({}, distant);
+        // si la base en ligne est un de nos envois (réponse perdue), c'est lui la référence : rien n'est compté deux fois
+        var envoi = sansDate(distant);
+        var base = lire(envoyes.indexOf(envoi) >= 0 ? envoi : note.d), d = Object.assign({}, distant);
+        function change(k) { return local[k] !== base[k]; }
         Object.keys(Object.assign({}, base, local)).forEach(function (k) {
-            if (k === "neonSaveStamp" || local[k] === base[k]) return;
+            if (k === "neonSaveStamp" || !change(k)) return;
             if (local[k] === undefined) delete d[k]; else d[k] = local[k];
         });
+        // objets débloqués : on garde ceux gagnés des deux côtés, on retire ceux enlevés d'un côté
+        ["neonOwnedSkins", "neonOwnedCapes", "neonOwnedAccessories", "neonOwnedTrails", "neonOwnedAuras",
+            "neonGoldOwned", "neonBadges", "neonPass30Claimed", "neonRoad2"].forEach(function (k) {
+            if (local[k] === undefined && distant[k] === undefined) return;
+            function liste(o) { try { var t = JSON.parse(o[k]); return Array.isArray(t) ? t : []; } catch (e) { return []; } }
+            var b = liste(base), l = local[k] === undefined ? b : liste(local), s = liste(distant); // clé effacée par la déconnexion : rien n'a été retiré
+            var tout = s.concat(l.filter(function (x) { return s.indexOf(x) < 0; }));
+            d[k] = JSON.stringify(tout.filter(function (x) { return b.indexOf(x) < 0 || (l.indexOf(x) >= 0 && s.indexOf(x) >= 0); }));
+        });
+        // pièces : si les deux appareils en ont gagné ou dépensé, on additionne les deux différences
+        ["neonWallet", "neonCoins", "neonRunsPlayed"].forEach(function (k) {
+            if (change(k) && distant[k] !== base[k] && local[k] !== distant[k])
+                d[k] = String(Math.max(0, Number(distant[k] || 0) + Number(local[k] || 0) - Number(base[k] || 0)));
+        });
+        // pass de combat : le plus avancé gagne
+        function avance(o) { return Number(o.neonPass30Level || 1) * 100000 + Number(o.neonPass30XP || 0); }
+        var passe = avance(local) > avance(distant) ? local : distant;
+        ["neonPass30Level", "neonPass30XP"].forEach(function (k) { if (passe[k] !== undefined) d[k] = passe[k]; });
+        // classé : le côté qui a joué le plus de parties
+        if (Number(distant.neonRankedGames || 0) > Number(local.neonRankedGames || 0))
+            ["neonRankedGames", "neonTrophies"].forEach(function (k) { if (distant[k] !== undefined) d[k] = distant[k]; });
+        // persos : pareil, un par un
+        var gl = lire(local.neonSkinGames), gs = lire(distant.neonSkinGames);
+        var tl = lire(local.neonSkinTrophies), ts = lire(distant.neonSkinTrophies);
+        var g = lire(d.neonSkinGames), t = lire(d.neonSkinTrophies);
+        Object.keys(Object.assign({}, gl, gs)).forEach(function (p) {
+            if ((gl[p] || 0) === (gs[p] || 0)) return;
+            var ici = (gl[p] || 0) > (gs[p] || 0);
+            g[p] = ici ? gl[p] : gs[p]; t[p] = (ici ? tl[p] : ts[p]) || 0;
+        });
+        if (d.neonSkinGames !== undefined || Object.keys(g).length) { d.neonSkinGames = JSON.stringify(g); d.neonSkinTrophies = JSON.stringify(t); }
         return d;
     }
     function relancer() { recharge = true; location.reload(); }
@@ -147,29 +181,14 @@
             noter(uid, enBase);
             return;
         }
-        // personne n'a joué ailleurs (le serveur a juste retouché la ligne) : on garde nos changements
-        var note = lire(localStorage.getItem("neonSaveBase"));
-        if (note.u === uid && note.d && (lire(note.d).neonRankedGames || "0") === (res.data.data.neonRankedGames || "0")) {
-            var mix = melanger(uid, photo(), res.data.data);
-            mix.neonSaveStamp = res.data.updated_at;
-            remplacer(mix);
-            noter(uid, enBase);
-            return;
-        }
-        // ce navigateur a joué plus de parties que la base : on garde sa progression et on la renvoie
-        var ici = photo();
-        if (enAvance(ici, res.data.data).rang && !enAvance(res.data.data, ici).persos.length) {
-            localStorage.setItem("neonSaveStamp", res.data.updated_at);
-            noter(uid, enBase);
-            return;
-        }
-        // un autre appareil a joué : on n'écrase rien, sa progression sera chargée au prochain lancement
+        // un autre appareil a joué : on n'écrase rien, on fusionne au prochain retour au menu
         enLigne = false;
-        var b = document.createElement("div");
-        b.textContent = "Tu as joué sur un autre appareil : relance le jeu quand tu veux pour récupérer ta progression (clique pour fermer)";
-        b.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:100003;width:max-content;max-width:92vw;background:#c41f38;color:#fff;border-radius:12px;padding:10px 18px;font:17px 'Lilita One',system-ui;text-align:center;cursor:pointer";
-        b.onclick = function () { b.remove(); };
-        document.body.appendChild(b);
+        var attente = setInterval(function () {
+            var menu = document.getElementById("menu");
+            if (!menu || menu.classList.contains("hidden")) return; // jamais en pleine partie
+            clearInterval(attente);
+            relancer();
+        }, 1000);
     }
 
     // prévient quand ce navigateur n'est pas connecté au compte du joueur : rien n'est alors envoyé
