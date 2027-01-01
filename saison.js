@@ -2,7 +2,7 @@
 // et les trophées en trop deviennent des diamants (1 trophée = 1 diamant). Voir saison.sql.
 // Doit être chargé AVANT jeu.js.
 (function () {
-    var FIN = new Date("2027-01-02T01:00:00+01:00").getTime(); // samedi 2 janvier, 1h du matin (heure de Paris)
+    var FIN = new Date("2027-01-31T01:00:00+01:00").getTime(); // repoussé : la remise à zéro se fait avec la saison 2
     var NUMERO = 1;
     var RANG20 = 380; // trophées du rang 20
     var CLE = "neonSaison" + NUMERO; // commence par "neon" : suit la sauvegarde en ligne du compte
@@ -55,7 +55,7 @@
         if (!menu) return;
         if (!info.parentNode) menu.appendChild(info);
         var ms = FIN - Date.now();
-        info.textContent = ms > 0 ? "⏳ Fin de saison dans " + reste(ms) : "Saison " + NUMERO + " terminée";
+        info.textContent = ms > 0 ? "⏳ Nouvelle saison bientôt !" : "Saison " + NUMERO + " terminée";
     }
 
     // écran de fin de saison : les persos défilent un par un, les trophées deviennent des diamants

@@ -310,7 +310,7 @@
 <script>if (window.neonSuivreChargement) neonSuivreChargement();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="quete-skye.js?v=20261231k"></script>
-<script src="saison.js?v=5"></script>
+<script src="saison.js?v=5b"></script>
 <script src="jeu.js?v=20261231tunnel"></script>
 <script src="records-metres.js?v=10"></script>
 <script src="trophees-anim.js?v=1"></script>
@@ -360,5 +360,50 @@
     </div>
     <button class="map-back" type="button" onclick="closeMapSelection()">← RETOUR</button>
 </div>
+<script>
+/* Mise à jour automatique : dès qu'une nouvelle version est en ligne, la page se recharge. */
+(function () {
+    var chargee = Date.parse(document.lastModified), enCours = false, CLE = "majAuto";
+
+    async function verifier() {
+        if (enCours || document.hidden && !navigator.onLine) return;
+        try {
+            var r = await fetch(location.pathname + "?t=" + Date.now(), { method: "HEAD", cache: "no-store" });
+            var enLigne = Date.parse(r.headers.get("last-modified"));
+            if (!r.ok || !enLigne || enLigne <= chargee + 2000) return;
+            if (sessionStorage.getItem(CLE) === String(enLigne)) return; // évite de recharger en boucle
+            enCours = true;
+            annoncer(enLigne);
+        } catch (e) {} // hors ligne : on réessaie plus tard
+    }
+
+    function annoncer(version) {
+        var s = 10, b = document.createElement("div");
+        b.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483647;white-space:nowrap;background:#14244dee;color:#fff;border:2px solid #ffd36b;border-radius:12px;padding:10px 18px;font:18px 'Lilita One',system-ui,sans-serif;pointer-events:none";
+        document.body.appendChild(b);
+        (function compte() {
+            b.textContent = "🔄 Nouvelle mise à jour ! Rechargement dans " + s + " s";
+            if (s-- > 0) return setTimeout(compte, 1000);
+            recharger(version);
+        })();
+    }
+
+    async function recharger(version) {
+        // remplace les anciens .js et .css gardés en cache par le navigateur
+        var urls = [].map.call(document.querySelectorAll("script[src],link[rel=stylesheet]"), function (e) { return e.src || e.href; })
+            .filter(function (u) { return u.indexOf(location.origin) === 0; });
+        await Promise.race([
+            Promise.allSettled(urls.map(function (u) { return fetch(u, { cache: "reload" }); })),
+            new Promise(function (ok) { setTimeout(ok, 8000); })
+        ]);
+        sessionStorage.setItem(CLE, String(version));
+        location.replace(location.pathname + "?maj=" + version);
+    }
+
+    setInterval(verifier, 30000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) verifier(); });
+    setTimeout(verifier, 5000);
+})();
+</script>
 </body>
 </html>
