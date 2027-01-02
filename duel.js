@@ -217,7 +217,7 @@
             var tro = el("div", "dv-tro", undefined, s), rank = info && info.rank;
             if (rank) {
                 var img = el("img", "", undefined, tro);
-                img.src = "rank-" + Number(rank.n) + ".webp";
+                img.src = "rank-" + Number(rank.n) + ".webp?v=s2";
                 img.alt = "";
                 el("span", "", rank.nom + " · ", tro);
             }
