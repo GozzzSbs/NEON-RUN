@@ -384,7 +384,7 @@
 <script src="mesperso.js?v=2"></script>
 <script src="records-metres.js?v=omen4000"></script>
 <script>
-/* Mise à jour automatique : dès qu'une nouvelle version est en ligne, la page se recharge. */
+/* Mise à jour automatique : dès qu'une nouvelle version est en ligne, on prévient le joueur. */
 (function () {
     var chargee = Date.parse(document.lastModified), enCours = false, CLE = "majAuto";
 
@@ -406,17 +406,15 @@
         } catch (e) {} // hors ligne : on réessaie plus tard
     }
 
+    // simple message : c’est le joueur qui choisit quand recharger
     function annoncer(version) {
-        var s = 10, b = document.createElement("div");
-        b.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483647;white-space:nowrap;background:#14244dee;color:#fff;border:2px solid #ffd36b;border-radius:12px;padding:10px 18px;font:18px 'Lilita One',system-ui,sans-serif;pointer-events:none";
+        var b = document.createElement("div");
+        b.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:92vw;text-align:center;background:#14244dee;color:#fff;border:2px solid #ffd36b;border-radius:12px;padding:10px 18px;font:18px 'Lilita One',system-ui,sans-serif;cursor:pointer";
+        b.textContent = "🔄 Une mise à jour est disponible : recharge ta page pour y accéder (ou clique ici)";
+        b.onclick = function () { b.textContent = "🔄 Rechargement…"; recharger(version); };
         document.body.appendChild(b);
-        (function compte() {
-            // partie lancée pendant le compte à rebours : on annule, on reproposera au retour au menu
-            if (!auMenu()) { b.remove(); enCours = false; return; }
-            b.textContent = "🔄 Nouvelle mise à jour ! Rechargement dans " + s + " s";
-            if (s-- > 0) return setTimeout(compte, 1000);
-            recharger(version);
-        })();
+        // caché pendant les parties
+        setInterval(function () { b.style.display = auMenu() ? "" : "none"; }, 500);
     }
 
     async function recharger(version) {
