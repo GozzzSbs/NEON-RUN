@@ -125,14 +125,42 @@
         mine.push(records);
         tabs.appendChild(records);
 
-        // ALL TIME : pour le moment, le même classement que No coin
-        var noCoin = tabs.firstElementChild, allTime = el("button", "👑 All time");
-        allTime.onclick = function () {
-            noCoin.click();
-            noCoin.classList.remove("on");
-            allTime.classList.add("on");
-        };
+        // ALL TIME : record de trophées de chaque joueur (voir alltime.sql)
+        var allTime = el("button", "👑 All time");
+        allTime.onclick = function () { loadAllTime(allTime); };
+        mine.push(allTime);
         tabs.appendChild(allTime);
+
+        async function loadAllTime(tab) {
+            var id = ++request;
+            Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle("on", b === tab); });
+            original.style.display = "none";
+            list.style.display = "";
+            list.textContent = "Chargement...";
+            var res = base ? await base.rpc("neon_alltime") : { error: true };
+            var badges = res.error ? null : await chargerBadges();
+            if (id !== request) return;
+            list.textContent = "";
+            if (res.error) { list.textContent = "Impossible de charger le classement."; return; }
+            var rangs = [["Bronze", 0], ["Argent", 100], ["Or", 250], ["Platine", 450], ["Diamant", 750], ["Paragon", 1200], ["Omen", 2000]];
+            var me = localStorage.getItem("neonPlayerPseudo");
+            function ligne(cells, cls) {
+                var line = el("div", undefined, "rk-row " + cls);
+                cells.forEach(function (c) { var cell = el("span"); cell.append(c); line.appendChild(cell); });
+                list.appendChild(line);
+            }
+            ligne(["#", "Joueur", "Rang", "Trophées", "Parties"], "rk-head");
+            res.data.forEach(function (p, i) {
+                var n = 0;
+                while (n < rangs.length - 1 && p.trophies >= rangs[n + 1][1]) n++;
+                var rang = el("em"), img = el("img");
+                rang.style.cssText = "font-style:normal;display:flex;align-items:center;gap:6px";
+                img.src = "rank-" + (n + 1) + ".webp?v=s2b";
+                img.alt = "";
+                rang.append(img, rangs[n][0]);
+                ligne([String(i + 1), nom(p.pseudo, badges), rang, p.trophies + " 🏆", String(p.games)], p.pseudo === me ? "me" : "");
+            });
+        }
     }
 
     // nouvelle présentation de la fenêtre Classement
