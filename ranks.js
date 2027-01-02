@@ -80,7 +80,7 @@
     function refresh() {
         var r = rankOf(playerTrophies), next = RANKS[r + 1], from = r > 1 ? RANKS[r][1] : 0;
         var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
-        icon.src = "rank-" + r + ".webp?v=s2";
+        icon.src = "rank-" + r + ".webp?v=s2b";
         icon.alt = RANKS[r][0];
         count.textContent = playerTrophies;
         fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
@@ -94,7 +94,7 @@
         box.id = "rkScreen";
         box.innerHTML = "<div><h1>Rangs</h1><ul>" + RANKS.map(function (r, i) {
             var need = i === 0 ? PLACEMENT + " premières parties" : r[1] + " 🏆" + (i === RANKS.length - 1 ? " et plus" : "");
-            return "<li class='" + (i === me ? "me" : "") + "'><img src='rank-" + i + ".webp?v=s2' alt=''>" + r[0] + "<small>" + need + "</small></li>";
+            return "<li class='" + (i === me ? "me" : "") + "'><img src='rank-" + i + ".webp?v=s2b' alt=''>" + r[0] + "<small>" + need + "</small></li>";
         }).join("") + "</ul><button class='play-button'>Fermer</button></div>";
         box.querySelector("button").onclick = function () { box.remove(); };
         document.body.appendChild(box);
@@ -138,7 +138,7 @@
         end.className = "rk-" + issue;
         end.innerHTML =
             "<div class='rk-rays'></div><header><h1>" + title + "</h1><p></p></header>" +
-            "<footer>" + skinCard() + "<div class='rk-card'><img src='rank-" + r + ".webp?v=s2' alt=''><div class='rk-mid'><b>" + RANKS[r][0] + "</b>" +
+            "<footer>" + skinCard() + "<div class='rk-card'><img src='rank-" + r + ".webp?v=s2b' alt=''><div class='rk-mid'><b>" + RANKS[r][0] + "</b>" +
             "<div class='rk-bar'><i style='width:" + from0 + "%'></i></div><span>" + left + "</span></div>" +
             "<strong>" + (diff > 0 ? "+" : "") + diff + " 🏆</strong></div>" +
             "<div class='rk-btns'><button class='rk-menu'>Menu</button><button class='rk-again'>Rejouer</button></div></footer>";
@@ -375,7 +375,7 @@
                 var r = 0;
                 if (p.total_games >= PLACEMENT) for (var k = 1; k < RANKS.length; k++) if (p.total >= RANKS[k][1]) r = k;
                 var rank = el("em"), img = el("img");
-                img.src = "rank-" + r + ".webp?v=s2";
+                img.src = "rank-" + r + ".webp?v=s2b";
                 img.alt = "";
                 rank.append(img, RANKS[r][0]);
                 row([String(i + 1), name, rank, p.total + " 🏆", String(p.total_games)], p.pseudo === me ? "me" : "");
@@ -512,7 +512,7 @@
         var next = RANKS[r + 1], from = r > 1 ? RANKS[r][1] : 0;
         var pct = r === 0 ? parties / PLACEMENT * 100 : next ? (trophees - from) / (next[1] - from) * 100 : 100;
         var rank = el("div", undefined, "rk-rank"), img = el("img"), info = el("div"), bar = el("div", undefined, "rk-bar"), fill = el("i");
-        img.src = "rank-" + r + ".webp?v=s2";
+        img.src = "rank-" + r + ".webp?v=s2b";
         img.alt = "";
         fill.style.width = pct + "%";
         bar.appendChild(fill);
@@ -535,7 +535,7 @@
         var road = el("div", undefined, "rk-road");
         RANKS.slice(1).forEach(function (info2, i) {
             var step = el("div", undefined, "rk-step" + (i + 1 <= r ? " got" : "")), pic = el("img");
-            pic.src = "rank-" + (i + 1) + ".webp?v=s2";
+            pic.src = "rank-" + (i + 1) + ".webp?v=s2b";
             pic.alt = info2[0];
             step.append(pic, el("small", info2[0]));
             road.appendChild(step);
@@ -712,7 +712,7 @@
         var from = r > 1 ? RANKS[r][1] : 0;
         var pct = r === 0 ? games() / PLACEMENT * 100 : next ? (playerTrophies - from) / (next[1] - from) * 100 : 100;
         var rank = el("div", undefined, "rk-rank"), img = el("img"), info = el("div"), bar = el("div", undefined, "rk-bar"), fill = el("i");
-        img.src = "rank-" + r + ".webp?v=s2";
+        img.src = "rank-" + r + ".webp?v=s2b";
         img.alt = "";
         fill.style.width = pct + "%";
         bar.appendChild(fill);
@@ -752,7 +752,7 @@
         var road = el("div", undefined, "rk-road");
         RANKS.slice(1).forEach(function (info, i) {
             var step = el("button", undefined, i + 1 <= r ? "got" : ""), pic = el("img");
-            pic.src = "rank-" + (i + 1) + ".webp?v=s2";
+            pic.src = "rank-" + (i + 1) + ".webp?v=s2b";
             pic.alt = info[0];
             step.title = info[0] + " : " + info[1] + " 🏆";
             step.append(pic, el("small", info[0]));

@@ -384,7 +384,7 @@
         if (logo) {
             var img = new Image();
             img.onload = function () { x.drawImage(img, debut + large + 12, 4, side, side); map.needsUpdate = true; };
-            img.src = "rank-" + rank + ".webp?v=s2";
+            img.src = "rank-" + rank + ".webp?v=s2b";
         }
         var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: map, depthTest: false }));
         sp.scale.set(2.7, 0.34, 1);
