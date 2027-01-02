@@ -44,30 +44,30 @@
     css.textContent =
         // pendant un duel, pas de score en haut à gauche
         "body.neon-duel .player-game-info{visibility:hidden!important}" +
-        "#dvScreen{position:fixed;inset:0;z-index:100005;overflow:auto;display:flex;background:#3a1d68 center/cover no-repeat;color:#fff;font:800 16px system-ui,'Segoe UI',sans-serif;text-align:center}" +
+        "#dvScreen{position:fixed;inset:0;z-index:100005;overflow:auto;display:flex;background:#2a0a12 center/cover no-repeat;color:#fff;font:800 16px system-ui,'Segoe UI',sans-serif;text-align:center}" +
         "#dvScreen .dv-wrap{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:space-between;margin:auto;width:min(1100px,96vw);min-height:100%;box-sizing:border-box;padding:12px 0 28px}" +
-        "#dvScreen .dv-title{align-self:center;min-width:min(380px,90vw);box-sizing:border-box;padding:8px 34px 12px;background:#1f0b2e;border-radius:18px;box-shadow:0 4px 0 #f58fbf}" +
-        "#dvScreen .dv-sub{margin:0;font-size:12px;color:#f3d5ea}" +
+        "#dvScreen .dv-title{align-self:center;min-width:min(380px,90vw);box-sizing:border-box;padding:8px 34px 12px;background:#1c0709;border-radius:18px;box-shadow:0 4px 0 #ff7a18}" +
+        "#dvScreen .dv-sub{margin:0;font-size:12px;color:#ffd9b0}" +
         "#dvScreen h1{margin:0;padding:0;background:none;color:#fff;-webkit-text-fill-color:#fff;text-shadow:none;font:900 clamp(28px,6vw,48px)/1.1 system-ui,'Segoe UI',sans-serif}" +
         "#dvScreen .dv-duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}" +
         "#dvScreen .dv-stage{position:relative;height:clamp(180px,38vh,360px)}" +
         "#dvScreen .dv-stage canvas{width:100%;height:100%;display:block;background:none;border:0;border-radius:0}" +
-        "#dvScreen .dv-name{font-size:clamp(22px,4vw,44px);font-weight:900;overflow-wrap:anywhere;text-shadow:0 3px 0 #1f0b2e66}" +
+        "#dvScreen .dv-name{font-size:clamp(22px,4vw,44px);font-weight:900;overflow-wrap:anywhere;text-shadow:0 3px 0 #1c070966}" +
         "#dvScreen .dv-tro{display:flex;justify-content:center;align-items:center;gap:5px;font-size:16px;white-space:pre}" +
         "#dvScreen .dv-tro img{width:34px;height:34px;object-fit:contain}" +
-        "#dvScreen .dv-pret{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:99px;background:#1f0b2e;font-size:12px}" +
-        "#dvScreen .dv-pret.ok{background:#fff;color:#1f0b2e}" +
+        "#dvScreen .dv-pret{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:99px;background:#1c0709;font-size:12px}" +
+        "#dvScreen .dv-pret.ok{background:#fff;color:#1c0709}" +
         "#dvScreen .dv-score{display:flex;align-items:center;justify-content:center;width:clamp(100px,19vw,230px);aspect-ratio:1;border-radius:50%;white-space:nowrap;color:#2a0a22;font-size:clamp(30px,5.5vw,68px);font-weight:900;background:radial-gradient(circle at 40% 35%,#fff6e6,#f9c9a0);box-shadow:0 0 0 7px #ffffff40,0 0 70px #ffd9b0aa}" +
         "#dvScreen .dv-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;min-height:56px}" +
         "#dvScreen .dv-foot > div{flex-basis:100%}" +
         "#dvScreen .dv-count{font-size:28px;font-weight:900;color:#ffd27a;vertical-align:middle;margin-left:8px}" +
-        "#dvScreen button{width:auto;margin:0;padding:13px 46px;border:0;border-radius:14px;background:#f58fbf;color:#2a0a22;box-shadow:0 4px 0 #b9557f;font:900 17px system-ui,'Segoe UI',sans-serif;cursor:pointer}" +
+        "#dvScreen button{width:auto;margin:0;padding:13px 46px;border:0;border-radius:14px;background:#ff7a18;color:#2a0a22;box-shadow:0 4px 0 #a83c00;font:900 17px system-ui,'Segoe UI',sans-serif;cursor:pointer}" +
         "#dvScreen button:disabled{opacity:.65;cursor:default}" +
-        "#dvScreen button.dv-quit{background:#1f0b2e;color:#fff;box-shadow:0 4px 0 #0e0416;padding:13px 24px}" +
-        "#dvScreen .dv-barre{position:fixed;left:0;bottom:0;height:8px;background:#f58fbf}" +
+        "#dvScreen button.dv-quit{background:#1c0709;color:#fff;box-shadow:0 4px 0 #0a0203;padding:13px 24px}" +
+        "#dvScreen .dv-barre{position:fixed;left:0;bottom:0;height:8px;background:#ff7a18}" +
         "#dvScreen .dv-petales{position:fixed;inset:0;overflow:hidden;pointer-events:none}" +
-        "#dvScreen .dv-petales b{position:absolute;top:-24px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#ffd9e8,#f783ac);animation:dvPetale linear infinite}" +
-        "@keyframes dvPetale{to{transform:translate(14vw,calc(100vh + 60px)) rotate(720deg)}}" +
+        "#dvScreen .dv-petales b{position:absolute;bottom:-24px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#ffe27a,#ff4d00);animation:dvPetale linear infinite}" +
+        "@keyframes dvPetale{to{transform:translate(6vw,calc(-100vh - 60px)) rotate(720deg)}}" +
         "@media (prefers-reduced-motion:reduce){#dvScreen .dv-petales{display:none}}";
     document.head.appendChild(css);
 
@@ -138,61 +138,7 @@
     var decor = "";
     function fond() {
         if (decor) return decor;
-        var c = document.createElement("canvas"), W = c.width = 1600, H = c.height = 900, g = c.getContext("2d");
-        var r = rng(7);
-        function camp(x, haut, bas) {
-            var f = g.createLinearGradient(0, 0, 0, H);
-            f.addColorStop(0, haut); f.addColorStop(1, bas);
-            g.fillStyle = f; g.fillRect(x, 0, W / 2, H);
-        }
-        camp(0, "#8c3a6b", "#8e1455");
-        camp(W / 2, "#38246e", "#1d0f45");
-        g.fillStyle = "#ffffff14";
-        g.font = "900 430px 'Yu Gothic','Noto Sans JP',sans-serif";
-        g.textAlign = "center"; g.textBaseline = "middle";
-        g.fillText("対", 400, 430); g.fillText("戦", 1200, 430);
-        // immeubles et fenêtres
-        for (var x = -20; x < W; x += 70 + r() * 50) {
-            var h = 90 + r() * 220, w = 60 + r() * 60;
-            g.fillStyle = "#1a062b55"; g.fillRect(x, H - h, w, h);
-            g.fillStyle = "#ffc9a033";
-            for (var y = H - h + 14; y < H - 10; y += 26)
-                for (var k = x + 10; k < x + w - 12; k += 20) if (r() < 0.35) g.fillRect(k, y, 8, 11);
-        }
-        // pagode à droite
-        g.fillStyle = "#170833aa";
-        for (var n = 0; n < 5; n++) {
-            var py = 500 + n * 85, lw = 90 + n * 22;
-            g.beginPath(); g.moveTo(1330 - lw, py + 32); g.quadraticCurveTo(1330 - lw * 0.4, py + 20, 1330, py - 8);
-            g.quadraticCurveTo(1330 + lw * 0.4, py + 20, 1330 + lw, py + 32); g.fill();
-            g.fillRect(1330 - lw * 0.45, py + 28, lw * 0.9, 60);
-        }
-        // trait central
-        g.fillStyle = "#ffe0c4"; g.fillRect(W / 2 - 4, 0, 8, H);
-        function fleur(x, y, t, couleur) {
-            g.fillStyle = couleur;
-            for (var p = 0; p < 5; p++) {
-                var a = p * 1.2566;
-                g.beginPath(); g.ellipse(x + Math.cos(a) * t, y + Math.sin(a) * t, t, t * 0.65, a, 0, 6.3); g.fill();
-            }
-            g.fillStyle = "#c2477f";
-            g.beginPath(); g.arc(x, y, t * 0.35, 0, 6.3); g.fill();
-        }
-        function branche(x0, sens, couleurs) {
-            for (var b = 0; b < 4; b++) {
-                var fx = x0 + sens * (90 + b * 110 + r() * 50), fy = 290 - b * 65 + r() * 60;
-                g.strokeStyle = "#3b1730"; g.lineWidth = 9 - b; g.lineCap = "round";
-                g.beginPath(); g.moveTo(x0, -20); g.quadraticCurveTo((x0 + fx) / 2, fy * 0.3, fx, fy); g.stroke();
-                for (var i = 0; i < 90; i++) {
-                    var u = 0.3 + r() * 0.7, v = 1 - u;
-                    fleur(v * v * x0 + 2 * v * u * (x0 + fx) / 2 + u * u * fx + (r() - 0.5) * 90,
-                        -20 * v * v + 2 * v * u * fy * 0.3 + u * u * fy + (r() - 0.5) * 80,
-                        4 + r() * 6, couleurs[Math.floor(r() * couleurs.length)]);
-                }
-            }
-        }
-        branche(-10, 1, ["#ffb3d1", "#ff94c0", "#ffd0e2"]);
-        branche(W + 10, -1, ["#c9a0ee", "#e2bdf5", "#b585e0"]);
+        var c=document.createElement("canvas"),W=c.width=1600,H=c.height=900,g=c.getContext("2d"),s=7;function r(){s=(s*16807)%2147483647;return s/2147483647}function degrade(x0,y0,x1,y1,a,b){var f=g.createLinearGradient(x0,y0,x1,y1);f.addColorStop(0,a);f.addColorStop(1,b);return f}function forme(p,couleur){g.fillStyle=couleur;g.beginPath();g.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill()}g.fillStyle=degrade(0,0,0,H,"#2a0a12","#a3290f");g.fillRect(0,0,W/2,H);g.fillStyle=degrade(0,0,0,H,"#12081f","#5c1230");g.fillRect(W/2,0,W/2,H);[[360,330],[1240,330]].forEach(function(p){var h=g.createRadialGradient(p[0],p[1],10,p[0],p[1],420);h.addColorStop(0,"#ff7a1855");h.addColorStop(1,"#ff7a1800");g.fillStyle=h;g.fillRect(p[0]-420,p[1]-420,840,840)});function dragon(x,sens){g.save();g.translate(x,150);g.scale(sens,1);forme([0,0,-90,-130,-250,-110,-190,-70,-235,-20,-150,-30,-165,35,-70,10,-40,45],"#12040a");forme([-40,45,40,20,120,-10,165,-55,245,-48,300,-15,232,-10,195,5,170,40,110,75,20,95,-80,85,-170,120,-260,105,-330,140,-255,75,-165,65,-70,40],"#12040a");forme([175,-50,160,-95,205,-52],"#12040a");forme([212,-48,214,-88,240,-47],"#12040a");g.strokeStyle="#ff7a18";g.lineWidth=4;g.beginPath();g.moveTo(0,0);g.lineTo(-90,-130);g.lineTo(-250,-110);g.moveTo(-90,-130);g.lineTo(-235,-20);g.moveTo(-90,-130);g.lineTo(-165,35);g.stroke();forme([218,-36,245,-32,222,-26],"#ffd23f");g.restore()}dragon(330,1);dragon(1270,-1);function volcan(x,l,h){forme([x-l,H,x-l*.16,H-h,x-l*.06,H-h+22,x+l*.05,H-h-4,x+l*.16,H-h,x+l,H],"#1a0509");var f=g.createRadialGradient(x,H-h,5,x,H-h,150);f.addColorStop(0,"#ffd23fcc");f.addColorStop(1,"#ff3d0000");g.fillStyle=f;g.fillRect(x-150,H-h-150,300,300);g.lineCap="round";[-1,-.25,.6].forEach(function(d){[["#ff4d00",18],["#ffc23f",6]].forEach(function(t){g.strokeStyle=t[0];g.lineWidth=t[1];g.beginPath();g.moveTo(x+d*l*.08,H-h+15);g.bezierCurveTo(x+d*l*.3,H-h*.7,x+d*l*.18,H-h*.4,x+d*l*.55,H-40);g.stroke()})})}volcan(250,420,420);volcan(1360,380,360);g.fillStyle=degrade(0,H-80,0,H,"#ff8a14","#c21f00");g.fillRect(0,H-70,W,70);for(var i=0;i<70;i++){var x=r()*W,y=H-66+r()*62,w=30+r()*70;g.fillStyle="#2b070a";g.beginPath();g.ellipse(x,y,w/2,5+r()*8,0,0,6.3);g.fill()}for(var i=0;i<160;i++){g.fillStyle=["#ffd23f","#ff7a18","#ff4d00"][Math.floor(r()*3)];g.globalAlpha=.3+r()*.6;g.beginPath();g.arc(r()*W,r()*H,1+r()*3.5,0,6.3);g.fill()}g.globalAlpha=1;g.fillStyle="#ffb347";g.fillRect(W/2-4,0,8,H);
         return decor = c.toDataURL("image/jpeg", 0.9);
     }
     function openScreen() {
