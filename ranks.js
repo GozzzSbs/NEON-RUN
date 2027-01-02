@@ -1,6 +1,6 @@
 /* ranks.js — rangs, trophées gagnés/perdus à chaque partie, écran des rangs */
 (function () {
-    var RANKS = [["Non classé", null], ["Bronze", 0], ["Argent", 100], ["Or", 250], ["Platine", 450], ["Diamant", 750], ["Paragon", 1200], ["Omen", 2000]];
+    var RANKS = [["Non classé", null], ["Bronze", 0], ["Argent", 200], ["Or", 500], ["Platine", 900], ["Diamant", 1500], ["Paragon", 2400], ["Omen", 4000]];
     var PLACEMENT = 3; // parties avant d'être classé
     var MULT = { facile: 0.5, normal: 1, difficile: 1.5, extreme: 2 };
 

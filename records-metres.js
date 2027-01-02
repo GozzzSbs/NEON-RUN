@@ -142,7 +142,7 @@
             if (id !== request) return;
             list.textContent = "";
             if (res.error) { list.textContent = "Impossible de charger le classement."; return; }
-            var rangs = [["Bronze", 0], ["Argent", 100], ["Or", 250], ["Platine", 450], ["Diamant", 750], ["Paragon", 1200], ["Omen", 2000]];
+            var rangs = [["Bronze", 0], ["Argent", 200], ["Or", 500], ["Platine", 900], ["Diamant", 1500], ["Paragon", 2400], ["Omen", 4000]];
             var me = localStorage.getItem("neonPlayerPseudo");
             function ligne(cells, cls) {
                 var line = el("div", undefined, "rk-row " + cls);
