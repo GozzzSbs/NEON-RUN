@@ -18,7 +18,7 @@
         "@keyframes neonArc{to{background-position:-200% 0}}";
     document.head.appendChild(style);
 
-    function fini() { return Number(localStorage.getItem("neonPass30Level")) >= NIVEAU_MAX; }
+    function fini() { return Number(localStorage.getItem("neonPassS2Level")) >= NIVEAU_MAX; }
 
     // colore un texte s'il est exactement le pseudo d'un joueur qui a fini le pass
     function colorer(noeud) {

@@ -68,7 +68,7 @@
         });
         // objets débloqués : on garde ceux gagnés des deux côtés, on retire ceux enlevés d'un côté
         ["neonOwnedSkins", "neonOwnedCapes", "neonOwnedAccessories", "neonOwnedTrails", "neonOwnedAuras",
-            "neonGoldOwned", "neonBadges", "neonPass30Claimed", "neonRoad2"].forEach(function (k) {
+            "neonGoldOwned", "neonBadges", "neonPassS2Claimed", "neonRoad2"].forEach(function (k) {
             if (local[k] === undefined && distant[k] === undefined) return;
             function liste(o) { try { var t = JSON.parse(o[k]); return Array.isArray(t) ? t : []; } catch (e) { return []; } }
             var b = liste(base), l = local[k] === undefined ? b : liste(local), s = liste(distant); // clé effacée par la déconnexion : rien n'a été retiré
@@ -81,9 +81,9 @@
                 d[k] = String(Math.max(0, Number(distant[k] || 0) + Number(local[k] || 0) - Number(base[k] || 0)));
         });
         // pass de combat : le plus avancé gagne
-        function avance(o) { return Number(o.neonPass30Level || 1) * 100000 + Number(o.neonPass30XP || 0); }
+        function avance(o) { return Number(o.neonPassS2Level || 1) * 100000 + Number(o.neonPassS2XP || 0); }
         var passe = avance(local) > avance(distant) ? local : distant;
-        ["neonPass30Level", "neonPass30XP"].forEach(function (k) { if (passe[k] !== undefined) d[k] = passe[k]; });
+        ["neonPassS2Level", "neonPassS2XP"].forEach(function (k) { if (passe[k] !== undefined) d[k] = passe[k]; });
         // classé : le côté qui a joué le plus de parties
         if (Number(distant.neonRankedGames || 0) > Number(local.neonRankedGames || 0))
             ["neonRankedGames", "neonTrophies"].forEach(function (k) { if (distant[k] !== undefined) d[k] = distant[k]; });

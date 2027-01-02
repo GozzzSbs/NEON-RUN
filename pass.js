@@ -8,20 +8,20 @@
   };
   function reward(n) { return SPECIAL[n] || { gems: n < 10 ? 5 : n < 20 ? 8 : 12 }; }
   function num(key, def) { return Number(localStorage.getItem(key) || def); }
-  function level() { return num("neonPass30Level", 1); }
-  function claimed() { try { return JSON.parse(localStorage.getItem("neonPass30Claimed")) || []; } catch (e) { return []; } }
+  function level() { return num("neonPassS2Level", 1); }
+  function claimed() { try { return JSON.parse(localStorage.getItem("neonPassS2Claimed")) || []; } catch (e) { return []; } }
 
   // ----- XP -----
   // XP à gagner pour passer du niveau lv au suivant : 100, 115, 130... (environ 9000 pour tout le passe)
   function need(lv) { return 100 + (lv - 1) * 15; }
   // ajoute l'XP et fait monter les paliers ; renvoie de quoi afficher la progression
   function gain(amount) {
-    var lv = level(), from = lv, xp = num("neonPass30XP", 0), before = xp / need(lv);
+    var lv = level(), from = lv, xp = num("neonPassS2XP", 0), before = xp / need(lv);
     if (lv < MAX) xp += amount;
     while (lv < MAX && xp >= need(lv)) { xp -= need(lv); lv++; }
     if (lv >= MAX) xp = 0;
-    localStorage.setItem("neonPass30Level", lv);
-    localStorage.setItem("neonPass30XP", xp);
+    localStorage.setItem("neonPassS2Level", lv);
+    localStorage.setItem("neonPassS2XP", xp);
     badge();
     render();
     return { amount: amount, from: from, level: lv, xp: xp, before: before };
@@ -149,7 +149,7 @@
     var screen = root.querySelector(".inner");
     var old = screen.querySelector(".track"), scroll = old ? old.scrollLeft : null;
     screen.textContent = "";
-    var lv = level(), xp = num("neonPass30XP", 0), done = claimed();
+    var lv = level(), xp = num("neonPassS2XP", 0), done = claimed();
     var head = el("div"), bar = el("div", "", "bar"), fill = el("i");
     fill.style.width = (lv >= MAX ? 100 : Math.min(xp / need(lv) * 100, 100)) + "%";
     bar.appendChild(fill);
@@ -183,7 +183,7 @@
     if (document.getElementById("neonDeveloperBadge")) {   // test développeur
       var test = el("button", "+1 niveau (test)");
       test.style.alignSelf = "center";
-      test.onclick = function () { gain(need(level()) - num("neonPass30XP", 0)); };
+      test.onclick = function () { gain(need(level()) - num("neonPassS2XP", 0)); };
       screen.appendChild(test);
     }
     track.scrollLeft = scroll !== null ? scroll : (lv - 2) * 154;
@@ -193,7 +193,7 @@
     var r = reward(n), done = claimed();
     if (n > level() || r.soon || done.indexOf(n) >= 0 || (r.box && !window.neonFreeBox)) return;
     done.push(n);
-    localStorage.setItem("neonPass30Claimed", JSON.stringify(done));
+    localStorage.setItem("neonPassS2Claimed", JSON.stringify(done));
     if (r.box) window.neonFreeBox(r.box, render);
     else if (r.skin) { if (ownedSkins.indexOf(r.skin) < 0) { ownedSkins.push(r.skin); saveShop(); } if (window.revealSkin) window.revealSkin(r.skin); }
     else if (r.cape) { if (ownedCapes.indexOf(r.cape) < 0) ownedCapes.push(r.cape); saveShop(); }
