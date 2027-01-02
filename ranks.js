@@ -455,7 +455,7 @@
         else dernierEnvoi = cle;
     }
     setTimeout(publierProfil, 3000);
-    setInterval(publierProfil, 15000);
+    setInterval(publierProfil, 60000);
 
     // ---------- profil d'un autre joueur : même écran que le mien, en lecture seule ----------
     async function openPublicProfile(pseudo) {

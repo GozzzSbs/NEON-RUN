@@ -46,6 +46,6 @@
     depenser: function (prix) { ajouter("depense", "", prix); },
     peut: function (prix) { return solde === null || solde + attente() >= prix; }
   };
-  setInterval(envoyer, 5000);
+  setInterval(envoyer, 60000);
   setTimeout(envoyer, 1500);
 })();
