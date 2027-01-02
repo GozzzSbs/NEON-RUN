@@ -15,7 +15,8 @@
 /* haut */
 #menu.nr2 .nr2-top{position:absolute;top:18px;left:28px;right:28px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 #menu.nr2 .nr2-brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:900;letter-spacing:2px}
-#menu.nr2 .nr2-brand i{font-style:normal;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#00e0ff,#8a5cff)}
+#menu.nr2 .nr2-discord{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#5865F2;color:#fff;pointer-events:auto;cursor:pointer;transition:transform .15s,filter .15s}
+#menu.nr2 .nr2-discord:hover,#menu.nr2 .nr2-discord:focus-visible{transform:scale(1.1);filter:brightness(1.15)}
 #menu.nr2 .nr2-right{display:flex;gap:10px;align-items:center;pointer-events:auto}
 #menu.nr2 .nr2-pill{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-radius:999px;
   background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);font-weight:800;font-size:15px}
